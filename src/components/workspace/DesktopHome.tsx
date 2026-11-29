@@ -7,6 +7,8 @@ import type { HubAccess } from "@/hooks/useHubAccess";
 
 import { Spotlight } from "@/components/Spotlight";
 
+const MAX_SHORTCUTS = 10;
+
 export function DesktopHome({ access, onLogout, loggingOut }: { access: HubAccess; onLogout: () => void; loggingOut: boolean }) {
   const navigate = useNavigate();
   const shortcuts = useWorkspaceShortcuts();
@@ -14,10 +16,10 @@ export function DesktopHome({ access, onLogout, loggingOut }: { access: HubAcces
   const [draft,setDraft] = useState<string[]>([]);
   const [query,setQuery] = useState('');
   const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
-  const chosen = access.modules.filter(mod => shortcuts.ids.includes(mod.id)).slice(0,6);
+  const chosen = access.modules.filter(mod => shortcuts.ids.includes(mod.id)).slice(0,MAX_SHORTCUTS);
   const options = access.modules.filter(mod => normalize(`${mod.label} ${mod.subtitle}`).includes(normalize(query)));
   const openEditor = () => { setDraft(chosen.map(mod=>mod.id)); setQuery(''); setEditing(true); };
-  const save = () => { if(shortcuts.save(draft.filter(id=>access.modules.some(mod=>mod.id===id)).slice(0,6))) setEditing(false); };
+  const save = () => { if(shortcuts.save(draft.filter(id=>access.modules.some(mod=>mod.id===id)).slice(0,MAX_SHORTCUTS))) setEditing(false); };
   return <>
     <header className="flex items-center justify-between gap-6 border-b border-border bg-background px-8 py-4">
       <span className="text-sm font-medium text-muted-foreground">Início / Área de trabalho</span>
@@ -35,15 +37,15 @@ export function DesktopHome({ access, onLogout, loggingOut }: { access: HubAcces
       {access.semPerfil && !access.loading && <div role="status" className="rounded-lg border border-amber-300 bg-amber-50 text-amber-900 p-4 mb-6">Acesso pendente de configuração. Entre em contato com o administrador da sua empresa.</div>}
       <section aria-label="Meus atalhos">
         <div className="flex items-center justify-between gap-4 mb-5">
-          <div><h2 className="text-lg font-semibold">Meus atalhos</h2><p className="mt-1 text-sm text-muted-foreground">Escolha até 6 acessos que fazem parte da sua rotina.</p></div>
+          <div><h2 className="text-lg font-semibold">Meus atalhos</h2><p className="mt-1 text-sm text-muted-foreground">Escolha até 10 acessos que fazem parte da sua rotina.</p></div>
           <button type="button" onClick={openEditor} disabled={access.loading || !shortcuts.ready || editing} className="inline-flex items-center gap-2 min-h-11 px-4 rounded-lg border border-border bg-background text-sm font-medium hover:bg-accent disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"><Settings2 className="h-4 w-4" aria-hidden="true" />Personalizar atalhos</button>
         </div>
         {shortcuts.error && <p role="alert" className="mb-4 p-4 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-sm">{shortcuts.error}</p>}
         {editing ? <section aria-label="Personalizar atalhos" className="rounded-xl border border-border bg-card p-6">
-          <div className="flex items-center justify-between gap-4 mb-4"><h3 className="font-semibold">Escolha seus atalhos</h3><span role="status" className="text-sm text-muted-foreground">{draft.length} de 6 selecionados</span></div>
+          <div className="flex items-center justify-between gap-4 mb-4"><h3 className="font-semibold">Escolha seus atalhos</h3><span role="status" className="text-sm text-muted-foreground">{draft.length} de {MAX_SHORTCUTS} selecionados</span></div>
           <label className="relative block max-w-xl mb-5"><span className="sr-only">Buscar módulo</span><Search className="absolute left-4 top-3.5 h-5 w-5 text-muted-foreground" aria-hidden="true" /><input type="search" autoFocus value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar módulo…" className="w-full h-12 pl-12 pr-4 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></label>
           <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 max-h-80 overflow-y-auto pr-2">
-            {options.map(mod=><label key={mod.id} className="flex gap-3 items-center min-h-14 p-3 border border-border rounded-lg cursor-pointer hover:bg-accent/40"><input type="checkbox" disabled={!draft.includes(mod.id) && draft.length >= 6} checked={draft.includes(mod.id)} onChange={e=>setDraft(current=>e.target.checked?[...current,mod.id].slice(0,6):current.filter(id=>id!==mod.id))} className="h-4 w-4 accent-primary" /><span className="text-sm">{mod.label}</span></label>)}
+            {options.map(mod=><label key={mod.id} className="flex gap-3 items-center min-h-14 p-3 border border-border rounded-lg cursor-pointer hover:bg-accent/40"><input type="checkbox" disabled={!draft.includes(mod.id) && draft.length >= MAX_SHORTCUTS} checked={draft.includes(mod.id)} onChange={e=>setDraft(current=>e.target.checked?[...current,mod.id].slice(0,MAX_SHORTCUTS):current.filter(id=>id!==mod.id))} className="h-4 w-4 accent-primary" /><span className="text-sm">{mod.label}</span></label>)}
           </div>
           {!options.length && <p className="text-sm text-muted-foreground py-4">Nenhum módulo encontrado para esta busca.</p>}
           <div className="mt-6 flex items-center justify-between gap-4"><p className="text-sm text-muted-foreground">Preferência deste usuário neste navegador.</p><div className="flex gap-3"><button type="button" onClick={()=>setEditing(false)} className="min-h-11 px-4 rounded-lg border border-border hover:bg-muted">Cancelar</button><button type="button" onClick={save} className="min-h-11 px-4 rounded-lg bg-primary text-primary-foreground hover:opacity-90">Salvar atalhos</button></div></div>

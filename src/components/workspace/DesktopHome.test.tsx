@@ -17,14 +17,14 @@ describe('Meus atalhos — Home desktop',()=>{
   mount();
   expect(screen.getAllByRole('complementary',{name:'Navegação do Workflux'})).toHaveLength(1);
  });
- it('limita a seis atalhos para não recriar o catálogo central',async()=>{
+ it('limita a dez atalhos para não recriar o catálogo central',async()=>{
   mount();await waitFor(()=>expect(screen.getByRole('button',{name:'Personalizar atalhos'})).toBeEnabled());
   fireEvent.click(screen.getByRole('button',{name:'Personalizar atalhos'}));
-  const boxes=screen.getAllByRole('checkbox');boxes.slice(0,6).forEach(box=>fireEvent.click(box));
-  expect(boxes[6]).toBeDisabled();
+  const boxes=screen.getAllByRole('checkbox');boxes.slice(0,10).forEach(box=>fireEvent.click(box));
+  expect(boxes[10]).toBeDisabled();
   expect(boxes[0]).toBeEnabled();
   fireEvent.click(screen.getByRole('button',{name:'Salvar atalhos'}));
-  expect(within(screen.getByRole('region',{name:'Meus atalhos'})).getAllByRole('button').length).toBe(7);
+  expect(within(screen.getByRole('region',{name:'Meus atalhos'})).getAllByRole('button').length).toBe(11);
  });
  it('cancela alterações sem mudar os atalhos salvos',async()=>{
   mount();await waitFor(()=>expect(screen.getByRole('button',{name:'Personalizar atalhos'})).toBeEnabled());
