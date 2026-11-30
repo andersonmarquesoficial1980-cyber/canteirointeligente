@@ -66,6 +66,8 @@ function labelFonte(fonte: string | null | undefined) {
   if (key === "comboio") return "Comboio";
   if (key === "posto") return "Posto";
   if (key === "shelbox") return "Shelbox";
+  if (key === "tanque") return "Tanque";
+  if (key === "terceiros") return "Terceiros";
   return "Manual";
 }
 

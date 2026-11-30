@@ -19,6 +19,7 @@ const TIPOS_RELATORIO = [
   { id: "manutencao", label: "Manutenção", icon: Wrench, desc: "Ordens de serviço e peças trocadas" },
   { id: "transportes", label: "Transportes (Carreta)", icon: Truck, desc: "Relatório de transporte de equipamentos" },
   { id: "carreteiros", label: "Carreteiros (Fechamento)", icon: ClipboardList, desc: "Fechamento mensal de viagens por placa" },
+  { id: "combustivel", label: "Combustível", icon: Fuel, desc: "Dashboard, consulta, entradas com NF e valores pendentes" },
   { id: "checklist", label: "Checklist Pré-Operação", icon: ClipboardCheck, desc: "Histórico de checklists enviados pelos operadores" },
   { id: "funcionario", label: "Localização de Funcionário", icon: MapPin, desc: "Onde esteve em determinado período (via RDO)" },
   { id: "mdo_periodo", label: "MDO por Período", icon: Users, desc: "Cruza RDO x Gestão de Pessoas com presença e divergências" },
@@ -403,6 +404,7 @@ export default function RelatoriosHome() {
                 key={t.id}
                 onClick={() => {
                   if (t.id === "carreteiros") { navigate(withReturnTo(`/relatorios/carreteiros${origemQueryPrefix}`)); return; }
+                  if (t.id === "combustivel") { navigate(withReturnTo(`/relatorios/combustivel${origemQueryPrefix}`)); return; }
                   if (t.id === "checklist") { navigate(withReturnTo(`/relatorios/checklist${origemQueryPrefix}`)); return; }
                   if (t.id === "funcionario") { navigate(withReturnTo(`/relatorios/funcionario${origemQueryPrefix}`)); return; }
                   if (t.id === "mdo_periodo") { navigate(withReturnTo(`/relatorios/mdo-periodo${origemQueryPrefix}`)); return; }

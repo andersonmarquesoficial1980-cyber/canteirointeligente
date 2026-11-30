@@ -121,6 +121,7 @@ const RelatorioNotasFiscaisConcreto = lazy(() => import("./pages/RelatorioNotasF
 const RelatorioProducaoInfra = lazy(() => import("./pages/RelatorioProducaoInfra"));
 const RelatorioProducaoPavimentacao = lazy(() => import("./pages/RelatorioProducaoPavimentacao"));
 const RelatorioChecklist = lazy(() => import("./pages/RelatorioChecklist"));
+const RelatorioCombustivel = lazy(() => import("./pages/RelatorioCombustivel"));
 const RelatorioControleLancamentos = lazy(() => import("./pages/RelatorioControleLancamentos"));
 const RelatorioDivergenciasRdoDiarios = lazy(() => import("./pages/RelatorioDivergenciasRdoDiarios"));
 const RelatorioControleRdo = lazy(() => import("./pages/RelatorioControleRdo"));
@@ -595,6 +596,7 @@ function AppRoutes() {
         <Route path="/relatorios/producao-infra" element={<RequireModule moduleId="relatorios"><RelatorioProducaoInfra /></RequireModule>} />
         <Route path="/relatorios/producao-pavimentacao" element={<RequireModule moduleId="relatorios"><RelatorioProducaoPavimentacao /></RequireModule>} />
         <Route path="/relatorios/checklist" element={<RequireModule moduleId="relatorios"><RelatorioChecklist /></RequireModule>} />
+        <Route path="/relatorios/combustivel" element={<RequireModule moduleId="relatorios"><RelatorioCombustivel /></RequireModule>} />
         <Route path="/relatorios/controle-lancamentos" element={<RequireModule moduleId="relatorios"><RelatorioControleLancamentos /></RequireModule>} />
         <Route path="/relatorios/controle-rdo" element={<RequireModule moduleId="relatorios"><RelatorioControleRdo /></RequireModule>} />
         <Route path="/relatorios/divergencias-rdo-diarios" element={<RequireModule moduleId="relatorios"><RelatorioDivergenciasRdoDiarios /></RequireModule>} />

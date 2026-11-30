@@ -52,6 +52,7 @@ const TIPOS_RELATORIO_PERM = [
   { id: "manutencao", label: "🔧 Manutenção" },
   { id: "transportes", label: "🚛 Transportes (Carreta)" },
   { id: "carreteiros", label: "📋 Carreteiros (Fechamento)" },
+  { id: "combustivel", label: "⛽ Combustível (dashboard e consulta)" },
   { id: "checklist", label: "✔️ Checklist Pré-Operação" },
   { id: "funcionario", label: "👷 Localização de Funcionário" },
   { id: "mdo_periodo", label: "🧾 MDO por Período" },
