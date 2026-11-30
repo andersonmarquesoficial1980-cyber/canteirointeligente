@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, CheckCircle2, ClipboardCheck, Moon, Sun } from "lucide-react";
+import { ArrowLeft, CheckCircle2, ClipboardCheck, Fuel, Moon, Sun } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -228,6 +228,14 @@ export default function ChecklistHome() {
       </header>
 
       <div className="max-w-xl mx-auto px-4 py-4 space-y-4">
+        <button onClick={() => navigate("/checklist/area-abastecimento")}
+          className="w-full rdo-card flex items-center gap-3 text-left hover:bg-muted/40">
+          <Fuel className="w-5 h-5 text-primary shrink-0" />
+          <span className="flex-1">
+            <span className="block text-sm font-display font-bold">Checklist — Área de Abastecimento</span>
+            <span className="block text-[11px] text-muted-foreground">Verificação do local (bombas, mangueiras, piso, extintores).</span>
+          </span>
+        </button>
         <div className="rdo-card space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {(["diurno", "noturno"] as const).map((p) => (

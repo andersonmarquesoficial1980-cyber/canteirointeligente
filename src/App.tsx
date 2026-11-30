@@ -54,6 +54,7 @@ const GestaoFrotasDashboardRdo = lazy(() => import("./pages/GestaoFrotasDashboar
 const GestaoFrotasHome = lazy(() => import("./pages/GestaoFrotasHome"));
 const GestaoFrotasRastreamento = lazy(() => import("./pages/GestaoFrotasRastreamento"));
 const ChecklistHome = lazy(() => import("./pages/ChecklistHome"));
+const ChecklistAreaAbastecimento = lazy(() => import("./pages/ChecklistAreaAbastecimento"));
 const GestaoFrotasChecklist = lazy(() => import("./pages/GestaoFrotasChecklist"));
 const GestaoFrotasMultas = lazy(() => import("./pages/GestaoFrotasMultas"));
 const GestaoFrotasVeiculo = lazy(() => import("./pages/GestaoFrotasVeiculo"));
@@ -475,6 +476,7 @@ function AppRoutes() {
         <Route path="/gestao-frotas/dashboard-rdo" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasDashboardRdo /></RequireModule>} />
         <Route path="/gestao-frotas/rastreamento" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasRastreamento /></RequireModule>} />
         <Route path="/checklist" element={<RequireModule moduleId="checklist"><ChecklistHome /></RequireModule>} />
+        <Route path="/checklist/area-abastecimento" element={<RequireModule moduleId="checklist"><ChecklistAreaAbastecimento /></RequireModule>} />
         <Route path="/gestao-frotas/checklist" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasChecklist /></RequireModule>} />
         <Route path="/gestao-frotas/multas" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasMultas /></RequireModule>} />
         <Route path="/gestao-frotas/documentos" element={<RequireModule moduleId="gestao-frotas"><ManutencaoDocumentos /></RequireModule>} />
