@@ -1160,6 +1160,7 @@ export default function ProgramadorHome() {
             equipamentos={frota as any}
             catalogo={equipes.map((e) => e.nome)}
             onAtualizarSetor={(id, setor) => setFrota((prev) => prev.map((f) => (f.id === id ? { ...f, setor } : f)))}
+            onAtualizarFicha={(id, patch) => setFrota((prev) => prev.map((f) => (f.id === id ? { ...f, ...patch } : f)))}
           />
         )}
 

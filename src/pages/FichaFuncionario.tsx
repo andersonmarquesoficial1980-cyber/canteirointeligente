@@ -408,8 +408,11 @@ function CentroCustoField({
   );
 }
 
-export default function FichaFuncionario() {
-  const { id } = useParams<{ id: string }>();
+type FichaFuncionarioProps = { embedded?: boolean; funcionarioId?: string; onClose?: () => void };
+
+export default function FichaFuncionario({ embedded = false, funcionarioId, onClose }: FichaFuncionarioProps = {}) {
+  const params = useParams<{ id: string }>();
+  const id = embedded ? funcionarioId : params.id;
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -850,13 +853,13 @@ export default function FichaFuncionario() {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-background pb-8">
+    <div className={embedded ? "bg-background pb-8" : "min-h-screen bg-background pb-8"}>
       {/* Header */}
       <header className="sticky top-0 z-30 bg-header-gradient text-primary-foreground px-4 py-3 flex items-center gap-3 shadow-md">
-        <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-white/10 transition">
-          <ArrowLeft className="h-5 w-5" />
+        <button onClick={embedded ? onClose : goBack} className="p-1.5 rounded-lg hover:bg-white/10 transition" aria-label={embedded ? "Fechar ficha" : "Voltar"}>
+          {embedded ? <X className="h-5 w-5" /> : <ArrowLeft className="h-5 w-5" />}
         </button>
-        <LogoHomeButton className="h-7 object-contain" />
+        {!embedded && <LogoHomeButton className="h-7 object-contain" />}
         <div className="flex-1 min-w-0">
           <h1 className="font-display font-bold text-sm leading-tight truncate">{func.name}</h1>
           <p className="text-[10px] text-primary-foreground/70">Mat. {func.matricula} · {func.role}</p>

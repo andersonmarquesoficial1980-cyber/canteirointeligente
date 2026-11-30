@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -19,6 +19,10 @@ import {
   type EquipamentoQuadro,
 } from "@/lib/quadroFrotas";
 
+const GestaoFrotasVeiculo = lazy(() => import("@/pages/GestaoFrotasVeiculo"));
+
+const FichaFuncionario = lazy(() => import("@/pages/FichaFuncionario"));
+
 const ESCOPO = "gestao-frotas";
 
 type Props = {
@@ -26,11 +30,14 @@ type Props = {
   /** Equipes ativas do cadastro central (ci_equipes): viram colunas mesmo vazias. */
   catalogo: string[];
   onAtualizarSetor: (id: string, setor: string | null) => void;
+  /** Atualiza o card após salvar a ficha completa no painel. */
+  onAtualizarFicha?: (id: string, patch: { status: string; setor: string | null; valor_mensal: any }) => void;
 };
 
 /** Quadro de Equipes da Gestão de Frotas: mesmo quadro de pessoas, com equipamentos (equipamentos.setor). */
-export default function QuadroFrotas({ equipamentos, catalogo, onAtualizarSetor }: Props) {
-  const navigate = useNavigate();
+export default function QuadroFrotas({ equipamentos, catalogo, onAtualizarSetor, onAtualizarFicha }: Props) {
+  const [fichaId, setFichaId] = useState<string | null>(null);
+  const [funcId, setFuncId] = useState<string | null>(null);
   const { toast } = useToast();
   const { permissions } = usePermissions();
   const podeMover = permissions?.modulo_programador === true;
@@ -169,7 +176,7 @@ export default function QuadroFrotas({ equipamentos, catalogo, onAtualizarSetor 
         custoDe={(p) => { const e = porId.get(p.id); return e ? custoMensalEquipamento(e) : 0; }}
         statusVisual={(p) => badgeStatusEquipamento(p.status)}
         onMover={(card, destino) => mover(card, destino)}
-        onAbrir={(id) => navigate(`/gestao-frotas/veiculo/${id}`)}
+        onAbrir={(id) => setFichaId(id)}
         ocultas={ocultas.ocultas}
         onAlternarColuna={ocultas.alternar}
         onMostrarTodas={ocultas.mostrarTodas}
@@ -203,6 +210,37 @@ export default function QuadroFrotas({ equipamentos, catalogo, onAtualizarSetor 
         onSalvar={registrarPend}
         onResolver={resolverPend}
       />
+      <Sheet open={!!fichaId} onOpenChange={(o) => { if (!o) setFichaId(null); }}>
+        <SheetContent side="right" className="w-full sm:max-w-xl p-0 overflow-y-auto [&>button.absolute]:hidden">
+          <SheetTitle className="sr-only">Ficha do equipamento</SheetTitle>
+          <SheetDescription className="sr-only">Ficha completa do equipamento, sem sair do quadro</SheetDescription>
+          {fichaId && (
+            <Suspense fallback={<div className="h-64 flex items-center justify-center text-sm text-muted-foreground">Carregando ficha…</div>}>
+            <GestaoFrotasVeiculo
+              embedded
+              equipamentoId={fichaId}
+              onClose={() => setFichaId(null)}
+              onAbrirFuncionario={(eid) => setFuncId(eid)}
+              onSalvo={(id, patch) => {
+                onAtualizarFicha?.(id, patch);
+                if (patch.setor !== undefined) onAtualizarSetor(id, patch.setor);
+              }}
+            />
+            </Suspense>
+          )}
+        </SheetContent>
+      </Sheet>
+      <Sheet open={!!funcId} onOpenChange={(o) => { if (!o) setFuncId(null); }}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl p-0 overflow-y-auto [&>button.absolute]:hidden">
+          <SheetTitle className="sr-only">Ficha do funcionário</SheetTitle>
+          <SheetDescription className="sr-only">Ficha do funcionário, sem sair do quadro</SheetDescription>
+          {funcId && (
+            <Suspense fallback={<div className="h-64 flex items-center justify-center text-sm text-muted-foreground">Carregando ficha…</div>}>
+              <FichaFuncionario embedded funcionarioId={funcId} onClose={() => setFuncId(null)} />
+            </Suspense>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

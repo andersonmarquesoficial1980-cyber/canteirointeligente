@@ -11,6 +11,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useNavigationTrail } from "@/hooks/useNavigationTrail";
 import { NavigationTrail } from "@/components/navigation/NavigationTrail";
+import { X } from "lucide-react";
 import { useSmartBack } from "@/hooks/useSmartBack";
 
 type MedidorAtual = {
@@ -90,8 +91,28 @@ const STATUS_LABELS: Record<string, { label: string; bg: string; cor: string }> 
   disposicao:     { label: "Disposição",   bg: "#f1f5f9", cor: "#475569" },
 };
 
-export default function GestaoFrotasVeiculo() {
-  const { id } = useParams<{ id: string }>();
+/** Trilha isolada: só monta na página cheia, para o painel do Quadro não gravar na trilha de navegação. */
+function TrilhaVeiculo({ label }: { label: string }) {
+  const { trail, goTo } = useNavigationTrail({ label });
+  return (
+    <div className="px-4 pb-2 bg-header-gradient">
+      <NavigationTrail trail={trail} onSelect={goTo} />
+    </div>
+  );
+}
+
+type FichaProps = {
+  /** Modo painel: usa o id recebido, sem botão Voltar/trilha, e avisa o chamador. */
+  embedded?: boolean;
+  equipamentoId?: string;
+  onClose?: () => void;
+  onAbrirFuncionario?: (employeeId: string) => void;
+  onSalvo?: (id: string, patch: { status: string; setor: string | null; valor_mensal: any }) => void;
+};
+
+export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, onClose, onSalvo, onAbrirFuncionario }: FichaProps = {}) {
+  const params = useParams<{ id: string }>();
+  const id = embedded ? equipamentoId : params.id;
   const navigate = useNavigate();
   const goBack = useSmartBack("/gestao-frotas");
   const [veiculo, setVeiculo] = useState<any>(null);
@@ -107,7 +128,6 @@ export default function GestaoFrotasVeiculo() {
   const { permissions, loading: loadingPermissoes } = usePermissions();
   const canEditGestaoFrotas = Boolean(isAdmin || permissions?.is_admin);
   const breadcrumbLabel = `Frota ${veiculo?.centro_custo || veiculo?.frota || veiculo?.placa || "Veículo"}`;
-  const { trail, goTo } = useNavigationTrail({ label: breadcrumbLabel });
 
   const opcoesEquipe = useMemo(() => {
     const nomes = (equipesData || [])
@@ -384,9 +404,10 @@ export default function GestaoFrotasVeiculo() {
     }).eq("id", id);
     setEditando(false);
     setSalvando(false);
+    if (id) onSalvo?.(id, { status: normalizeEquipmentStatus(veiculo.status), setor: veiculo.setor, valor_mensal: veiculo.valor_mensal });
   }
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+  if (loading) return <div className={embedded ? "h-64 flex items-center justify-center" : "min-h-screen flex items-center justify-center"}><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   if (!veiculo) return <div className="p-8 text-center text-muted-foreground">Veículo não encontrado.</div>;
 
   const hoje = new Date();
@@ -410,10 +431,10 @@ export default function GestaoFrotasVeiculo() {
   };
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className={embedded ? "bg-[hsl(210_20%_98%)]" : "min-h-screen bg-[hsl(210_20%_98%)]"}>
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
-        <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg">
-          <ArrowLeft className="w-5 h-5" />
+        <button onClick={embedded ? onClose : goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg" aria-label={embedded ? "Fechar ficha" : "Voltar"}>
+          {embedded ? <X className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}
         </button>
         <div className="flex-1">
           <span className="block font-display font-extrabold text-sm text-primary-foreground">
@@ -439,11 +460,9 @@ export default function GestaoFrotasVeiculo() {
         )}
       </header>
 
-      <div className="px-4 pb-2 bg-header-gradient">
-        <NavigationTrail trail={trail} onSelect={goTo} />
-      </div>
+      {!embedded && <TrilhaVeiculo label={breadcrumbLabel} />}
 
-      <div className="max-w-2xl mx-auto px-4 py-4 space-y-4">
+      <div className={embedded ? "px-4 py-4 space-y-4" : "max-w-2xl mx-auto px-4 py-4 space-y-4"}>
 
         {/* Alertas documentos */}
         {docsVencendo.length > 0 && (
@@ -710,7 +729,7 @@ export default function GestaoFrotasVeiculo() {
 
                   {cnhPrincipal.employeeId ? (
                     <button
-                      onClick={() => navigate(`/gestao-pessoas/${cnhPrincipal.employeeId}`)}
+                      onClick={() => (embedded && onAbrirFuncionario ? onAbrirFuncionario(cnhPrincipal.employeeId) : navigate(`/gestao-pessoas/${cnhPrincipal.employeeId}`))}
                       className="inline-flex items-center gap-1 text-xs px-2 py-1 rounded-md border border-slate-300 text-slate-700 hover:bg-slate-100"
                     >
                       <User className="w-3 h-3" /> Abrir ficha do funcionário
