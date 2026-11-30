@@ -5,6 +5,9 @@ import {
 } from "@dnd-kit/core";
 import { Loader2, GripVertical, Eye, EyeOff, SlidersHorizontal, ChevronLeft, ChevronRight, ClipboardPlus } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuLabel, ContextMenuSeparator, ContextMenuSub, ContextMenuSubContent, ContextMenuSubTrigger, ContextMenuTrigger,
+} from "@/components/ui/context-menu";
 import { LARGURA_PADRAO, chaveColuna, colunasVisiveis, funcaoDe, inserirAntes, limitarLargura, montarColunas, moverChave, ordenarColunas, ordenarPessoas, SEM_EQUIPE, type ModoCards, type ColunaQuadro, type PessoaQuadro } from "@/lib/quadroEquipes";
 import { formatarDataBR, rotuloSituacao, type PessoaProjetada, type ResumoEquipe } from "@/lib/quadroAlocacao";
 import { rotuloPrioridade, type Vaga } from "@/lib/vagasContratacao";
@@ -568,8 +571,37 @@ export default function QuadroEquipes({ pessoas, catalogo, busca, podeMover, mov
                       <span>{c.pessoas.filter((x) => funcaoDe(x) === funcaoDe(p)).length}</span>
                     </p>
                   )}
-                  <Card inicial={R.iniciais(p)} p={p} podeArrastar={podeArrastarCard} podeMover={podeMover} movendo={movendoId === p.id} badge={statusVisual(p)} onAbrir={onAbrir}
+                  <ContextMenu>
+                    <ContextMenuTrigger asChild>
+                      <div>
+                        <Card inicial={R.iniciais(p)} p={p} podeArrastar={podeArrastarCard} podeMover={podeMover} movendo={movendoId === p.id} badge={statusVisual(p)} onAbrir={onAbrir}
                     onConfirmarRetorno={podeMover ? onConfirmarRetorno : undefined} pendencias={pendencias[p.id]} semDestino={!!onPendencia && c.chave === SEM_EQUIPE && calcSemDestino(p.equipe, pendencias[p.id])} onPendencia={onPendencia} />
+                      </div>
+                    </ContextMenuTrigger>
+                    <ContextMenuContent className="w-60">
+                      <ContextMenuLabel className="truncate">{p.name}</ContextMenuLabel>
+                      <ContextMenuItem onSelect={() => onAbrir(p.id)}>Abrir ficha</ContextMenuItem>
+                      {podeMover && (
+                        <>
+                          <ContextMenuSeparator />
+                          <ContextMenuSub>
+                            <ContextMenuSubTrigger>Enviar para…</ContextMenuSubTrigger>
+                            <ContextMenuSubContent className="max-h-80 overflow-y-auto w-64">
+                              {todasColunas.filter((d) => d.chave !== c.chave).map((d) => (
+                                <ContextMenuItem key={d.chave} onSelect={() => {
+                                  onMover(p, d.chave);
+                                  if (modoCards === "manual") onOrdemCards(chaveColuna(d), [...d.pessoas.map((x) => x.id), p.id]);
+                                }}>
+                                  <span className="flex-1 truncate uppercase">{d.nome}</span>
+                                  <span className="ml-2 text-[11px] text-muted-foreground">{d.pessoas.length}</span>
+                                </ContextMenuItem>
+                              ))}
+                            </ContextMenuSubContent>
+                          </ContextMenuSub>
+                        </>
+                      )}
+                    </ContextMenuContent>
+                  </ContextMenu>
                 </Fragment>
               ))}
               {(vagasColuna?.(c.chave) ?? []).map((v) => (
