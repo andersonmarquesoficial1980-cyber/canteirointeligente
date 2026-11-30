@@ -4159,7 +4159,7 @@ function ComboioAbastInfo({ fleet, date }: { fleet: string; date: string }) {
       .select("*")
       .eq("equipment_fleet", fleet)
       .eq("data", date)
-      .eq("fonte", "comboio")
+      .in("fonte", ["comboio", "tanque"])
       .then(({ data }) => { if (data && data.length > 0) setAbast(data); });
   }, [fleet, date]);
 

@@ -1,11 +1,11 @@
 import { supabase } from "@/integrations/supabase/client";
 
-/** Abastecimentos feitos pelo Comboio para uma frota no dia do diário, sem depender de diary_id. */
+/** Abastecimentos feitos pelo Comboio ou pelo Tanque para uma frota no dia do diário, sem depender de diary_id. */
 export async function loadComboioFuel(companyId: string, fleet: string, date: string, usesOdometer: boolean) {
   const { data, error } = await supabase.from("abastecimentos")
     .select("litros, horimetro, km_odometro")
     .eq("company_id", companyId)
-    .eq("fonte", "comboio")
+    .in("fonte", ["comboio", "tanque"])
     .eq("equipment_fleet", fleet)
     .eq("data", date);
   if (error) throw error;

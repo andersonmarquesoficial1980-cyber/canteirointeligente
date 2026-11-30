@@ -185,6 +185,8 @@ const FONTE_CONFIG: Record<string, { label: string; color: string; emoji: string
   posto:   { label: "Posto",    color: "bg-green-50 text-green-700 border-green-200", emoji: "⛽" },
   shelbox: { label: "Shelbox",  color: "bg-purple-50 text-purple-700 border-purple-200", emoji: "💳" },
   manual:  { label: "Manual",   color: "bg-gray-50 text-gray-600 border-gray-200",    emoji: "📝" },
+  tanque:  { label: "Tanque",   color: "bg-amber-50 text-amber-700 border-amber-200", emoji: "🛢️" },
+  terceiros: { label: "Terceiros", color: "bg-pink-50 text-pink-700 border-pink-200", emoji: "🤝" },
 };
 
 function fmtDate(d: string) {
@@ -298,6 +300,9 @@ export default function AbastecimentoHome() {
   const [comboioFrota, setComboioFrota] = useState("");
   // Saldo persistente do comboio
   const [saldoComboio, setSaldoComboio] = useState<number>(0);  // vem do DB
+  // Tanque (origem da carga do comboio): opcional, desconta do saldo do tanque
+  const [tanquesCarga, setTanquesCarga] = useState<{ id: string; nome: string }[]>([]);
+  const [cargaTanqueId, setCargaTanqueId] = useState<string>("");
   const [buscandoSaldo, setBuscandoSaldo] = useState(false);
   const [fornecedor, setFornecedor] = useState("");
   const [observacao, setObservacao] = useState("");
@@ -418,6 +423,12 @@ export default function AbastecimentoHome() {
 
     setLoading(false);
   }
+
+  useEffect(() => {
+    if (!companyId) return;
+    (supabase as any).from("abastecimento_tanques").select("id, nome").eq("company_id", companyId).eq("ativo", true).order("nome")
+      .then(({ data }: any) => setTanquesCarga(data || []));
+  }, [companyId]);
 
   const ogsOptions = useMemo(() => buildOgsOptions(ogsData), [ogsData]);
   const equipmentTypeOptions = useMemo(() => {
@@ -794,6 +805,7 @@ export default function AbastecimentoHome() {
     setCargaLubrificador("");
     setCargaLitros("");
     setCargaObservacao("");
+    setCargaTanqueId("");
   }
 
   async function salvarControleCarga() {
@@ -825,6 +837,7 @@ export default function AbastecimentoHome() {
         fornecedor: cargaFornecedor || null,
         lubrificador: cargaLubrificador || null,
         observacao: cargaObservacao || null,
+        tanque_id: cargaTanqueId || null,
         created_by: currentUserId,
       });
 
@@ -1077,6 +1090,16 @@ export default function AbastecimentoHome() {
             <div className="flex items-center justify-center gap-3">
               <Fuel className="w-8 h-8" />
               <span className="font-display font-bold text-lg">+ Controle de Carga</span>
+            </div>
+          </button>
+
+          <button
+            onClick={() => navigate("/abastecimento/tanque")}
+            className="w-full bg-gradient-to-br from-amber-600 to-amber-500 hover:from-amber-600/90 hover:to-amber-500/90 text-white rounded-2xl p-6 shadow-md hover:shadow-lg transition-all border border-amber-500/60"
+          >
+            <div className="flex items-center justify-center gap-3">
+              <Fuel className="w-8 h-8" />
+              <span className="font-display font-bold text-lg">Tanque: saídas, entradas e aferição</span>
             </div>
           </button>
         </div>
@@ -1607,6 +1630,19 @@ export default function AbastecimentoHome() {
                 </SelectContent>
               </Select>
             </div>
+
+            {tanquesCarga.length > 0 && (
+              <div className="space-y-1.5">
+                <span className="rdo-label">Origem do combustível</span>
+                <Select value={cargaTanqueId || "externo"} onValueChange={(v) => setCargaTanqueId(v === "externo" ? "" : v)}>
+                  <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="externo">Posto externo / outro (não desconta do tanque)</SelectItem>
+                    {tanquesCarga.map((t) => <SelectItem key={t.id} value={t.id}>{t.nome} (desconta do saldo do tanque)</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1.5">

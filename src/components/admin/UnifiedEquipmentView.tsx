@@ -103,7 +103,7 @@ export default function UnifiedEquipmentView() {
         for (let offset = 0; ; offset += pageSize) {
           const { data, error } = await supabase.from("abastecimentos")
             .select("id, equipment_fleet, data, litros")
-            .eq("company_id", companyId).eq("fonte", "comboio")
+            .eq("company_id", companyId).in("fonte", ["comboio", "tanque"])
             .gte("data", dateFrom).lte("data", dateTo)
             .order("data", { ascending: false }).order("id").range(offset, offset + pageSize - 1);
           if (error) throw error;
