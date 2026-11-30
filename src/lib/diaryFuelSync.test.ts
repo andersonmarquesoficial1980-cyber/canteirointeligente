@@ -11,6 +11,7 @@ vi.mock("@/integrations/supabase/client", () => ({
       const query = {
         select: () => query,
         eq: (field: string, value: unknown) => { state.filters.push([field, value]); return query; },
+        in: (field: string, values: unknown[]) => { state.filters.push([field, values]); return query; },
         then: (resolve: (result: unknown) => void) => Promise.resolve({ data: state.rows, error: null }).then(resolve),
       };
       return query;
@@ -29,10 +30,19 @@ describe("sincronização Abastecimento → Diário de Equipamento", () => {
     ];
     expect(await loadComboioFuel("empresa1", "FA18", "2026-10-14", false)).toEqual({ liters: 60, meter: 125 });
     expect(state.filters).toEqual([
-      ["company_id", "empresa1"], ["fonte", "comboio"],
+      ["company_id", "empresa1"], ["fonte", ["comboio", "tanque"]],
       ["equipment_fleet", "FA18"], ["data", "2026-10-14"],
     ]);
     expect(state.filters.some(([field]) => field === "diary_id")).toBe(false);
+  });
+
+  it("inclui abastecimentos do Tanque na sincronização (fonte comboio ou tanque)", async () => {
+    state.rows = [{ litros: 80, horimetro: 300, km_odometro: null }];
+    expect(await loadComboioFuel("empresa1", "CH33", "2026-12-01", false)).toEqual({ liters: 80, meter: 300 });
+    const fonte = state.filters.find(([f]) => f === "fonte");
+    expect(fonte?.[1]).toEqual(["comboio", "tanque"]);
+    // terceiros nunca sincronizam: não há diário de equipamento de terceiro
+    expect((fonte?.[1] as string[]).includes("terceiros")).toBe(false);
   });
 
   it("usa odômetro para veículo e não inventa abastecimento quando não há registro", async () => {

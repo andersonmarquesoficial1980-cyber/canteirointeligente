@@ -20,7 +20,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         eq: (field: string, value: unknown) => { call.filters.push([field, value]); return q; },
         gte: (field: string, value: unknown) => { call.filters.push([field, value]); return q; },
         lte: (field: string, value: unknown) => { call.filters.push([field, value]); return q; },
-        in: () => q,
+        in: (field: string, values: unknown[]) => { call.filters.push([field, values]); return q; },
         order: () => q,
         range: async (from: number, to: number) => { call.range = [from, to]; return from === state.failAt && table === "equipment_diaries" ? { data: null, error: Error("Falha de rede") } : { data: source().slice(from, to + 1), error: null }; },
         then: (resolve: (v: unknown) => void) => Promise.resolve({ data: source(), error: null }).then(resolve),
@@ -57,7 +57,7 @@ describe("visão unificada dos equipamentos", () => {
     expect(within(dialog).getByText(/a conciliar/i)).toBeInTheDocument();
     expect(within(dialog).queryByText("13 L")).not.toBeInTheDocument();
     expect(state.calls.find((c) => c.table === "abastecimentos")?.filters).toContainEqual(["company_id", "empresa1"]);
-    expect(state.calls.find((c) => c.table === "abastecimentos")?.filters).toContainEqual(["fonte", "comboio"]);
+    expect(state.calls.find((c) => c.table === "abastecimentos")?.filters).toContainEqual(["fonte", ["comboio", "tanque"]]);
     expect(state.calls.find((c) => c.table === "abastecimentos")?.filters).toContainEqual(["data", diary("diario1").date]);
     expect(state.calls.find((c) => c.table === "equipment_diaries")?.filters).toContainEqual(["company_id", "empresa1"]);
     expect(state.calls.map((c) => c.table)).not.toContain("fleet_refueling_logs");
