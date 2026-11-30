@@ -11,3 +11,6 @@ verify_jwt = false
 
 [functions.reports-api-v1]
 verify_jwt = false
+
+[functions.checklist-resumo-diario]
+verify_jwt = false

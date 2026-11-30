@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { toLocalISODate } from "@/lib/date-local";
 import { StorageLink } from "@/components/StorageMedia";
+import ChecklistAvisosDestinatarios from "@/components/ChecklistAvisosDestinatarios";
 
 // Regra de "no prazo" (checklist é feito ANTES de operar; nunca bloqueia o diário):
 // diurno  -> enviado no próprio dia até DIURNO_LIMITE_HORA
@@ -187,6 +188,8 @@ export default function GestaoFrotasChecklist() {
             </button>
           ))}
         </div>
+
+        <ChecklistAvisosDestinatarios />
 
         <div className="rdo-card overflow-x-auto">
           <table className="w-full text-xs">
