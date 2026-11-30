@@ -75,7 +75,8 @@ describe("catálogo de equipes no WF Programador", () => {
     expect(from).toHaveBeenCalledWith("ci_equipes");
     expect(eq).toHaveBeenCalledTimes(1);
     expect(eq).toHaveBeenCalledWith("ativa", true);
-    expect(rows.map(row => row.id)).toEqual(["t1", "t2", "t3"]);
+    // catálogo único: todas as ativas viram coluna, mesmo vazias ou sem vínculo
+    expect(rows.map(row => row.id)).toEqual(["t1", "t2", "t3", "t4", "t5"]);
   });
   it("does not disguise a failed team query as an empty catalog", async () => {
     const { client } = clientWithCatalog(new Error("Sem acesso"));

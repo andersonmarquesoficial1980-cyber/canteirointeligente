@@ -26,27 +26,19 @@ export function programadorEmployeesQuery(client: any, companyId: string) {
     .order("name");
 }
 
-/** ci_equipes is a legacy global catalog WITHOUT company_id. Only display names
- * already referenced by masters of this company or teams led by its employee. */
+/** ci_equipes is the single team catalog (no company_id). The Programador boards use the
+ * same rule as Gestão de Pessoas/Frotas: every active team not flagged `ocultar_operacao`
+ * becomes a column, even when empty, so people/equipment can be allocated to it. */
 export async function fetchTeamsForCompany(
   client: any, companyId: string,
-  people: readonly EmployeeTeam[], equipment: readonly EquipmentTeam[],
+  _people: readonly EmployeeTeam[] = [], _equipment: readonly EquipmentTeam[] = [],
 ): Promise<Team[]> {
   if (!companyId) throw new Error("Empresa não identificada");
-  const scopedPeople = people.filter(p => p.company_id === companyId);
-  const scopedEquipment = equipment.filter(e => e.company_id === companyId);
-  const usedNames = new Set([
-    ...scopedPeople.map(p => key(p.equipe)),
-    ...scopedEquipment.map(e => key(e.setor)),
-  ].filter(Boolean));
-  const scopedIds = new Set(scopedPeople.map(p => p.id));
   const { data, error } = await client.from("ci_equipes")
     .select("id,nome,responsavel,ativa,responsavel_employee_id")
     .eq("ativa", true).order("nome");
   if (error) throw error;
   if (!data) throw new Error("Catálogo de equipes indisponível");
   const ocultas = await loadEquipesOcultas();
-  return (data as Team[]).filter(team => team.ativa && equipeVisivel(team.nome, ocultas) && (
-    usedNames.has(key(team.nome)) || !!(team.responsavel_employee_id && scopedIds.has(team.responsavel_employee_id))
-  ));
+  return (data as Team[]).filter(team => team.ativa && equipeVisivel(team.nome, ocultas));
 }
