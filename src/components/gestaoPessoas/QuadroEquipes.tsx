@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors,
+  DndContext, DragOverlay, MeasuringStrategy, MouseSensor, TouchSensor, closestCorners, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors,
   type CollisionDetection, type DragEndEvent, type DragStartEvent,
 } from "@dnd-kit/core";
 import { Loader2, GripVertical, Eye, EyeOff, SlidersHorizontal, ChevronLeft, ChevronRight, ClipboardPlus } from "lucide-react";
@@ -87,8 +87,14 @@ const colisao: CollisionDetection = (args) => {
     const card = dentro.find((c) => String(c.id).startsWith(PREFIXO_CARD));
     if (card) return [card];
   }
-  return dentro.length ? dentro : rectIntersection(a);
+  if (dentro.length) return dentro;
+  const inter = rectIntersection(a);
+  if (inter.length) return inter;
+  // Cursor numa fresta entre colunas: escolhe a coluna mais próxima em vez de largar sem destino.
+  return closestCorners({ ...a, droppableContainers: containers.filter((c) => !String(c.id).startsWith(PREFIXO_CARD)) });
 };
+const MEDIDA = { droppable: { strategy: MeasuringStrategy.Always } };
+const LIMITE_CLIQUE = 5;
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const iniciais = (nome: string) => nome.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]).join("").toUpperCase();
 
@@ -100,19 +106,32 @@ function Card({ p, podeArrastar, podeMover, movendo, badge, onAbrir, sobreposto,
 }) {
   const { attributes, listeners, setNodeRef: setDragRef, isDragging } = useDraggable({ id: p.id, disabled: !podeArrastar || movendo });
   const { setNodeRef: setDropRef, isOver } = useDroppable({ id: PREFIXO_CARD + p.id, disabled: sobreposto });
-  const setNodeRef = (el: HTMLElement | null) => { setDragRef(el); setDropRef(el); };
+  // Ref ESTÁVEL: função nova a cada render fazia o dnd-kit desregistrar/medir de novo todos os cards durante o arrasto.
+  const setNodeRef = useCallback((el: HTMLElement | null) => { setDragRef(el); setDropRef(el); }, [setDragRef, setDropRef]);
+  const inicioClique = useRef<{ x: number; y: number } | null>(null);
   return (
     <div
       ref={sobreposto ? undefined : setNodeRef}
       {...(sobreposto ? {} : { ...attributes, ...listeners })}
-      onClick={() => !isDragging && onAbrir(p.id)}
+      onPointerDownCapture={(e) => { inicioClique.current = { x: e.clientX, y: e.clientY }; }}
+      onDragStart={(e) => e.preventDefault()}
+      onClick={(e) => {
+        if (isDragging) return;
+        const ini = inicioClique.current;
+        inicioClique.current = null;
+        // Só é clique se o cursor quase não andou; senão foi um arrasto/tremida e não deve abrir nada.
+        if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) > LIMITE_CLIQUE) return;
+        onAbrir(p.id);
+      }}
       title={podeMover ? "Arraste para outra equipe ou para cima/baixo · clique para abrir a ficha" : podeArrastar ? "Arraste para cima/baixo para reordenar · clique para abrir a ficha" : "Clique para abrir a ficha"}
       style={{
         background: "white", border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 10px",
         display: "flex", alignItems: "center", gap: 8, cursor: podeArrastar ? "grab" : "pointer",
         opacity: isDragging ? 0.35 : movendo ? 0.6 : 1, touchAction: podeArrastar ? "none" : "auto",
-        ...(isOver && !isDragging ? { borderTop: "3px solid #3b82f6" } : {}),
-        boxShadow: sobreposto ? "0 8px 24px rgba(0,0,0,0.18)" : "0 1px 2px rgba(0,0,0,0.04)",
+        userSelect: "none", WebkitUserSelect: "none",
+        // inset shadow: não muda a altura do card (a borda de 3px empurrava os cards de baixo e desalinhava o alvo).
+        ...(isOver && !isDragging ? { boxShadow: "inset 0 3px 0 #3b82f6" } : {}),
+        ...(isOver && !isDragging ? {} : { boxShadow: sobreposto ? "0 8px 24px rgba(0,0,0,0.18)" : "0 1px 2px rgba(0,0,0,0.04)" }),
       }}
     >
       {podeArrastar && <GripVertical size={14} color="#cbd5e1" style={{ flexShrink: 0 }} />}
@@ -390,7 +409,7 @@ export default function QuadroEquipes({ pessoas, catalogo, busca, podeMover, mov
   const [arrastando, setArrastando] = useState<PessoaCard | null>(null);
   const [colunaArrastada, setColunaArrastada] = useState<ColunaQuadro<PessoaCard> | null>(null);
   const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
   );
 
@@ -524,7 +543,7 @@ export default function QuadroEquipes({ pessoas, catalogo, busca, podeMover, mov
         )}
         {avisoPreferencia && <span style={{ fontSize: 11, color: "#b45309" }}>{avisoPreferencia}</span>}
       </div>
-      <DndContext sensors={sensors} collisionDetection={colisao} onDragStart={aoIniciar} onDragEnd={aoSoltar} onDragCancel={cancelar}>
+      <DndContext sensors={sensors} collisionDetection={colisao} measuring={MEDIDA} autoScroll={{ threshold: { x: 0.08, y: 0.12 }, acceleration: 6 }} onDragStart={aoIniciar} onDragEnd={aoSoltar} onDragCancel={cancelar}>
         <div style={{ position: "relative" }}>
         {(["esquerda", "direita"] as const).map((lado) => rolagem[lado] && (
           <button
