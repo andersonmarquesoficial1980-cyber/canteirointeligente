@@ -140,6 +140,8 @@ const EngRdoTecnico = lazy(() => import("./pages/EngRdoTecnico"));
 const EngRdoTecnicoHistorico = lazy(() => import("./pages/EngRdoTecnicoHistorico"));
 const EngRdoTecnicoDetalhe = lazy(() => import("./pages/EngRdoTecnicoDetalhe"));
 const EngRdoTecnicoEditar = lazy(() => import("./pages/EngRdoTecnicoEditar"));
+const EngRdoEnsaiosCP = lazy(() => import("./pages/EngRdoEnsaiosCP"));
+const EngRdoEnsaiosCPHistorico = lazy(() => import("./pages/EngRdoEnsaiosCPHistorico"));
 const WFDashboards = lazy(() => import("./pages/WFDashboards"));
 const DashboardObras = lazy(() => import("./pages/DashboardObras"));
 const CentralOperacoes = lazy(() => import("./pages/CentralOperacoes"));
@@ -421,6 +423,9 @@ function AppRoutes() {
         <Route path="/encarregado/equipamentos" element={<EncEquipamentos />} />
         <Route path="/engenharia/validacoes" element={<EngValidacoes />} />
         <Route path="/engenharia/validar/:id" element={<EngValidarRdo />} />
+        <Route path="/engenharia/ensaios-cp/historico" element={<EngRdoEnsaiosCPHistorico />} />
+        <Route path="/engenharia/ensaios-cp/:id" element={<EngRdoEnsaiosCP />} />
+        <Route path="/engenharia/ensaios-cp" element={<EngRdoEnsaiosCP />} />
         <Route path="/engenharia/rdo-tecnico/historico" element={<EngRdoTecnicoHistorico />} />
         <Route path="/engenharia/rdo-tecnico/editar/:id" element={<EngRdoTecnicoEditar />} />
         <Route path="/engenharia/rdo-tecnico/:id" element={<EngRdoTecnicoDetalhe />} />

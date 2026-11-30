@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { ClipboardCheck, ClipboardList, AlertTriangle, CheckCircle2, Clock, ChevronRight, HardHat, ArrowLeft, History } from "lucide-react";
+import { ClipboardCheck, ClipboardList, AlertTriangle, CheckCircle2, Clock, ChevronRight, HardHat, ArrowLeft, History, FlaskConical } from "lucide-react";
 import ProgramacoesDoDia from "@/components/ProgramacoesDoDia";
 import IntegracaoObrasCard from "@/components/IntegracaoObrasCard";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -179,6 +179,19 @@ export default function EngHome() {
             </button>
           )}
         </div>
+
+        {/* RDO de Ensaios de CP (Qualidade) */}
+        <button
+          onClick={() => navigate(`/engenharia/ensaios-cp/historico${origemQuery}`)}
+          className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white border border-border shadow-sm active:scale-95 transition-transform"
+        >
+          <FlaskConical className="w-5 h-5 text-primary" />
+          <div className="text-left">
+            <span className="text-sm font-semibold text-foreground">RDO de Ensaios de CP</span>
+            <p className="text-xs text-muted-foreground">Qualidade: extrações, mancha de areia e pêndulo</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground ml-auto" />
+        </button>
 
         {/* Histórico RDO Técnico */}
         <button
