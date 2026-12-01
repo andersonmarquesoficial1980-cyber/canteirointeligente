@@ -18,6 +18,8 @@ import { NavigationTrail } from "@/components/navigation/NavigationTrail";
 import { loadFuelEquipment, loadFuelOperatorNames } from "@/lib/abastecimentoCatalog";
 import { toast } from "sonner";
 
+const hojeSP = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
 const VEHICLE_PREFIXES = ["CM", "CC", "CP", "CE", "CB", "VT", "MCO", "BUS"];
 const MACARICO_TYPE_VALUE = "MACARICO";
 const GALAO_TYPE_VALUE = "GALAO";
@@ -275,8 +277,8 @@ export default function AbastecimentoHome() {
 
   // Filtro de visualização em Meus/Todos os Lançamentos (oculto por padrão)
   const [lancFiltroDia, setLancFiltroDia] = useState("");
-  const [lancFiltroInicio, setLancFiltroInicio] = useState("");
-  const [lancFiltroFim, setLancFiltroFim] = useState("");
+  const [verTodos, setVerTodos] = useState(false);
+  const [tanqueSaldo, setTanqueSaldo] = useState<{ nome: string; saldo: number } | null>(null);
 
   // ── Modal edição ──
   const [editingRow, setEditingRow] = useState<AbastecimentoRow | null>(null);
@@ -428,7 +430,9 @@ export default function AbastecimentoHome() {
     if (!companyId) return;
     (supabase as any).from("abastecimento_tanques").select("id, nome").eq("company_id", companyId).eq("ativo", true).order("nome")
       .then(({ data }: any) => setTanquesCarga(data || []));
-  }, [companyId]);
+    (supabase as any).from("abastecimento_tanque_saldos").select("nome, saldo_atual").eq("company_id", companyId).order("nome").limit(1)
+      .then(({ data }: any) => setTanqueSaldo(data?.[0] ? { nome: data[0].nome, saldo: Number(data[0].saldo_atual) } : null));
+  }, [companyId, abastecimentos, reposicoes]);
 
   const ogsOptions = useMemo(() => buildOgsOptions(ogsData), [ogsData]);
   const equipmentTypeOptions = useMemo(() => {
@@ -1008,98 +1012,66 @@ export default function AbastecimentoHome() {
         {/* Programações do dia */}
         <ProgramacoesDoDia />
 
-        {/* ── EXTRATO DO RESERVATÓRIO DO COMBOIO ── */}
-        <div className="bg-card border rounded-2xl p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Fuel className="w-4 h-4 text-primary" />
-            <span className="text-sm font-display font-extrabold text-foreground uppercase tracking-wide">Extrato do Reservatório</span>
-            <span className="ml-auto text-xs text-muted-foreground">Saldo atual: <span className={`font-bold ${extratoSaldoAtual < 0 ? "text-red-600" : "text-green-700"}`}>{fmtNum(extratoSaldoAtual)} L</span></span>
+        {/* ── SALDOS (faixa compacta; o extrato completo fica em WF Relatórios) ── */}
+        <div data-testid="faixa-saldos" className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="bg-card border rounded-2xl px-4 py-3 flex items-center gap-3">
+            <Fuel className="w-5 h-5 text-primary shrink-0" />
+            <div className="min-w-0 flex-1">
+              {frotasComboio.length > 1 ? (
+                <Select value={extratoComboioFrota} onValueChange={setExtratoComboioFrota}>
+                  <SelectTrigger className="h-8 rounded-lg text-xs w-full"><SelectValue placeholder="Comboio..." /></SelectTrigger>
+                  <SelectContent>
+                    {frotasComboio.map((e: any) => <SelectItem key={`saldo-${e.id}`} value={e.frota}>{e.frota} — {e.nome}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              ) : (
+                <p className="text-xs font-semibold text-muted-foreground uppercase">Comboio {extratoComboioFrota}</p>
+              )}
+              <p className="text-[11px] text-muted-foreground">Saldo no reservatório</p>
+            </div>
+            <span className={`text-xl font-bold ${extratoSaldoAtual < 0 ? "text-red-600" : "text-green-700"}`}>{extratoLoading ? "…" : `${fmtNum(extratoSaldoAtual)} L`}</span>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-3 items-start">
-            <div className="space-y-1.5">
-              <span className="rdo-label">Comboio</span>
-              <Select value={extratoComboioFrota} onValueChange={setExtratoComboioFrota}>
-                <SelectTrigger className="h-10 rounded-xl"><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                <SelectContent>
-                  {frotasComboio.map((e: any) => (
-                    <SelectItem key={`extrato-${e.id}`} value={e.frota}>{e.frota} — {e.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="text-xs text-muted-foreground bg-muted/40 rounded-xl p-2">
-              Entradas = abastecimento do tanque (reposições) · Saídas = abastecimentos feitos nos equipamentos.
-            </div>
-          </div>
-
-          {extratoLoading ? (
-            <div className="h-24 flex items-center justify-center text-sm text-muted-foreground gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Carregando extrato...
-            </div>
-          ) : extratoComboioFrota ? (
-            <div className="border rounded-xl overflow-hidden">
-              <div className="grid grid-cols-[90px_56px_74px_74px_1fr_120px] gap-2 px-3 py-2 text-[11px] font-bold uppercase tracking-wide bg-muted/40">
-                <span>Data</span>
-                <span>Hora</span>
-                <span>Tipo</span>
-                <span className="text-right">Litros</span>
-                <span>Referência</span>
-                <span className="text-right">Saldo após</span>
+          {tanqueSaldo && (
+            <div className="bg-card border rounded-2xl px-4 py-3 flex items-center gap-3">
+              <Fuel className="w-5 h-5 text-amber-600 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-muted-foreground uppercase">{tanqueSaldo.nome}</p>
+                <p className="text-[11px] text-muted-foreground">Saldo do tanque</p>
               </div>
-              <div className="max-h-72 overflow-y-auto divide-y">
-                {extratoRows.length === 0 && (
-                  <div className="px-3 py-4 text-xs text-muted-foreground">Sem movimentações para este comboio.</div>
-                )}
-                {extratoRows.map((r) => (
-                  <div key={r.id} className="grid grid-cols-[90px_56px_74px_74px_1fr_120px] gap-2 px-3 py-2 text-xs items-center">
-                    <span>{fmtDate(r.data)}</span>
-                    <span>{r.hora || "--:--"}</span>
-                    <span className={`font-semibold ${r.tipo === "entrada" ? "text-green-700" : "text-orange-700"}`}>{r.tipo === "entrada" ? "Entrada" : "Saída"}</span>
-                    <span className={`text-right font-semibold ${r.tipo === "entrada" ? "text-green-700" : "text-orange-700"}`}>{r.tipo === "entrada" ? "+" : "-"}{fmtNum(r.litros)}</span>
-                    <span className="truncate" title={r.tipo === "entrada" ? `${r.fornecedor || "Reposição"}${r.lubrificador ? ` · Lubrificador: ${r.lubrificador}` : ""}` : `${r.equipamento || "Frota"}${r.ogs ? ` · OGS ${r.ogs}` : ""}`}>
-                      {r.tipo === "entrada" ? `${r.fornecedor || "Reposição de tanque"}${r.lubrificador ? ` · ${r.lubrificador}` : ""}` : `${r.equipamento || "Frota"}${r.ogs ? ` · OGS ${r.ogs}` : ""}`}
-                    </span>
-                    <span className={`text-right font-bold ${r.saldoApos < 0 ? "text-red-600" : "text-foreground"}`}>{fmtNum(r.saldoApos)} L</span>
-                  </div>
-                ))}
-              </div>
+              <span className={`text-xl font-bold ${tanqueSaldo.saldo < 0 ? "text-red-600" : "text-green-700"}`}>{fmtNum(tanqueSaldo.saldo)} L</span>
             </div>
-          ) : (
-            <div className="text-xs text-muted-foreground">Selecione um comboio para visualizar o extrato.</div>
           )}
         </div>
 
         {/* ── AÇÕES DE LANÇAMENTO ── */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <button
             onClick={() => { resetForm(); setModal(true); }}
-            className="w-full bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white rounded-2xl p-6 shadow-md hover:shadow-lg transition-all border border-primary/50"
+            className="w-full bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-primary/50"
           >
             <div className="flex items-center justify-center gap-3">
-              <Plus className="w-8 h-8" />
+              <Plus className="w-6 h-6" />
               <span className="font-display font-bold text-lg">+ Lançar Abastecimento</span>
             </div>
           </button>
 
           <button
             onClick={() => { resetModalCarga(); setModalCarga(true); }}
-            className="w-full bg-gradient-to-br from-blue-600 to-blue-500 hover:from-blue-600/90 hover:to-blue-500/90 text-white rounded-2xl p-6 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
+            className="w-full bg-gradient-to-br from-blue-600 to-blue-500 hover:from-blue-600/90 hover:to-blue-500/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
           >
             <div className="flex items-center justify-center gap-3">
-              <Fuel className="w-8 h-8" />
+              <Fuel className="w-6 h-6" />
               <span className="font-display font-bold text-lg">+ Controle de Carga</span>
             </div>
           </button>
 
           <button
             onClick={() => navigate("/abastecimento/tanque")}
-            className="w-full bg-gradient-to-br from-amber-600 to-amber-500 hover:from-amber-600/90 hover:to-amber-500/90 text-white rounded-2xl p-6 shadow-md hover:shadow-lg transition-all border border-amber-500/60"
+            className="w-full bg-gradient-to-br from-blue-600 to-blue-500 hover:from-blue-600/90 hover:to-blue-500/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
           >
             <div className="flex items-center justify-center gap-3">
-              <Fuel className="w-8 h-8" />
-              <span className="font-display font-bold text-lg">Tanque: saídas, entradas e aferição</span>
+              <Fuel className="w-6 h-6" />
+              <span className="font-display font-bold text-lg">Tanque</span>
             </div>
           </button>
         </div>
@@ -1141,96 +1113,44 @@ export default function AbastecimentoHome() {
             })),
           ].sort((a, b) => `${b.data}T${b.hora || "00:00"}`.localeCompare(`${a.data}T${a.hora || "00:00"}`));
 
-          const meusLancamentos = isFuelAdmin
+          const meusLancamentos = isFuelAdmin && verTodos
             ? lancamentosBase
             : lancamentosBase.filter((a) => a.createdBy === userId);
 
-          if (meusLancamentos.length === 0) return null;
-
-          const hasFiltro = !!lancFiltroDia || !!lancFiltroInicio || !!lancFiltroFim;
-          const lancamentosFiltrados = meusLancamentos.filter((a) => {
-            if (!hasFiltro) return false; // oculto por padrão até escolher dia/período
-            if (lancFiltroDia) return a.data === lancFiltroDia;
-            if (lancFiltroInicio && a.data < lancFiltroInicio) return false;
-            if (lancFiltroFim && a.data > lancFiltroFim) return false;
-            return true;
-          });
+          const diaSel = lancFiltroDia || hojeSP();
+          const lancamentosFiltrados = meusLancamentos.filter((a) => a.data === diaSel);
+          const totalSaidasDia = lancamentosFiltrados.filter((a) => a.tipo === "saida").reduce((t, a) => t + a.litros, 0);
+          const totalEntradasDia = lancamentosFiltrados.filter((a) => a.tipo === "entrada").reduce((t, a) => t + a.litros, 0);
+          const ehHoje = diaSel === hojeSP();
 
           return (
             <div className="space-y-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <Droplets className="w-4 h-4 text-primary" />
-                <span className="text-sm font-display font-extrabold text-foreground uppercase tracking-wide">{isFuelAdmin ? "Todos os Lançamentos" : "Meus Lançamentos"}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{lancamentosFiltrados.length} registro{lancamentosFiltrados.length !== 1 ? "s" : ""}</span>
-              </div>
-
-              <div className="bg-muted/30 border rounded-2xl p-3 space-y-2">
-                <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Filtro de visualização</div>
-                <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-                  <div className="space-y-1">
-                    <span className="text-[11px] text-muted-foreground">Dia específico</span>
-                    <Input
-                      type="date"
-                      value={lancFiltroDia}
-                      onChange={(e) => {
-                        const v = e.target.value;
-                        setLancFiltroDia(v);
-                        if (v) {
-                          setLancFiltroInicio("");
-                          setLancFiltroFim("");
-                        }
-                      }}
-                      className="h-10 rounded-xl"
-                    />
+                <span className="text-sm font-display font-extrabold text-foreground uppercase tracking-wide">{isFuelAdmin && verTodos ? "Todos os lançamentos" : "Meus lançamentos"} · {ehHoje ? "hoje" : fmtDate(diaSel)}</span>
+                {isFuelAdmin && (
+                  <div className="flex rounded-lg border overflow-hidden text-xs ml-2">
+                    {([["meus", "Meus"], ["todos", "Todos"]] as const).map(([v, l]) => (
+                      <button key={v} type="button" onClick={() => setVerTodos(v === "todos")}
+                        className={`px-3 py-1 font-semibold ${(v === "todos") === verTodos ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground"}`}>{l}</button>
+                    ))}
                   </div>
-                  <div className="space-y-1">
-                    <span className="text-[11px] text-muted-foreground">Período - início</span>
-                    <Input
-                      type="date"
-                      value={lancFiltroInicio}
-                      onChange={(e) => {
-                        setLancFiltroInicio(e.target.value);
-                        if (e.target.value) setLancFiltroDia("");
-                      }}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <span className="text-[11px] text-muted-foreground">Período - fim</span>
-                    <Input
-                      type="date"
-                      value={lancFiltroFim}
-                      onChange={(e) => {
-                        setLancFiltroFim(e.target.value);
-                        if (e.target.value) setLancFiltroDia("");
-                      }}
-                      className="h-10 rounded-xl"
-                    />
-                  </div>
-                  <div className="flex items-end">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-10 rounded-xl w-full"
-                      onClick={() => {
-                        setLancFiltroDia("");
-                        setLancFiltroInicio("");
-                        setLancFiltroFim("");
-                      }}
-                    >
-                      Limpar filtro
-                    </Button>
-                  </div>
-                </div>
-                {!hasFiltro && (
-                  <div className="text-xs text-muted-foreground">Lançamentos ocultos por padrão. Selecione um dia específico ou período para visualizar.</div>
                 )}
+                <div className="ml-auto flex items-center gap-2">
+                  <Input type="date" value={diaSel} onChange={(e) => setLancFiltroDia(e.target.value)} className="h-9 w-40 rounded-xl" aria-label="Dia dos lançamentos" />
+                  {!ehHoje && <Button type="button" variant="outline" size="sm" onClick={() => setLancFiltroDia("")}>Hoje</Button>}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                <span>{lancamentosFiltrados.length} registro{lancamentosFiltrados.length !== 1 ? "s" : ""}</span>
+                <span>Saídas: <b className="text-foreground">{fmtNum(totalSaidasDia)} L</b></span>
+                {totalEntradasDia > 0 && <span>Cargas: <b className="text-foreground">{fmtNum(totalEntradasDia)} L</b></span>}
               </div>
 
-              {hasFiltro && (
+              {(
                 <div className="space-y-2">
                   {lancamentosFiltrados.length === 0 && (
-                    <div className="text-xs text-muted-foreground bg-card border rounded-xl p-3">Nenhum lançamento encontrado para o filtro selecionado.</div>
+                    <div className="text-xs text-muted-foreground bg-card border rounded-xl p-3">Nenhum lançamento neste dia.</div>
                   )}
 
                   {lancamentosFiltrados.map((a) => {

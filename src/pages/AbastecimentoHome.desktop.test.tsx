@@ -34,6 +34,16 @@ describe("WF Abastecimento desktop", () => {
     expect(screen.getByRole("dialog", { name: "Controle de Carga do Reservatório" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Lançar Abastecimento" })).toBeNull();
   });
+  it("tela do operador: faixa de saldo, lançamentos de hoje e sem extrato/filtros de período", async () => {
+    await act(async () => { mount(); });
+    expect(screen.getByTestId("faixa-saldos")).toBeInTheDocument();
+    expect(screen.getByText(/Meus lançamentos · hoje/)).toBeInTheDocument();
+    expect(screen.getByLabelText("Dia dos lançamentos")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Tanque/ })).toBeInTheDocument();
+    expect(screen.queryByText("Extrato do Reservatório")).toBeNull();
+    expect(screen.queryByText(/Período - início/)).toBeNull();
+    expect(screen.queryByText(/ocultos por padrão/)).toBeNull();
+  });
   it("mantém largura e cabeçalho anteriores no mobile", async () => {
     state.desktop = false;
     let mounted!: ReturnType<typeof mount>;
