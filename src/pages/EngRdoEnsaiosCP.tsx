@@ -32,8 +32,8 @@ export default function EngRdoEnsaiosCP() {
   const [carregando, setCarregando] = useState(!!id);
 
   const [form, setForm] = useState({
-    ogs_id: "", data: hoje, rodovia: "", faixa: "", sentido: "", km_referencia: "", trecho: "", contrato: "",
-    laboratorio: "", laboratorista: "", operador: "", rice: "", volume_areia_cm3: "25",
+    ogs_id: "", data: hoje, rodovia: "", faixa: "", sentido: "", km_referencia: "", trecho: "",
+    laboratorio: "", volume_areia_cm3: "25",
     extracoes_finalizadas: false, ensaios_finalizados: false, resultado: "pendente", observacoes: "",
   });
   const [extracoes, setExtracoes] = useState<ExtracaoCp[]>([]);
@@ -69,8 +69,7 @@ export default function EngRdoEnsaiosCP() {
           setForm({
             ogs_id: data.ogs_id || "", data: data.data, rodovia: data.rodovia || "", faixa: data.faixa || "",
             sentido: data.sentido || "", km_referencia: data.km_referencia || "", trecho: data.trecho || "",
-            contrato: data.contrato || "", laboratorio: data.laboratorio || "", laboratorista: data.laboratorista || "",
-            operador: data.operador || "", rice: data.rice != null ? String(data.rice) : "",
+            laboratorio: data.laboratorio || "",
             volume_areia_cm3: data.volume_areia_cm3 != null ? String(data.volume_areia_cm3) : "25",
             extracoes_finalizadas: !!data.extracoes_finalizadas, ensaios_finalizados: !!data.ensaios_finalizados,
             resultado: data.resultado || "pendente", observacoes: data.observacoes || "",
@@ -138,9 +137,9 @@ export default function EngRdoEnsaiosCP() {
     const payload: Record<string, any> = {
       ogs_id: form.ogs_id, ogs_number: ogsSel?.ogs_number ?? null, data: form.data, status,
       rodovia: form.rodovia.trim() || null, faixa: form.faixa.trim() || null, sentido: form.sentido || null,
-      km_referencia: form.km_referencia.trim() || null, trecho: form.trecho.trim() || null, contrato: form.contrato.trim() || null,
-      laboratorio: form.laboratorio.trim() || null, laboratorista: form.laboratorista.trim() || null, operador: form.operador.trim() || null,
-      rice: num(form.rice), volume_areia_cm3: volume,
+      km_referencia: form.km_referencia.trim() || null, trecho: form.trecho.trim() || null,
+      laboratorio: form.laboratorio.trim() || null,
+      volume_areia_cm3: volume,
       extracoes_finalizadas: form.extracoes_finalizadas, ensaios_finalizados: form.ensaios_finalizados,
       resultado: form.ensaios_finalizados || ensaios.length > 0 ? form.resultado : "pendente",
       extracoes, ensaios, fotos, observacoes: form.observacoes.trim() || null,
@@ -181,7 +180,6 @@ export default function EngRdoEnsaiosCP() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className={labelCls}>Data *</label><input type="date" value={form.data} onChange={e => set("data", e.target.value)} className={inputCls} /></div>
-          <div><label className={labelCls}>Contrato</label><input value={form.contrato} onChange={e => set("contrato", e.target.value)} className={inputCls} placeholder="Ex.: Motiva" /></div>
           <div><label className={labelCls}>Rodovia *</label><input value={form.rodovia} onChange={e => set("rodovia", e.target.value)} className={inputCls} placeholder="Ex.: SP-280" /></div>
           <div><label className={labelCls}>Faixa *</label><input value={form.faixa} onChange={e => set("faixa", e.target.value)} className={inputCls} placeholder="Ex.: 03" /></div>
           <div>
@@ -193,10 +191,7 @@ export default function EngRdoEnsaiosCP() {
           </div>
           <div><label className={labelCls}>Km de referência</label><input value={form.km_referencia} onChange={e => set("km_referencia", e.target.value)} className={inputCls} placeholder="Ex.: 69 e 70" /></div>
           <div><label className={labelCls}>Trecho</label><input value={form.trecho} onChange={e => set("trecho", e.target.value)} className={inputCls} placeholder="Ex.: 67+100 a 68+000" /></div>
-          <div><label className={labelCls}>Rice (densidade máx. teórica)</label><input inputMode="decimal" value={form.rice} onChange={e => set("rice", e.target.value)} className={inputCls} placeholder="Ex.: 2,477" /></div>
           <div><label className={labelCls}>Laboratório</label><input value={form.laboratorio} onChange={e => set("laboratorio", e.target.value)} className={inputCls} placeholder="Ex.: COPAVEL" /></div>
-          <div><label className={labelCls}>Laboratorista</label><input value={form.laboratorista} onChange={e => set("laboratorista", e.target.value)} className={inputCls} /></div>
-          <div><label className={labelCls}>Operador</label><input value={form.operador} onChange={e => set("operador", e.target.value)} className={inputCls} /></div>
         </div>
       </div>
 
