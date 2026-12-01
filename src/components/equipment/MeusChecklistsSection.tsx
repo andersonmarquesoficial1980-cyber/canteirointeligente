@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClipboardCheck, FileDown, Loader2, Pencil, Trash2 } from "lucide-react";
+import { ClipboardCheck, FileDown, Loader2, Ban, Pencil } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +20,8 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
   const PATIO = "BASE / PÁTIO CENTRAL";
   const { data: ogsData = [] } = useOgsReference();
   const [editando, setEditando] = useState<any | null>(null);
-  const [excluindo, setExcluindo] = useState<any | null>(null);
+  const [anulando, setAnulando] = useState<any | null>(null);
+  const [motivo, setMotivo] = useState("");
   const [ogs, setOgs] = useState("");
   const [local, setLocal] = useState("");
   const [salvando, setSalvando] = useState(false);
@@ -48,18 +49,19 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
     toast({ title: "Checklist atualizado" });
     setEditando(null); qc.invalidateQueries({ queryKey: ["meus-checklists-preop"] });
   };
-  const confirmarExclusao = async () => {
-    if (!excluindo || !userId) return;
+  const confirmarAnulacao = async () => {
+    if (!anulando) return;
+    if (!motivo.trim()) { toast({ title: "Informe o motivo", variant: "destructive" }); return; }
     setSalvando(true);
-    const { data, error } = await (supabase as any).from("equipment_preop_checklists")
-      .delete().eq("id", excluindo.id).eq("created_by", userId).select("id");
+    const { data, error } = await (supabase as any).rpc("anular_preop_checklist", { p_id: anulando.id, p_motivo: motivo.trim() });
     setSalvando(false);
-    if (error || !data?.length) { toast({ title: "Não foi possível excluir", description: error?.message, variant: "destructive" }); return; }
-    toast({ title: "Checklist excluído", description: "Você já pode fazer um novo para esta frota e turno." });
-    setExcluindo(null);
+    if (error || data !== true) { toast({ title: "Não foi possível anular", description: error?.message, variant: "destructive" }); return; }
+    toast({ title: "Checklist anulado", description: "Você já pode fazer um novo para esta frota e turno." });
+    setAnulando(null); setMotivo("");
     qc.invalidateQueries({ queryKey: ["meus-checklists-preop"] });
     qc.invalidateQueries({ queryKey: ["checklist-home-existente"] });
   };
+
   const { data: lista = [], isLoading } = useQuery({
     queryKey: ["meus-checklists-preop", userId],
     enabled: !!userId,
@@ -67,7 +69,7 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
       const ini = new Date(Date.now() - 15 * 86400000).toISOString().slice(0, 10);
       const { data, error } = await (supabase as any).from("equipment_preop_checklists")
         .select("id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at, ogs_number, client_name, location_address")
-        .eq("created_by", userId).gte("date", ini).order("submitted_at", { ascending: false });
+        .eq("created_by", userId).is("anulado_em", null).gte("date", ini).order("submitted_at", { ascending: false });
       if (error) throw error;
       return (data || []) as any[];
     },
@@ -108,7 +110,7 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
             <p className="text-[11px] text-muted-foreground">{fmt(h.date)} · {h.period === "noturno" ? "Noturno" : "Diurno"} · {h.ogs_number ? `OGS ${h.ogs_number} · ` : ""}enviado às {new Date(h.submitted_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</p>
           </div>
           <Button size="icon" variant="ghost" onClick={() => abrirEdicao(h)} aria-label="Editar OGS e local"><Pencil className="w-4 h-4" /></Button>
-          <Button size="icon" variant="ghost" onClick={() => setExcluindo(h)} aria-label="Excluir checklist" className="text-rose-600"><Trash2 className="w-4 h-4" /></Button>
+          <Button size="icon" variant="ghost" onClick={() => { setMotivo(""); setAnulando(h); }} aria-label="Anular checklist" className="text-rose-600"><Ban className="w-4 h-4" /></Button>
           <Button size="sm" variant="outline" disabled={gerando === h.id} onClick={() => baixar(h)} className="gap-1.5 rounded-xl">
             {gerando === h.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} PDF
           </Button>
@@ -118,7 +120,7 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
         <DialogContent>
           <DialogHeader><DialogTitle>Editar {editando?.equipment_fleet} — OGS e local</DialogTitle></DialogHeader>
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">Para corrigir os itens marcados, exclua este checklist e faça outro.</p>
+            <p className="text-xs text-muted-foreground">Para corrigir os itens marcados, anule este checklist e faça outro.</p>
             <Select value={ogs} onValueChange={escolherOgs}>
               <SelectTrigger><SelectValue placeholder="Selecione a OGS..." /></SelectTrigger>
               <SelectContent>
@@ -139,13 +141,14 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Dialog open={!!excluindo} onOpenChange={(o) => !o && setExcluindo(null)}>
+      <Dialog open={!!anulando} onOpenChange={(o) => !o && setAnulando(null)}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Excluir checklist de {excluindo?.equipment_fleet}?</DialogTitle></DialogHeader>
-          <p className="text-sm text-muted-foreground">{excluindo && `${fmt(excluindo.date)} · ${excluindo.period === "noturno" ? "Noturno" : "Diurno"}. `}Os itens e fotos deste checklist serão apagados. Depois você pode fazer um novo para a mesma frota e turno.</p>
+          <DialogHeader><DialogTitle>Anular checklist de {anulando?.equipment_fleet}?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{anulando && `${fmt(anulando.date)} · ${anulando.period === "noturno" ? "Noturno" : "Diurno"}. `}O checklist deixa de valer, mas fica guardado no histórico. Depois você pode fazer um novo para a mesma frota e turno.</p>
+          <Input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo (ex.: marquei item errado)" />
           <DialogFooter>
-            <Button variant="outline" onClick={() => setExcluindo(null)}>Cancelar</Button>
-            <Button variant="destructive" onClick={confirmarExclusao} disabled={salvando}>{salvando ? "Excluindo..." : "Excluir"}</Button>
+            <Button variant="outline" onClick={() => setAnulando(null)}>Cancelar</Button>
+            <Button variant="destructive" onClick={confirmarAnulacao} disabled={salvando}>{salvando ? "Anulando..." : "Anular"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

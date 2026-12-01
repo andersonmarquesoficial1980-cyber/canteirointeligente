@@ -171,7 +171,7 @@ export default function ChecklistHome() {
     enabled: !!companyId && !!fleet,
     queryFn: async () => {
       const { data } = await (supabase as any).from("equipment_preop_checklists")
-        .select("id, submitted_at").eq("company_id", companyId).eq("equipment_fleet", fleet.toUpperCase())
+        .select("id, submitted_at").is("anulado_em", null).eq("company_id", companyId).eq("equipment_fleet", fleet.toUpperCase())
         .eq("date", date).eq("period", period).maybeSingle();
       return data as { id: string; submitted_at: string } | null;
     },

@@ -189,7 +189,7 @@ export default function RelatorioChecklist() {
       const orphanHeaders = (await fetchAllRows(
         "equipment_preop_checklists",
         "id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at, created_by, ogs_number, client_name, location_address",
-        (q) => q.gte("date", dataIni).lte("date", dataFim).order("date", { ascending: false }),
+        (q) => q.is("anulado_em", null).gte("date", dataIni).lte("date", dataFim).order("date", { ascending: false }),
       )).filter((h: any) => !linkedPreopIds.has(h.id));
 
       const preopIds = [...new Set([

@@ -78,7 +78,7 @@ export default function GestaoFrotasChecklist() {
     try {
       const c = await fetchAll("equipment_preop_checklists",
         "id, equipment_fleet, equipment_type, date, period, operator_name, submitted_at, diary_id",
-        (q) => q.gte("date", ini).lte("date", fim).order("date", { ascending: false }));
+        (q) => q.is("anulado_em", null).gte("date", ini).lte("date", fim).order("date", { ascending: false }));
       const d = await fetchAll("equipment_diaries",
         "id, equipment_fleet, equipment_type, date, period, operator_name, work_status, preop_checklist_id, checklist_submitted_at, status",
         (q) => q.gte("date", ini).lte("date", fim).neq("status", "rascunho"));

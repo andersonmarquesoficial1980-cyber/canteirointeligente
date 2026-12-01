@@ -35,7 +35,7 @@ Deno.serve(async (req) => {
   const [dy, cl, oc] = await Promise.all([
     sb.from("equipment_diaries").select("equipment_fleet, period, operator_name, preop_checklist_id, checklist_submitted_at")
       .eq("company_id", COMPANY_ID).eq("date", ontem).neq("status", "rascunho").in("work_status", ["Trabalhando", "Em Transporte"]).limit(3000),
-    sb.from("equipment_preop_checklists").select("equipment_fleet, period, submitted_at").eq("company_id", COMPANY_ID).eq("date", ontem).limit(3000),
+    sb.from("equipment_preop_checklists").select("equipment_fleet, period, submitted_at").is("anulado_em", null).eq("company_id", COMPANY_ID).eq("date", ontem).limit(3000),
     sb.from("equipamentos_ocorrencias").select("frota, titulo, created_at").eq("company_id", COMPANY_ID).eq("origem", "checklist").eq("status", "ABERTA").order("created_at", { ascending: false }).limit(200),
   ]);
   if (dy.error || cl.error || oc.error) return json({ ok: false, error: (dy.error || cl.error || oc.error)!.message }, 500);

@@ -1149,6 +1149,7 @@ export default function EquipmentDiaryForm() {
             .from("equipment_preop_checklists")
             .select("id, submitted_at")
             .eq("diary_id", editId)
+            .is("anulado_em", null)
             .order("submitted_at", { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -1508,6 +1509,7 @@ export default function EquipmentDiaryForm() {
         .eq("equipment_fleet", normalizedFleet)
         .eq("date", date)
         .eq("period", turno)
+        .is("anulado_em", null)
         .order("submitted_at", { ascending: false })
         .limit(1)
         .maybeSingle();

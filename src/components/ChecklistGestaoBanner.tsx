@@ -21,7 +21,7 @@ export function ChecklistGestaoBanner({ destino = "/gestao-frotas/checklist", mo
       const [dy, cl, oc] = await Promise.all([
         db.from("equipment_diaries").select("equipment_fleet, period, work_status, preop_checklist_id, checklist_submitted_at")
           .eq("date", ontem).neq("status", "rascunho").in("work_status", ["Trabalhando", "Em Transporte"]).limit(2000),
-        db.from("equipment_preop_checklists").select("equipment_fleet, period").eq("date", ontem).limit(2000),
+        db.from("equipment_preop_checklists").select("equipment_fleet, period").is("anulado_em", null).eq("date", ontem).limit(2000),
         db.from("equipamentos_ocorrencias").select("id", { count: "exact", head: true }).eq("origem", "checklist").eq("status", "ABERTA"),
       ]);
       const k = (f: string, p: string) => `${(f || "").trim().toUpperCase()}|${p}`;
