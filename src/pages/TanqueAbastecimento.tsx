@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Loader2, Fuel, Trash2 } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,7 +45,9 @@ export default function TanqueAbastecimento() {
   const companyId = (profile as any)?.company_id || null;
 
   const [userId, setUserId] = useState<string | null>(null);
-  const [aba, setAba] = useState<Aba>("saida");
+  const [searchParams] = useSearchParams();
+  const abaInicial = searchParams.get("aba");
+  const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.id === abaInicial) ? (abaInicial as Aba) : "saida");
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [reload, setReload] = useState(0);

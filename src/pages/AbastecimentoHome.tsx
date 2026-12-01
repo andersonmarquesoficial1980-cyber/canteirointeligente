@@ -1066,15 +1066,19 @@ export default function AbastecimentoHome() {
           </button>
 
           <button
-            onClick={() => navigate("/abastecimento/tanque")}
+            onClick={() => navigate("/abastecimento/tanque?aba=afericao")}
             className="w-full bg-gradient-to-br from-blue-600 to-blue-500 hover:from-blue-600/90 hover:to-blue-500/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
           >
             <div className="flex items-center justify-center gap-3">
               <Fuel className="w-6 h-6" />
-              <span className="font-display font-bold text-lg">Tanque</span>
+              <span className="font-display font-bold text-lg">Aferição do Tanque</span>
             </div>
           </button>
         </div>
+
+        <button type="button" onClick={() => navigate("/abastecimento/tanque?aba=entrada")} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+          Recebeu combustível do fornecedor? Registrar entrada no tanque
+        </button>
 
         {/* ── MEUS/TODOS LANÇAMENTOS (COM FILTRO DE PERÍODO) ── */}
         {(() => {
@@ -1267,12 +1271,12 @@ export default function AbastecimentoHome() {
             {/* Fonte */}
             <div className="space-y-1.5">
               <span className="rdo-label">Tipo de Lançamento *</span>
-              <div className="grid grid-cols-2 gap-2">
-                {(["comboio", "posto", "shelbox", "manual"] as const).map(f => (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {(["comboio", "tanque", "terceiros", "posto", "shelbox", "manual"] as const).map(f => (
                   <button
                     key={f}
                     type="button"
-                    onClick={() => setFonte(f)}
+                    onClick={() => { if (f === "tanque" || f === "terceiros") { setModal(false); navigate(`/abastecimento/tanque?aba=${f === "tanque" ? "saida" : "terceiros"}`); return; } setFonte(f); }}
                     className={`py-2 px-3 rounded-xl text-sm font-semibold border transition-colors ${fonte === f ? "bg-primary text-white border-primary" : "bg-secondary border-border text-foreground hover:border-primary/50"}`}
                   >
                     {FONTE_CONFIG[f].emoji} {FONTE_CONFIG[f].label}
