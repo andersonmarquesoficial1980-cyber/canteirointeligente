@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Download, Loader2, Copy } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
@@ -16,7 +17,8 @@ import {
   type AfericaoRow, type ChecklistResumo, type EntradaRow, type SaidaRow,
 } from "@/lib/combustivelAgg";
 
-type Aba = "dashboard" | "consulta" | "pendentes";
+type Aba = "dashboard" | "consulta" | "extrato" | "pendentes";
+interface ExtratoLinha { id: string; ts: string; data: string; hora: string; tipo: "entrada" | "saida"; litros: number; ref: string; saldoApos: number }
 const TIPOS = [
   { v: "saidas", l: "Saídas (todas as origens)" }, { v: "tanque", l: "Saída de Combustível — Tanque" },
   { v: "comboio", l: "Saída de Combustível — Comboio" }, { v: "terceiros", l: "Saída de Combustível — Terceiros" },
@@ -72,6 +74,7 @@ function BarrasHorizontais({ dados }: { dados: { nome: string; litros: number }[
 
 export default function RelatorioCombustivel() {
   const goBack = useSmartBack("/relatorios");
+  const navigate = useNavigate();
   const { profile } = useUserProfile();
   const companyId = (profile as any)?.company_id || null;
 
@@ -90,6 +93,11 @@ export default function RelatorioCombustivel() {
   const [saldoTanque, setSaldoTanque] = useState<number | null>(null);
   const [pendentes, setPendentes] = useState<EntradaRow[]>([]);
   const [valoresPend, setValoresPend] = useState<Record<string, string>>({});
+
+  const [comboios, setComboios] = useState<{ frota: string; saldo: number }[]>([]);
+  const [comboioSel, setComboioSel] = useState("");
+  const [extrato, setExtrato] = useState<ExtratoLinha[]>([]);
+  const [extratoLoading, setExtratoLoading] = useState(false);
 
   const [tipo, setTipo] = useState<(typeof TIPOS)[number]["v"]>("saidas");
   const [busca, setBusca] = useState("");
@@ -128,6 +136,43 @@ export default function RelatorioCombustivel() {
   }, [companyId, ini, fim]);
 
   useEffect(() => { void carregar(); }, [carregar]);
+
+  useEffect(() => {
+    if (!companyId) return;
+    (supabase as any).from("comboio_saldo").select("comboio_fleet,saldo_atual").eq("company_id", companyId).order("comboio_fleet")
+      .then(({ data }: any) => {
+        const l = (data || []).map((r: any) => ({ frota: r.comboio_fleet, saldo: Number(r.saldo_atual) }));
+        setComboios(l);
+        setComboioSel((c) => c || l[0]?.frota || "");
+      });
+  }, [companyId]);
+
+  // Extrato: saldo de cada movimento calculado de trás para frente a partir do saldo atual (histórico completo; período só filtra a exibição).
+  useEffect(() => {
+    if (aba !== "extrato" || !companyId || !comboioSel) return;
+    let cancelado = false;
+    setExtratoLoading(true);
+    (async () => {
+      try {
+        const sb = supabase as any;
+        const [repo, abast] = await Promise.all([
+          lerTudo<any>((f, t) => sb.from("comboio_reposicoes").select("id,data,hora,litros,fornecedor,lubrificador,created_at").eq("company_id", companyId).eq("comboio_fleet", comboioSel).order("data", { ascending: false }).order("id").range(f, t)),
+          lerTudo<any>((f, t) => sb.from("abastecimentos").select("id,data,hora,litros,equipment_fleet,ogs,created_at").eq("company_id", companyId).eq("fonte", "comboio").eq("comboio_fleet", comboioSel).order("data", { ascending: false }).order("id").range(f, t)),
+        ]);
+        const saldo = comboios.find((c) => c.frota === comboioSel)?.saldo ?? 0;
+        const ts = (r: any) => `${r.data || ""}T${r.hora || (r.created_at ? new Date(r.created_at).toTimeString().slice(0, 5) : "00:00")}`;
+        const ev = [
+          ...repo.map((r) => ({ id: `r${r.id}`, ts: ts(r), data: r.data, hora: r.hora || "", tipo: "entrada" as const, litros: Number(r.litros) || 0, ref: `Carga${r.fornecedor ? ` · ${r.fornecedor}` : ""}${r.lubrificador ? ` · ${r.lubrificador}` : ""}` })),
+          ...abast.map((r) => ({ id: `a${r.id}`, ts: ts(r), data: r.data, hora: r.hora || "", tipo: "saida" as const, litros: Number(r.litros) || 0, ref: `${r.equipment_fleet || "—"}${r.ogs ? ` · OGS ${ogsNum(r.ogs)}` : ""}` })),
+        ].sort((a, b) => b.ts.localeCompare(a.ts));
+        let corrente = saldo;
+        const linhas = ev.map((e) => { const l = { ...e, saldoApos: Math.round(corrente * 100) / 100 }; corrente -= e.tipo === "entrada" ? e.litros : -e.litros; return l; });
+        if (!cancelado) setExtrato(linhas);
+      } catch (err: any) { if (!cancelado) setErro(err?.message || "Falha ao carregar o extrato."); }
+      finally { if (!cancelado) setExtratoLoading(false); }
+    })();
+    return () => { cancelado = true; };
+  }, [aba, companyId, comboioSel, comboios]);
 
   const porOrigem = useMemo(() => totaisPorOrigem(saidas), [saidas]);
   const resEnt = useMemo(() => resumoEntradas(entradas), [entradas]);
@@ -208,8 +253,8 @@ export default function RelatorioCombustivel() {
         </div>
         {erro && <p className="text-sm text-red-600 font-semibold">Erro ao carregar: {erro}</p>}
 
-        <div className="grid grid-cols-3 gap-2">
-          {([["dashboard", "📊 Dashboard"], ["consulta", "🔎 Consulta"], ["pendentes", `💲 Valores pendentes${pendentes.length ? ` (${pendentes.length})` : ""}`]] as const).map(([id, l]) => (
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+          {([["dashboard", "📊 Resumo"], ["consulta", "🔎 Lançamentos"], ["extrato", "📒 Extrato do comboio"], ["pendentes", `💲 Valores pendentes${pendentes.length ? ` (${pendentes.length})` : ""}`]] as const).map(([id, l]) => (
             <button key={id} onClick={() => setAba(id)} className={`min-h-11 rounded-xl border text-xs font-display font-bold ${aba === id ? "bg-primary text-primary-foreground border-primary" : "bg-card"}`}>{l}</button>
           ))}
         </div>
@@ -307,6 +352,27 @@ export default function RelatorioCombustivel() {
               <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground">{linhasConsulta.cols.map((c) => <th key={c} className="pr-3 pb-1">{c}</th>)}</tr></thead>
                 <tbody>{linhasConsulta.rows.map((r, i) => <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className="pr-3 py-1 whitespace-nowrap">{c}</td>)}</tr>)}</tbody></table>
               {linhasConsulta.rows.length === 0 && <p className="text-xs text-muted-foreground py-2">Nenhum lançamento encontrado.</p>}
+            </div>
+          </div>
+        )}
+
+        {aba === "extrato" && (
+          <div className="space-y-3">
+            <div className="bg-card border rounded-2xl p-3 flex flex-wrap items-center gap-3">
+              <select value={comboioSel} onChange={(e) => setComboioSel(e.target.value)} className="h-10 rounded-xl border bg-background px-2 text-sm" aria-label="Comboio">
+                {comboios.map((c) => <option key={c.frota} value={c.frota}>{c.frota}</option>)}
+              </select>
+              <span className="text-xs text-muted-foreground">Saldo atual:</span>
+              <span className={`font-bold ${(comboios.find((c) => c.frota === comboioSel)?.saldo ?? 0) < 0 ? "text-red-600" : "text-green-700"}`}>{fmtNum(comboios.find((c) => c.frota === comboioSel)?.saldo ?? 0, 2)} L</span>
+              {extratoLoading && <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />}
+              <Button variant="outline" size="sm" className="ml-auto gap-2" onClick={() => navigate("/relatorios/abastecimento/TODAS?ini=" + ini + "&fim=" + fim)}>Consumo por equipamento (PDF/Excel) →</Button>
+            </div>
+            <div className="bg-card border rounded-2xl p-3 overflow-x-auto">
+              <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th>Data/Hora</th><th>Tipo</th><th>Litros</th><th>Referência</th><th className="text-right">Saldo após</th></tr></thead>
+                <tbody>{extrato.filter((e) => e.data >= ini && e.data <= fim).map((e) => (
+                  <tr key={e.id} className="border-t"><td className="whitespace-nowrap">{fmtData(e.data)} {e.hora}</td><td className={e.tipo === "entrada" ? "text-green-700" : "text-orange-700"}>{e.tipo === "entrada" ? "Carga" : "Saída"}</td><td>{e.tipo === "entrada" ? "+" : "-"}{fmtNum(e.litros, 2)}</td><td>{e.ref}</td><td className={`text-right font-semibold ${e.saldoApos < 0 ? "text-red-600" : ""}`}>{fmtNum(e.saldoApos, 2)} L</td></tr>
+                ))}</tbody></table>
+              {extrato.filter((e) => e.data >= ini && e.data <= fim).length === 0 && !extratoLoading && <p className="text-xs text-muted-foreground py-2">Sem movimentos no período.</p>}
             </div>
           </div>
         )}

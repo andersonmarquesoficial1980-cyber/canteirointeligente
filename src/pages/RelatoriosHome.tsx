@@ -15,11 +15,10 @@ import { useDesktopWorkspace } from "@/hooks/useDesktopWorkspace";
 const TIPOS_RELATORIO = [
   { id: "equipamento", label: "Equipamentos", icon: Tractor, desc: "Diário, consumo, manutenção, produção" },
   { id: "rdo", label: "Diários de Obra (RDO)", icon: ClipboardList, desc: "Produção, efetivo, equipamentos na obra" },
-  { id: "abastecimento", label: "Abastecimento", icon: Fuel, desc: "Consumo de diesel por equipamento" },
   { id: "manutencao", label: "Manutenção", icon: Wrench, desc: "Ordens de serviço e peças trocadas" },
   { id: "transportes", label: "Transportes (Carreta)", icon: Truck, desc: "Relatório de transporte de equipamentos" },
   { id: "carreteiros", label: "Carreteiros (Fechamento)", icon: ClipboardList, desc: "Fechamento mensal de viagens por placa" },
-  { id: "combustivel", label: "Combustível", icon: Fuel, desc: "Dashboard, consulta, entradas com NF e valores pendentes" },
+  { id: "combustivel", label: "Combustível", icon: Fuel, desc: "Resumo, consumo por equipamento, lançamentos, extrato do comboio e valores pendentes" },
   { id: "checklist", label: "Checklist Pré-Operação", icon: ClipboardCheck, desc: "Histórico de checklists enviados pelos operadores" },
   { id: "funcionario", label: "Localização de Funcionário", icon: MapPin, desc: "Onde esteve em determinado período (via RDO)" },
   { id: "mdo_periodo", label: "MDO por Período", icon: Users, desc: "Cruza RDO x Gestão de Pessoas com presença e divergências" },
@@ -308,7 +307,7 @@ export default function RelatoriosHome() {
     return Array.from(setFrotas).sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [categorias, frotasPorTipo]);
 
-  const visibleReports = TIPOS_RELATORIO.filter(t => isAdmin || !relatoriosPermitidos || relatoriosPermitidos.includes(t.id) || (t.id === "rdo_tecnico_controle" && relatoriosPermitidos.includes("rdo_tecnico_dashboard")))
+  const visibleReports = TIPOS_RELATORIO.filter(t => isAdmin || !relatoriosPermitidos || relatoriosPermitidos.includes(t.id) || (t.id === "combustivel" && relatoriosPermitidos.includes("abastecimento")) || (t.id === "rdo_tecnico_controle" && relatoriosPermitidos.includes("rdo_tecnico_dashboard")))
     .filter(t => !isDesktop || normTxt(`${t.label} ${t.desc}`).includes(normTxt(reportSearch)));
 
   const page = (
