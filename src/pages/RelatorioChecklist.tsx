@@ -17,6 +17,7 @@ interface ChecklistReport {
   operador: string;
   ogsNumber: string;
   clientName: string;
+  local?: string;
   usuarioNome: string;
   data: string;
   submittedAt: string;
@@ -187,7 +188,7 @@ export default function RelatorioChecklist() {
       // Checklists pré-op sem diário no período (órfãos): o checklist é independente do diário e não pode ficar invisível.
       const orphanHeaders = (await fetchAllRows(
         "equipment_preop_checklists",
-        "id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at, created_by",
+        "id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at, created_by, ogs_number, client_name, location_address",
         (q) => q.gte("date", dataIni).lte("date", dataFim).order("date", { ascending: false }),
       )).filter((h: any) => !linkedPreopIds.has(h.id));
 
@@ -307,8 +308,9 @@ export default function RelatorioChecklist() {
           frota: h.equipment_fleet || "",
           tipoEquip: h.equipment_type || "",
           operador: h.operator_name || "—",
-          ogsNumber: "",
-          clientName: "",
+          ogsNumber: h.ogs_number || "",
+          clientName: h.client_name || "",
+          local: h.location_address || "",
           usuarioNome: h.created_by ? (profileMap[h.created_by] || "—") : "—",
           data: h.date,
           submittedAt: h.submitted_at || preopSubmittedMap[h.id] || h.date,

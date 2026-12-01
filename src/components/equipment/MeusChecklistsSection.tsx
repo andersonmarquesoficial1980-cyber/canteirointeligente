@@ -16,7 +16,7 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
     queryFn: async () => {
       const ini = new Date(Date.now() - 15 * 86400000).toISOString().slice(0, 10);
       const { data, error } = await (supabase as any).from("equipment_preop_checklists")
-        .select("id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at")
+        .select("id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at, ogs_number, client_name, location_address")
         .eq("created_by", userId).gte("date", ini).order("submitted_at", { ascending: false });
       if (error) throw error;
       return (data || []) as any[];
@@ -34,7 +34,7 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
       (items || []).forEach((i: any) => { nomes[i.id] = i.item_name; });
       const rows = (ents || []) as any[];
       await gerarChecklistPdf({
-        frota: h.equipment_fleet, operador: h.operator_name || nome || "—", ogsNumber: "", clientName: "",
+        frota: h.equipment_fleet, operador: h.operator_name || nome || "—", ogsNumber: h.ogs_number || "", clientName: h.client_name || "", local: h.location_address || "",
         usuarioNome: nome || h.operator_name || "—", data: h.date, submittedAt: h.submitted_at,
         totalItems: rows.length,
         okCount: rows.filter((e) => e.status === "ok").length,
@@ -55,7 +55,7 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
         <div key={h.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2">
           <div className="flex-1 min-w-0">
             <p className="font-display font-bold text-sm">{h.equipment_fleet} <span className="text-xs font-normal text-muted-foreground">{h.equipment_type}</span></p>
-            <p className="text-[11px] text-muted-foreground">{fmt(h.date)} · {h.period === "noturno" ? "Noturno" : "Diurno"} · enviado às {new Date(h.submitted_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</p>
+            <p className="text-[11px] text-muted-foreground">{fmt(h.date)} · {h.period === "noturno" ? "Noturno" : "Diurno"} · {h.ogs_number ? `OGS ${h.ogs_number} · ` : ""}enviado às {new Date(h.submitted_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</p>
           </div>
           <Button size="sm" variant="outline" disabled={gerando === h.id} onClick={() => baixar(h)} className="gap-1.5 rounded-xl">
             {gerando === h.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} PDF

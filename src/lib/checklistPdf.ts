@@ -5,6 +5,7 @@ export interface ChecklistPdfData {
   operador: string;
   ogsNumber: string;
   clientName: string;
+  local?: string;
   usuarioNome: string;
   data: string;
   submittedAt: string;
@@ -48,7 +49,8 @@ export async function gerarChecklistPdf(report: ChecklistPdfData) {
     if (report.ogsNumber) {
       doc.text(`OGS: ${report.ogsNumber}${report.clientName ? "  —  " + report.clientName : ""}`, 14, 40);
     }
-    doc.text(`Total de itens: ${report.totalItems}`, 14, report.ogsNumber ? 46 : 43);
+    if (report.local) doc.text(`Local: ${report.local}`, 14, report.ogsNumber ? 45 : 40);
+    doc.text(`Total de itens: ${report.totalItems}`, 14, report.ogsNumber ? 50 : 46);
     doc.setTextColor(34, 197, 94);
     doc.text(`Conformes: ${report.okCount}`, 60, 43);
     doc.setTextColor(239, 68, 68);
@@ -65,7 +67,7 @@ export async function gerarChecklistPdf(report: ChecklistPdfData) {
     ]);
 
     autoTable(doc, {
-      startY: 50,
+      startY: 54,
       head: [["Item de Verificação", "Status", "Observação"]],
       body: tableRows,
       headStyles: { fillColor: [30, 64, 175], fontSize: 8, fontStyle: "bold" },

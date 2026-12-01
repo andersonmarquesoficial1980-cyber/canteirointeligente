@@ -10,6 +10,8 @@ import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCompanyModules } from "@/hooks/useCompanyModules";
+import { useOgsReference } from "@/hooks/useOgsReference";
+import { Input } from "@/components/ui/input";
 import ChecklistSection, { type ChecklistResult } from "@/components/equipment/ChecklistSection";
 
 const TZ = "America/Sao_Paulo";
@@ -103,6 +105,18 @@ export default function ChecklistHome() {
   const [grupo, setGrupo] = useState("");
   const [results, setResults] = useState<ChecklistResult[]>([]);
   const [enviando, setEnviando] = useState(false);
+  const PATIO = "BASE / PÁTIO CENTRAL";
+  const [ogs, setOgs] = useState("");
+  const [local, setLocal] = useState("");
+  const { data: ogsData = [] } = useOgsReference();
+  const ogsUnicas = useMemo(() => {
+    const seen = new Set<string>();
+    return ((ogsData || []) as any[]).filter((o) => o.ogs_number && !seen.has(o.ogs_number) && seen.add(o.ogs_number));
+  }, [ogsData]);
+  const ogsSel = useMemo(() => ((ogsData || []) as any[]).filter((o) => o.ogs_number === ogs), [ogsData, ogs]);
+  const enderecos = useMemo(() => [...new Set(ogsSel.flatMap((o) => String(o.location_address || "").split(";").map((x) => x.trim()).filter(Boolean)))], [ogsSel]);
+  const clienteOgs = ogsSel[0]?.client_name || null;
+  useEffect(() => { setLocal(ogs === PATIO ? PATIO : enderecos.length === 1 ? enderecos[0] : ""); }, [ogs, enderecos]);
 
   const { data: equipamentos = [], isLoading } = useQuery({
     queryKey: ["checklist-home-equipamentos"],
@@ -177,11 +191,14 @@ export default function ChecklistHome() {
       if (valid.some((r) => r.status === "nao_ok" && !r.photoFile)) {
         toast({ title: "Foto obrigatória", description: "Todo item NÃO CONFORME exige foto.", variant: "destructive" }); return;
       }
+      if (!ogs) { toast({ title: "Informe a OGS", description: "Selecione a OGS (ou BASE / PÁTIO CENTRAL).", variant: "destructive" }); return; }
+      if (!local.trim()) { toast({ title: "Informe o local", description: "Preencha o local da obra.", variant: "destructive" }); return; }
       // INSERT (sem upsert): horário de envio é definido pelo servidor e o checklist não é sobrescrito.
       const { data: header, error: hErr } = await (supabase as any).from("equipment_preop_checklists").insert({
         company_id: companyId, equipment_fleet: String(selecionado.frota).trim().toUpperCase(),
         equipment_type: cfg.type, truck_type: cfg.truckType, date, period,
         operator_name: profile?.nome_completo || null, created_by: session.user.id,
+        ogs_number: ogs === PATIO ? null : ogs, client_name: ogs === PATIO ? null : clienteOgs, location_address: local.trim(),
       }).select("id, submitted_at").single();
       if (hErr) {
         if ((hErr as any).code === "23505") { toast({ title: "Checklist já enviado", description: "Esta frota já tem checklist neste turno.", variant: "destructive" }); refetch(); return; }
@@ -205,7 +222,7 @@ export default function ChecklistHome() {
         throw new Error("Falha ao salvar itens: " + eErr.message);
       }
       toast({ title: "Checklist enviado", description: `${selecionado.frota} — ${period}` });
-      setResults([]);
+      setResults([]); setOgs(""); setLocal("");
       refetch();
     } catch (e: any) {
       console.error("[ChecklistHome]", e);
@@ -292,7 +309,29 @@ export default function ChecklistHome() {
         )}
 
         {fleet && !existente && cfg && (
-          <div className="rdo-card">
+          <div className="rdo-card space-y-3">
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold uppercase text-muted-foreground">OGS *</p>
+              <Select value={ogs} onValueChange={setOgs}>
+                <SelectTrigger><SelectValue placeholder={ogsUnicas.length === 0 ? "Carregando OGS..." : "Selecione a OGS..."} /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={PATIO}>🏠 {PATIO}</SelectItem>
+                  {ogsUnicas.map((o: any) => <SelectItem key={o.id} value={o.ogs_number}>{o.ogs_number} — {o.client_name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              {clienteOgs && ogs !== PATIO && <p className="text-[11px] text-muted-foreground">Cliente: {clienteOgs}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-bold uppercase text-muted-foreground">Local *</p>
+              {enderecos.length > 1 && ogs !== PATIO ? (
+                <Select value={local} onValueChange={setLocal}>
+                  <SelectTrigger><SelectValue placeholder="Selecione o local..." /></SelectTrigger>
+                  <SelectContent>{enderecos.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+                </Select>
+              ) : (
+                <Input value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Local da obra" />
+              )}
+            </div>
             <ChecklistSection
               equipmentType={cfg.itemsType}
               results={results}
