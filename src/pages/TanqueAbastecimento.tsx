@@ -47,6 +47,7 @@ export default function TanqueAbastecimento() {
   const [userId, setUserId] = useState<string | null>(null);
   const [searchParams] = useSearchParams();
   const abaInicial = searchParams.get("aba");
+  const abaFixa = ABAS.some((a) => a.id === abaInicial);
   const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.id === abaInicial) ? (abaInicial as Aba) : "saida");
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
@@ -242,12 +243,16 @@ export default function TanqueAbastecimento() {
               {negativo && <p className="text-xs text-red-600 font-semibold mt-1">Saldo negativo: falta lançar entrada ou há saída em excesso. Confira as entradas e faça uma aferição.</p>}
             </div>
 
+            {abaFixa ? (
+              <p className="text-sm font-display font-extrabold uppercase tracking-wide px-1">{ABAS.find((x) => x.id === aba)?.label}</p>
+            ) : (
             <div className="grid grid-cols-4 gap-2">
               {ABAS.map((a) => (
                 <button key={a.id} onClick={() => { setAba(a.id); limpar(); }}
                   className={`min-h-11 rounded-xl border px-1 text-[11px] font-display font-bold ${aba === a.id ? "bg-primary text-primary-foreground border-primary" : "bg-card"}`}>{a.label}</button>
               ))}
             </div>
+            )}
 
             <div className="bg-card border rounded-2xl p-4 space-y-3">
               <div className="grid grid-cols-2 gap-2">
