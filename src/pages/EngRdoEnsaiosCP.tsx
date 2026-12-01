@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save, Loader2, CheckCircle2, Plus, Trash2, Camera, Copy } from "lucide-react";
 import { loadEngineeringPlants } from "@/lib/engineeringPlants";
+import { loadRdoTecnicoTeams } from "@/lib/rdoTecnicoTeams";
 import {
   POSICOES, SENTIDOS, calcEnsaio, getEnsaiosCpError, novaExtracao, novoEnsaio, num,
   type EnsaioManchaPendulo, type ExtracaoCp,
@@ -26,13 +27,15 @@ export default function EngRdoEnsaiosCP() {
 
   const [ogsList, setOgsList] = useState<Ogs[]>([]);
   const [usinas, setUsinas] = useState<string[]>([]);
+  const [equipes, setEquipes] = useState<string[]>([]);
+  const [rodoviasOgs, setRodoviasOgs] = useState<string[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
   const [carregando, setCarregando] = useState(!!id);
 
   const [form, setForm] = useState({
-    ogs_id: "", data: hoje, rodovia: "", faixa: "", sentido: "", km_referencia: "", trecho: "",
+    ogs_id: "", data: hoje, rodovia: "", faixa: "", sentido: "", km_referencia: "", estaca_inicial: "", estaca_final: "", equipe: "",
     laboratorio: "", volume_areia_cm3: "25",
     extracoes_finalizadas: false, ensaios_finalizados: false, resultado: "pendente", observacoes: "",
   });
@@ -59,6 +62,7 @@ export default function EngRdoEnsaiosCP() {
       }
       setOgsList(lista);
       try { setUsinas(await loadEngineeringPlants()); } catch { /* usina fica texto livre */ }
+      try { setEquipes(await loadRdoTecnicoTeams()); } catch { /* sem lista de equipes */ }
 
       if (id) {
         const { data, error } = await (supabase as any).from("rdo_ensaios_cp").select("*")
@@ -68,7 +72,7 @@ export default function EngRdoEnsaiosCP() {
         } else {
           setForm({
             ogs_id: data.ogs_id || "", data: data.data, rodovia: data.rodovia || "", faixa: data.faixa || "",
-            sentido: data.sentido || "", km_referencia: data.km_referencia || "", trecho: data.trecho || "",
+            sentido: data.sentido || "", km_referencia: data.km_referencia || "", estaca_inicial: data.estaca_inicial || "", estaca_final: data.estaca_final || "", equipe: data.equipe || "",
             laboratorio: data.laboratorio || "",
             volume_areia_cm3: data.volume_areia_cm3 != null ? String(data.volume_areia_cm3) : "25",
             extracoes_finalizadas: !!data.extracoes_finalizadas, ensaios_finalizados: !!data.ensaios_finalizados,
@@ -82,6 +86,17 @@ export default function EngRdoEnsaiosCP() {
       }
     })();
   }, [id]);
+
+  // Rodovia vem do endereço cadastrado na OGS (location_address, separado por ";")
+  useEffect(() => {
+    if (!form.ogs_id) { setRodoviasOgs([]); return; }
+    (async () => {
+      const { data } = await (supabase as any).from("ogs_reference").select("location_address").eq("id", form.ogs_id).single();
+      const lista: string[] = (data?.location_address || "").split(";").map((r: string) => r.trim()).filter(Boolean);
+      setRodoviasOgs(lista);
+      if (lista.length === 1) setForm(p => (p.rodovia.trim() ? p : { ...p, rodovia: lista[0] }));
+    })();
+  }, [form.ogs_id]);
 
   const ogsSel = ogsList.find(o => o.id === form.ogs_id);
   const volume = num(form.volume_areia_cm3) ?? 25;
@@ -137,7 +152,8 @@ export default function EngRdoEnsaiosCP() {
     const payload: Record<string, any> = {
       ogs_id: form.ogs_id, ogs_number: ogsSel?.ogs_number ?? null, data: form.data, status,
       rodovia: form.rodovia.trim() || null, faixa: form.faixa.trim() || null, sentido: form.sentido || null,
-      km_referencia: form.km_referencia.trim() || null, trecho: form.trecho.trim() || null,
+      km_referencia: form.km_referencia.trim() || null,
+      estaca_inicial: form.estaca_inicial.trim() || null, estaca_final: form.estaca_final.trim() || null, equipe: form.equipe || null,
       laboratorio: form.laboratorio.trim() || null,
       volume_areia_cm3: volume,
       extracoes_finalizadas: form.extracoes_finalizadas, ensaios_finalizados: form.ensaios_finalizados,
@@ -180,7 +196,18 @@ export default function EngRdoEnsaiosCP() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div><label className={labelCls}>Data *</label><input type="date" value={form.data} onChange={e => set("data", e.target.value)} className={inputCls} /></div>
-          <div><label className={labelCls}>Rodovia *</label><input value={form.rodovia} onChange={e => set("rodovia", e.target.value)} className={inputCls} placeholder="Ex.: SP-280" /></div>
+          <div>
+            <label className={labelCls}>Equipe</label>
+            <select value={form.equipe} onChange={e => set("equipe", e.target.value)} className={inputCls}>
+              <option value="">Selecione a equipe...</option>
+              {[...new Set([...equipes, ...(form.equipe ? [form.equipe] : [])])].sort((a, b) => a.localeCompare(b, "pt-BR")).map(eq => <option key={eq} value={eq}>{eq}</option>)}
+            </select>
+          </div>
+          <div>
+            <label className={labelCls}>Rodovia * <span className="font-normal">(endereço da OGS)</span></label>
+            <input list="rodovias-ogs" value={form.rodovia} onChange={e => set("rodovia", e.target.value)} className={inputCls} placeholder={form.ogs_id ? "Endereço cadastrado na OGS" : "Selecione a obra primeiro"} />
+            <datalist id="rodovias-ogs">{rodoviasOgs.map(r => <option key={r} value={r} />)}</datalist>
+          </div>
           <div><label className={labelCls}>Faixa *</label><input value={form.faixa} onChange={e => set("faixa", e.target.value)} className={inputCls} placeholder="Ex.: 03" /></div>
           <div>
             <label className={labelCls}>Sentido *</label>
@@ -190,7 +217,8 @@ export default function EngRdoEnsaiosCP() {
             </select>
           </div>
           <div><label className={labelCls}>Km de referência</label><input value={form.km_referencia} onChange={e => set("km_referencia", e.target.value)} className={inputCls} placeholder="Ex.: 69 e 70" /></div>
-          <div><label className={labelCls}>Trecho</label><input value={form.trecho} onChange={e => set("trecho", e.target.value)} className={inputCls} placeholder="Ex.: 67+100 a 68+000" /></div>
+          <div><label className={labelCls}>Estaca inicial (de)</label><input value={form.estaca_inicial} onChange={e => set("estaca_inicial", e.target.value)} className={inputCls} placeholder="Ex.: 67+100" /></div>
+          <div><label className={labelCls}>Estaca final (para)</label><input value={form.estaca_final} onChange={e => set("estaca_final", e.target.value)} className={inputCls} placeholder="Ex.: 68+000" /></div>
           <div><label className={labelCls}>Laboratório</label><input value={form.laboratorio} onChange={e => set("laboratorio", e.target.value)} className={inputCls} placeholder="Ex.: COPAVEL" /></div>
         </div>
       </div>

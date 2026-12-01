@@ -6,7 +6,7 @@ import { ArrowLeft, ChevronRight, Loader2, Plus } from "lucide-react";
 
 interface Item {
   id: string; ogs_number: string | null; data: string; status: string; rodovia: string | null; faixa: string | null;
-  sentido: string | null; km_referencia: string | null; resultado: string | null;
+  sentido: string | null; equipe: string | null; km_referencia: string | null; resultado: string | null;
   extracoes: unknown[] | null; ensaios: unknown[] | null;
   extracoes_finalizadas: boolean; ensaios_finalizados: boolean;
 }
@@ -23,7 +23,7 @@ export default function EngRdoEnsaiosCPHistorico() {
       const { data: { user } } = await supabase.auth.getUser();
       const { data: profile } = await (supabase as any).from("profiles").select("company_id").eq("user_id", user?.id).single();
       const { data, error } = await (supabase as any).from("rdo_ensaios_cp")
-        .select("id, ogs_number, data, status, rodovia, faixa, sentido, km_referencia, resultado, extracoes, ensaios, extracoes_finalizadas, ensaios_finalizados")
+        .select("id, ogs_number, data, status, rodovia, faixa, sentido, equipe, km_referencia, resultado, extracoes, ensaios, extracoes_finalizadas, ensaios_finalizados")
         .eq("company_id", profile?.company_id).order("data", { ascending: false }).limit(200);
       if (error) setErro(error.message);
       setItens(data || []);
@@ -55,7 +55,7 @@ export default function EngRdoEnsaiosCPHistorico() {
                 OGS {r.ogs_number ?? "—"} · {new Date(r.data + "T12:00:00").toLocaleDateString("pt-BR")}
               </p>
               <p className="text-xs text-muted-foreground">
-                {[r.rodovia, r.faixa && `Faixa ${r.faixa}`, r.sentido, r.km_referencia && `Km ${r.km_referencia}`].filter(Boolean).join(" · ") || "—"}
+                {[r.equipe, r.rodovia, r.faixa && `Faixa ${r.faixa}`, r.sentido, r.km_referencia && `Km ${r.km_referencia}`].filter(Boolean).join(" · ") || "—"}
               </p>
               <p className="text-xs text-muted-foreground">
                 {(r.extracoes ?? []).length} CP(s){r.extracoes_finalizadas ? " ✓" : ""} · {(r.ensaios ?? []).length} ponto(s) de ensaio{r.ensaios_finalizados ? " ✓" : ""}
