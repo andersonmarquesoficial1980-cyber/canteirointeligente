@@ -1,8 +1,13 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { ClipboardCheck, FileDown, Loader2 } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ClipboardCheck, FileDown, Loader2, Pencil, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useOgsReference } from "@/hooks/useOgsReference";
+import { useToast } from "@/hooks/use-toast";
 import { gerarChecklistPdf } from "@/lib/checklistPdf";
 
 const fmt = (d: string) => d.split("-").reverse().join("/");
@@ -10,6 +15,51 @@ const fmt = (d: string) => d.split("-").reverse().join("/");
 /** Checklists pré-op feitos pelo próprio usuário (últimos 15 dias) com PDF para enviar ao cliente. */
 export default function MeusChecklistsSection({ userId, nome }: { userId: string | null; nome?: string | null }) {
   const [gerando, setGerando] = useState<string | null>(null);
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const PATIO = "BASE / PÁTIO CENTRAL";
+  const { data: ogsData = [] } = useOgsReference();
+  const [editando, setEditando] = useState<any | null>(null);
+  const [excluindo, setExcluindo] = useState<any | null>(null);
+  const [ogs, setOgs] = useState("");
+  const [local, setLocal] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const ogsUnicas = (() => { const seen = new Set<string>(); return ((ogsData || []) as any[]).filter((o) => o.ogs_number && !seen.has(o.ogs_number) && seen.add(o.ogs_number)); })();
+  const ogsSel = ((ogsData || []) as any[]).filter((o) => o.ogs_number === ogs);
+  const enderecos = [...new Set(ogsSel.flatMap((o) => String(o.location_address || "").split(";").map((x) => x.trim()).filter(Boolean)))];
+
+  const abrirEdicao = (h: any) => { setEditando(h); setOgs(h.ogs_number || (h.location_address === PATIO ? PATIO : "")); setLocal(h.location_address || ""); };
+  const escolherOgs = (v: string) => {
+    setOgs(v);
+    if (v === PATIO) { setLocal(PATIO); return; }
+    const ends = [...new Set(((ogsData || []) as any[]).filter((o) => o.ogs_number === v).flatMap((o) => String(o.location_address || "").split(";").map((x) => x.trim()).filter(Boolean)))];
+    setLocal(ends.length === 1 ? ends[0] : "");
+  };
+  const salvarEdicao = async () => {
+    if (!editando || !userId) return;
+    if (!ogs || !local.trim()) { toast({ title: "Preencha OGS e local", variant: "destructive" }); return; }
+    setSalvando(true);
+    const cliente = ogs === PATIO ? null : (ogsSel[0]?.client_name || editando.client_name || null);
+    const { data, error } = await (supabase as any).from("equipment_preop_checklists")
+      .update({ ogs_number: ogs === PATIO ? null : ogs, client_name: cliente, location_address: local.trim() })
+      .eq("id", editando.id).eq("created_by", userId).select("id");
+    setSalvando(false);
+    if (error || !data?.length) { toast({ title: "Não foi possível salvar", description: error?.message, variant: "destructive" }); return; }
+    toast({ title: "Checklist atualizado" });
+    setEditando(null); qc.invalidateQueries({ queryKey: ["meus-checklists-preop"] });
+  };
+  const confirmarExclusao = async () => {
+    if (!excluindo || !userId) return;
+    setSalvando(true);
+    const { data, error } = await (supabase as any).from("equipment_preop_checklists")
+      .delete().eq("id", excluindo.id).eq("created_by", userId).select("id");
+    setSalvando(false);
+    if (error || !data?.length) { toast({ title: "Não foi possível excluir", description: error?.message, variant: "destructive" }); return; }
+    toast({ title: "Checklist excluído", description: "Você já pode fazer um novo para esta frota e turno." });
+    setExcluindo(null);
+    qc.invalidateQueries({ queryKey: ["meus-checklists-preop"] });
+    qc.invalidateQueries({ queryKey: ["checklist-home-existente"] });
+  };
   const { data: lista = [], isLoading } = useQuery({
     queryKey: ["meus-checklists-preop", userId],
     enabled: !!userId,
@@ -57,11 +107,48 @@ export default function MeusChecklistsSection({ userId, nome }: { userId: string
             <p className="font-display font-bold text-sm">{h.equipment_fleet} <span className="text-xs font-normal text-muted-foreground">{h.equipment_type}</span></p>
             <p className="text-[11px] text-muted-foreground">{fmt(h.date)} · {h.period === "noturno" ? "Noturno" : "Diurno"} · {h.ogs_number ? `OGS ${h.ogs_number} · ` : ""}enviado às {new Date(h.submitted_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })}</p>
           </div>
+          <Button size="icon" variant="ghost" onClick={() => abrirEdicao(h)} aria-label="Editar OGS e local"><Pencil className="w-4 h-4" /></Button>
+          <Button size="icon" variant="ghost" onClick={() => setExcluindo(h)} aria-label="Excluir checklist" className="text-rose-600"><Trash2 className="w-4 h-4" /></Button>
           <Button size="sm" variant="outline" disabled={gerando === h.id} onClick={() => baixar(h)} className="gap-1.5 rounded-xl">
             {gerando === h.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileDown className="w-4 h-4" />} PDF
           </Button>
         </div>
       ))}
+      <Dialog open={!!editando} onOpenChange={(o) => !o && setEditando(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Editar {editando?.equipment_fleet} — OGS e local</DialogTitle></DialogHeader>
+          <div className="space-y-3">
+            <p className="text-xs text-muted-foreground">Para corrigir os itens marcados, exclua este checklist e faça outro.</p>
+            <Select value={ogs} onValueChange={escolherOgs}>
+              <SelectTrigger><SelectValue placeholder="Selecione a OGS..." /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={PATIO}>🏠 {PATIO}</SelectItem>
+                {ogsUnicas.map((o: any) => <SelectItem key={o.id} value={o.ogs_number}>{o.ogs_number} — {o.client_name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {enderecos.length > 1 && ogs !== PATIO ? (
+              <Select value={local} onValueChange={setLocal}>
+                <SelectTrigger><SelectValue placeholder="Selecione o local..." /></SelectTrigger>
+                <SelectContent>{enderecos.map((a) => <SelectItem key={a} value={a}>{a}</SelectItem>)}</SelectContent>
+              </Select>
+            ) : <Input value={local} onChange={(e) => setLocal(e.target.value)} placeholder="Local da obra" />}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditando(null)}>Cancelar</Button>
+            <Button onClick={salvarEdicao} disabled={salvando}>{salvando ? "Salvando..." : "Salvar"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog open={!!excluindo} onOpenChange={(o) => !o && setExcluindo(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Excluir checklist de {excluindo?.equipment_fleet}?</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">{excluindo && `${fmt(excluindo.date)} · ${excluindo.period === "noturno" ? "Noturno" : "Diurno"}. `}Os itens e fotos deste checklist serão apagados. Depois você pode fazer um novo para a mesma frota e turno.</p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setExcluindo(null)}>Cancelar</Button>
+            <Button variant="destructive" onClick={confirmarExclusao} disabled={salvando}>{salvando ? "Excluindo..." : "Excluir"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
