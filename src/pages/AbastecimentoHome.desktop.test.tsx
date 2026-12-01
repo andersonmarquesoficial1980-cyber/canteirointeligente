@@ -40,7 +40,7 @@ describe("WF Abastecimento desktop", () => {
     expect(screen.getByText(/Meus lançamentos · hoje/)).toBeInTheDocument();
     expect(screen.getByLabelText("Dia dos lançamentos")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Aferição do Tanque/ })).toBeInTheDocument();
-    expect(screen.getByText(/Registrar entrada no tanque/)).toBeInTheDocument();
+    expect(screen.queryByText(/Registrar entrada no tanque/)).toBeNull(); // só gestor/administrador
     expect(screen.queryByText("Extrato do Reservatório")).toBeNull();
     expect(screen.queryByText(/Período - início/)).toBeNull();
     expect(screen.queryByText(/ocultos por padrão/)).toBeNull();

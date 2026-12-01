@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { fmtNum } from "@/lib/fmt";
+import { loadIsFuelGestor } from "@/lib/fuelGestor";
 import { loadFuelEquipment, loadFuelOperatorNames } from "@/lib/abastecimentoCatalog";
 import {
   buildOgsOptions, buildSaidaTanqueRow, buildSaidaTerceirosRow, isVehicleFleet, parseLitros, totalNota,
@@ -83,7 +84,13 @@ export default function TanqueAbastecimento() {
   const [nfe, setNfe] = useState("");
   const [medido, setMedido] = useState("");
 
-  useEffect(() => { supabase.auth.getUser().then(({ data: d }) => setUserId(d.user?.id || null)); }, []);
+  const [gestor, setGestor] = useState<boolean | null>(null);
+  useEffect(() => {
+    supabase.auth.getUser().then(async ({ data: d }) => {
+      setUserId(d.user?.id || null);
+      setGestor(d.user ? await loadIsFuelGestor(supabase, d.user.id, profile as any) : false);
+    });
+  }, [profile]);
 
   const carregar = useCallback(async () => {
     if (!companyId) return;
@@ -147,7 +154,10 @@ export default function TanqueAbastecimento() {
     setReload((n) => n + 1);
   }
 
+  const bloqueadoEntrada = aba === "entrada" && gestor !== true;
+
   async function salvar() {
+    if (aba === "entrada" && gestor !== true) { toast.error("Somente gestor ou administrador registra entrada de combustível."); return; }
     if (!companyId || !userId || !saldo) return;
     const l = parseLitros(litros);
     if (!data) { toast.error("Informe a data."); return; }
@@ -254,7 +264,13 @@ export default function TanqueAbastecimento() {
             </div>
             )}
 
-            <div className="bg-card border rounded-2xl p-4 space-y-3">
+            {bloqueadoEntrada && (
+              <div className="bg-card border rounded-2xl p-4 text-sm text-muted-foreground">
+                A entrada de combustível do fornecedor só pode ser registrada pelo gestor ou administrador do Abastecimento.
+              </div>
+            )}
+
+            <div className={`bg-card border rounded-2xl p-4 space-y-3 ${bloqueadoEntrada ? "hidden" : ""}`}>
               <div className="grid grid-cols-2 gap-2">
                 <Campo label="Data *"><Input type="date" value={data} onChange={(e) => setData(e.target.value)} className="h-11 rounded-xl" /></Campo>
                 <Campo label="Hora"><Input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="h-11 rounded-xl" /></Campo>

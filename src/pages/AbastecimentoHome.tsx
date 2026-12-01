@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { fmtNum } from "@/lib/fmt";
+import { loadIsFuelGestor } from "@/lib/fuelGestor";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -274,6 +275,7 @@ export default function AbastecimentoHome() {
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
   const [isFuelAdmin, setIsFuelAdmin] = useState(false);
+  const [isGestor, setIsGestor] = useState(false);
 
   // Filtro de visualização em Meus/Todos os Lançamentos (oculto por padrão)
   const [lancFiltroDia, setLancFiltroDia] = useState("");
@@ -422,6 +424,7 @@ export default function AbastecimentoHome() {
     });
 
     setIsFuelAdmin(isAdminByProfile || hasFuelRole || hasFuelPermission);
+    setIsGestor(await loadIsFuelGestor(supabase, user.id, profileAny));
 
     setLoading(false);
   }
@@ -1076,9 +1079,9 @@ export default function AbastecimentoHome() {
           </button>
         </div>
 
-        <button type="button" onClick={() => navigate("/abastecimento/tanque?aba=entrada")} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
+        {isGestor && <button type="button" onClick={() => navigate("/abastecimento/tanque?aba=entrada")} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground">
           Recebeu combustível do fornecedor? Registrar entrada no tanque
-        </button>
+        </button>}
 
         {/* ── MEUS/TODOS LANÇAMENTOS (COM FILTRO DE PERÍODO) ── */}
         {(() => {
