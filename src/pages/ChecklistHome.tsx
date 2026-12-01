@@ -27,12 +27,15 @@ const addDays = (iso: string, n: number) => {
   const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10);
 };
 
+/** Frota de comboio: CO02, COMB_GRU… (NÃO COMP* compressor nem CONTAINER*). */
+export const isComboioFrota = (frota: string) => /^(CO\d|COMB)/.test(norm(frota));
+
 /** Tipo de checklist a partir do cadastro do equipamento. null = sem checklist configurado. */
 export function checklistTypeForEquipment(eq: { tipo?: string | null; frota?: string | null }):
   { type: string; itemsType: string; truckType: string | null } | null {
   const t = norm(eq.tipo || "");
   const f = norm(eq.frota || "");
-  if (t.includes("COMBOIO") || f.startsWith("CO")) return { type: "Caminhões", itemsType: "Comboio", truckType: "Comboio" };
+  if (t.includes("COMBOIO") || isComboioFrota(f)) return { type: "Caminhões", itemsType: "Comboio", truckType: "Comboio" };
   if (t.includes("CAMINHAO")) {
     const truckType = t.includes("BASCULANTE") ? "Basculante" : t.includes("PIPA") ? "Pipa" : t.includes("ESPARGIDOR") ? "Espargidor" : t.includes("CARROCERIA") ? "Carroceria" : null;
     return { type: "Caminhões", itemsType: "Caminhões", truckType };

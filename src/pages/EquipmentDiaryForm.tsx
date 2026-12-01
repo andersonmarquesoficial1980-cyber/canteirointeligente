@@ -1312,7 +1312,7 @@ export default function EquipmentDiaryForm() {
     }
     if (isComboio) {
       return eq.filter(e => hasVinculoTipo(e, "COMBOIO", x =>
-        x.tipo?.toLowerCase().includes("comboio") || x.frota?.startsWith("CO")
+        x.tipo?.toLowerCase().includes("comboio") || /^(CO\d|COMB)/i.test(x.frota || "")
       ));
     }
     if (isCarreta) {
