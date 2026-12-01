@@ -180,25 +180,33 @@ export default function RelatorioChecklist() {
       // Lista detalhada (somente diários com checklist para tela de detalhe existente)
       const diaries = (allDiaries as any[]).filter((d) => Boolean(d.checklist_submitted_at || d.preop_checklist_id));
 
-      if (!diaries || diaries.length === 0) {
-        setReports([]);
-        setLoading(false);
-        return;
-      }
-
       const diaryIds = diaries.map((d: any) => d.id);
-      const preopIds = [...new Set(diaries.map((d: any) => d.preop_checklist_id).filter(Boolean))] as string[];
+      const linkedPreopIds = new Set((allDiaries as any[]).map((d: any) => d.preop_checklist_id).filter(Boolean));
+
+      // Checklists pré-op sem diário no período (órfãos): o checklist é independente do diário e não pode ficar invisível.
+      const orphanHeaders = (await fetchAllRows(
+        "equipment_preop_checklists",
+        "id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at, created_by",
+        (q) => q.gte("date", dataIni).lte("date", dataFim).order("date", { ascending: false }),
+      )).filter((h: any) => !linkedPreopIds.has(h.id));
+
+      const preopIds = [...new Set([
+        ...diaries.map((d: any) => d.preop_checklist_id).filter(Boolean),
+        ...orphanHeaders.map((h: any) => h.id),
+      ])] as string[];
 
       const preopSubmittedMap: Record<string, string> = {};
       if (preopIds.length > 0) {
-        const { data: preopHeaders } = await (supabase as any)
-          .from("equipment_preop_checklists")
-          .select("id, submitted_at")
-          .in("id", preopIds);
-        (preopHeaders || []).forEach((p: any) => { preopSubmittedMap[p.id] = p.submitted_at; });
+        for (const idsChunk of chunk(preopIds, 100)) {
+          const { data: preopHeaders } = await (supabase as any)
+            .from("equipment_preop_checklists")
+            .select("id, submitted_at")
+            .in("id", idsChunk);
+          (preopHeaders || []).forEach((p: any) => { preopSubmittedMap[p.id] = p.submitted_at; });
+        }
       }
 
-      const userIds = [...new Set(diaries.map((d: any) => d.user_id).filter(Boolean))] as string[];
+      const userIds = [...new Set([...diaries.map((d: any) => d.user_id), ...orphanHeaders.map((h: any) => h.created_by)].filter(Boolean))] as string[];
       const { data: profilesData } = await supabase
         .from("profiles")
         .select("user_id, nome_completo")
@@ -291,7 +299,28 @@ export default function RelatorioChecklist() {
         };
       });
 
-      setReports(reportList);
+      const orphanReports: ChecklistReport[] = orphanHeaders.map((h: any) => {
+        const rows = preopById.get(h.id) || [];
+        return {
+          diaryId: `preop:${h.id}`,
+          frota: h.equipment_fleet || "",
+          tipoEquip: h.equipment_type || "",
+          operador: h.operator_name || "—",
+          ogsNumber: "",
+          clientName: "",
+          usuarioNome: h.created_by ? (profileMap[h.created_by] || "—") : "—",
+          data: h.date,
+          submittedAt: h.submitted_at || preopSubmittedMap[h.id] || h.date,
+          totalItems: rows.length,
+          okCount: rows.filter((e: any) => e.status === "ok").length,
+          naoOkCount: rows.filter((e: any) => e.status === "nao_ok").length,
+          naCount: rows.filter((e: any) => e.status === "na").length,
+          missingEntries: rows.length === 0,
+          entries: rows.map((e: any) => ({ itemName: itemMap[e.item_id] || e.item_id, status: e.status, observation: e.observation, photoUrl: e.photo_url })),
+        };
+      });
+
+      setReports([...reportList, ...orphanReports].sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.submittedAt || "").localeCompare(a.submittedAt || "")));
     } catch (err) {
       console.error("[RelatorioChecklist]", err);
     }
@@ -367,6 +396,12 @@ export default function RelatorioChecklist() {
           "Diário ID": d.id,
         };
       });
+
+    reportsFiltrados.filter((r) => r.diaryId.startsWith("preop:")).forEach((r) => rows.push({
+      Data: r.data, Frota: r.frota, Tipo: r.tipoEquip, Operador: r.operador, "Enviado Em": r.submittedAt,
+      "Itens Total": r.totalItems, OK: r.okCount, "Não OK": r.naoOkCount, NA: r.naCount,
+      "Preop Checklist ID": r.diaryId.replace("preop:", ""), "Diário ID": "",
+    }));
 
     await downloadXlsx(
       `checklists_${dataIni}_a_${dataFim}.xlsx`,
