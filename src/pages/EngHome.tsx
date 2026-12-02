@@ -182,7 +182,7 @@ export default function EngHome() {
 
         {/* RDO de Ensaios de CP (Qualidade) */}
         <button
-          onClick={() => navigate(`/engenharia/ensaios-cp/historico${origemQuery}`)}
+          onClick={() => navigate(`/engenharia/ensaios-cp${origemQuery}`)}
           className="w-full flex items-center gap-3 p-4 rounded-2xl bg-white border border-border shadow-sm active:scale-95 transition-transform"
         >
           <FlaskConical className="w-5 h-5 text-primary" />

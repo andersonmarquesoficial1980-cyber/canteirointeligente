@@ -21,7 +21,7 @@ const sectionCls = "rounded-2xl bg-white border border-border p-4 space-y-4";
 export default function EngRdoEnsaiosCP() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const goBack = useSmartBack("/engenharia/ensaios-cp/historico");
+  const goBack = useSmartBack("/engenharia");
   const { toast } = useToast();
   const hoje = new Date().toISOString().split("T")[0];
 
@@ -169,7 +169,7 @@ export default function EngRdoEnsaiosCP() {
     if (error) { toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" }); return; }
     setSalvo(true);
     toast({ title: status === "enviado" ? "RDO de Ensaios enviado!" : "Rascunho salvo" });
-    setTimeout(() => navigate("/engenharia/ensaios-cp/historico"), 1000);
+    setTimeout(() => navigate(id ? "/engenharia/ensaios-cp/historico" : "/engenharia"), 1000);
   };
 
   if (carregando) return <div className="p-10 flex justify-center"><Loader2 className="w-6 h-6 animate-spin" /></div>;
@@ -178,10 +178,11 @@ export default function EngRdoEnsaiosCP() {
     <div className="max-w-3xl mx-auto px-4 py-6 space-y-5 pb-32">
       <div className="flex items-center gap-3">
         <button onClick={goBack} className="p-2 rounded-lg hover:bg-muted" aria-label="Voltar"><ArrowLeft className="w-5 h-5" /></button>
-        <div>
+        <div className="flex-1">
           <h1 className="text-lg font-bold">{id ? "Editar RDO de Ensaios de CP" : "RDO de Ensaios de CP"}</h1>
           <p className="text-xs text-muted-foreground">Qualidade — extrações, mancha de areia e pêndulo britânico</p>
         </div>
+        <button type="button" onClick={() => navigate("/engenharia/ensaios-cp/historico")} className="text-xs font-semibold text-primary">Lançados</button>
       </div>
 
       {/* Identificação */}
