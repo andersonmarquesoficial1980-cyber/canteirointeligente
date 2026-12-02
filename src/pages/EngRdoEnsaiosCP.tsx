@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save, Loader2, CheckCircle2, Camera } from "lucide-react";
 import { loadRdoTecnicoTeams } from "@/lib/rdoTecnicoTeams";
-import { SENTIDOS, getEnsaiosCpError, qtd } from "@/lib/rdoEnsaiosCp";
+import { SENTIDOS, STATUS_DIA, getEnsaiosCpError, qtd } from "@/lib/rdoEnsaiosCp";
 
 interface Ogs { id: string; ogs_number: string; client_name: string }
 
@@ -31,7 +31,7 @@ export default function EngRdoEnsaiosCP() {
   const [carregando, setCarregando] = useState(!!id);
 
   const [form, setForm] = useState({
-    ogs_id: "", data: hoje, rodovia: "", faixa: "", sentido: "", km_referencia: "", estaca_inicial: "", estaca_final: "", equipe: "",
+    ogs_id: "", data: hoje, status_dia: "Trabalhou", motivo_cancelamento: "", qtd_planejada_cp: "", justificativa_qtd_cp: "", rodovia: "", faixa: "", sentido: "", km_referencia: "", estaca_inicial: "", estaca_final: "", equipe: "",
     laboratorio: "",
     qtd_cps: "", qtd_pendulos: "", qtd_mancha_areia: "", resultado: "pendente", observacoes: "",
   });
@@ -72,6 +72,8 @@ export default function EngRdoEnsaiosCP() {
             laboratorio: data.laboratorio || "",
             qtd_cps: data.qtd_cps != null ? String(data.qtd_cps) : "", qtd_pendulos: data.qtd_pendulos != null ? String(data.qtd_pendulos) : "",
             qtd_mancha_areia: data.qtd_mancha_areia != null ? String(data.qtd_mancha_areia) : "",
+            status_dia: data.status_dia || "Trabalhou", motivo_cancelamento: data.motivo_cancelamento || "",
+            qtd_planejada_cp: data.qtd_planejada_cp != null ? String(data.qtd_planejada_cp) : "", justificativa_qtd_cp: data.justificativa_qtd_cp || "",
             resultado: data.resultado || "pendente", observacoes: data.observacoes || "",
           });
           setFotos(data.fotos || []);
@@ -93,6 +95,10 @@ export default function EngRdoEnsaiosCP() {
   }, [form.ogs_id]);
 
   const ogsSel = ogsList.find(o => o.id === form.ogs_id);
+  const trabalhou = form.status_dia === "Trabalhou";
+  const planejada = qtd(form.qtd_planejada_cp);
+  const executadaCp = qtd(form.qtd_cps);
+  const abaixoDoPlanejado = trabalhou && planejada > 0 && executadaCp < planejada;
   const enviarFoto = async (file: File) => {
     setEnviandoFoto(true);
     try {
@@ -119,8 +125,12 @@ export default function EngRdoEnsaiosCP() {
       km_referencia: form.km_referencia.trim() || null,
       estaca_inicial: form.estaca_inicial.trim() || null, estaca_final: form.estaca_final.trim() || null, equipe: form.equipe || null,
       laboratorio: form.laboratorio.trim() || null,
-      qtd_cps: qtd(form.qtd_cps), qtd_pendulos: qtd(form.qtd_pendulos), qtd_mancha_areia: qtd(form.qtd_mancha_areia),
-      resultado: form.resultado,
+      status_dia: form.status_dia,
+      motivo_cancelamento: form.status_dia === "Cancelou" ? form.motivo_cancelamento.trim() || null : null,
+      qtd_planejada_cp: trabalhou && planejada > 0 ? planejada : null,
+      justificativa_qtd_cp: abaixoDoPlanejado ? form.justificativa_qtd_cp.trim() || null : null,
+      qtd_cps: trabalhou ? executadaCp : 0, qtd_pendulos: trabalhou ? qtd(form.qtd_pendulos) : 0, qtd_mancha_areia: trabalhou ? qtd(form.qtd_mancha_areia) : 0,
+      resultado: trabalhou ? form.resultado : "pendente",
       fotos, observacoes: form.observacoes.trim() || null,
       updated_at: new Date().toISOString(),
     };
@@ -161,6 +171,20 @@ export default function EngRdoEnsaiosCP() {
         <div className="grid grid-cols-2 gap-3">
           <div><label className={labelCls}>Data *</label><input type="date" value={form.data} onChange={e => set("data", e.target.value)} className={inputCls} /></div>
           <div>
+            <label className={labelCls}>Status *</label>
+            <select value={form.status_dia} onChange={e => set("status_dia", e.target.value)} className={inputCls}>
+              {STATUS_DIA.map(st => <option key={st} value={st}>{st}</option>)}
+            </select>
+          </div>
+          {form.status_dia === "Cancelou" && (
+            <div className="col-span-2">
+              <label className={labelCls}>Motivo do cancelamento *</label>
+              <textarea value={form.motivo_cancelamento} onChange={e => set("motivo_cancelamento", e.target.value)} rows={2}
+                placeholder="Por que os ensaios foram cancelados?"
+                className="w-full rounded-xl border border-border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" />
+            </div>
+          )}
+          <div>
             <label className={labelCls}>Equipe</label>
             <select value={form.equipe} onChange={e => set("equipe", e.target.value)} className={inputCls}>
               <option value="">Selecione a equipe...</option>
@@ -168,13 +192,13 @@ export default function EngRdoEnsaiosCP() {
             </select>
           </div>
           <div>
-            <label className={labelCls}>Rodovia * <span className="font-normal">(endereço da OGS)</span></label>
+            <label className={labelCls}>Rodovia {form.status_dia === "Trabalhou" && "*"} <span className="font-normal">(endereço da OGS)</span></label>
             <input list="rodovias-ogs" value={form.rodovia} onChange={e => set("rodovia", e.target.value)} className={inputCls} placeholder={form.ogs_id ? "Endereço cadastrado na OGS" : "Selecione a obra primeiro"} />
             <datalist id="rodovias-ogs">{rodoviasOgs.map(r => <option key={r} value={r} />)}</datalist>
           </div>
-          <div><label className={labelCls}>Faixa *</label><input value={form.faixa} onChange={e => set("faixa", e.target.value)} className={inputCls} placeholder="Ex.: 03" /></div>
+          <div><label className={labelCls}>Faixa {form.status_dia === "Trabalhou" && "*"}</label><input value={form.faixa} onChange={e => set("faixa", e.target.value)} className={inputCls} placeholder="Ex.: 03" /></div>
           <div>
-            <label className={labelCls}>Sentido *</label>
+            <label className={labelCls}>Sentido {form.status_dia === "Trabalhou" && "*"}</label>
             <select value={form.sentido} onChange={e => set("sentido", e.target.value)} className={inputCls}>
               <option value="">Selecione...</option>
               {SENTIDOS.map(s => <option key={s} value={s}>{s}</option>)}
@@ -193,7 +217,27 @@ export default function EngRdoEnsaiosCP() {
         </div>
       </div>
 
+      {/* Programação do dia (CP) */}
+      {trabalhou && (
+        <div className={sectionCls}>
+          <h2 className="text-sm font-bold">Programação do dia</h2>
+          <div className="w-48">
+            <label className={labelCls}>Quantidade Planejada (CP)</label>
+            <input inputMode="numeric" value={form.qtd_planejada_cp} onChange={e => set("qtd_planejada_cp", e.target.value.replace(/\D/g, ""))} className={inputCls} placeholder="Ex.: 10" />
+          </div>
+          {abaixoDoPlanejado && (
+            <div>
+              <label className={labelCls}>Por que não atingiu a quantidade planejada? * <span className="font-normal">(executado {executadaCp} de {planejada} CPs)</span></label>
+              <textarea value={form.justificativa_qtd_cp} onChange={e => set("justificativa_qtd_cp", e.target.value)} rows={2}
+                placeholder="Justifique a diferença entre o planejado e o executado"
+                className="w-full rounded-xl border border-border bg-background p-3 text-sm outline-none focus:ring-2 focus:ring-primary/40" />
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Ensaios realizados (somente quantidades) */}
+      {trabalhou && (
       <div className={sectionCls}>
         <h2 className="text-sm font-bold">Ensaios realizados</h2>
         <div className="grid grid-cols-3 gap-3">
@@ -213,6 +257,7 @@ export default function EngRdoEnsaiosCP() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Fotos + observações */}
       <div className={sectionCls}>
