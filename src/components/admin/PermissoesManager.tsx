@@ -48,7 +48,6 @@ interface Perms {
 const TIPOS_RELATORIO_PERM = [
   { id: "equipamento", label: "🚜 Equipamentos" },
   { id: "rdo", label: "🏗️ Diários de Obra (RDO)" },
-  { id: "abastecimento", label: "⛽ Abastecimento" },
   { id: "manutencao", label: "🔧 Manutenção" },
   { id: "transportes", label: "🚛 Transportes (Carreta)" },
   { id: "carreteiros", label: "📋 Carreteiros (Fechamento)" },
@@ -567,7 +566,7 @@ export default function PermissoesManager() {
                         <div className="grid grid-cols-1 gap-1">
                           {TIPOS_RELATORIO_PERM.map(t => {
                             const todos = perms.relatorios_permitidos === null;
-                            const marcado = todos || (perms.relatorios_permitidos || []).includes(t.id);
+                            const marcado = todos || (perms.relatorios_permitidos || []).includes(t.id) || (t.id === "combustivel" && (perms.relatorios_permitidos || []).includes("abastecimento"));
                             return (
                               <label key={t.id} className="flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-lg hover:bg-muted/50">
                                 <input
@@ -577,6 +576,8 @@ export default function PermissoesManager() {
                                     const atual = perms.relatorios_permitidos === null
                                       ? TIPOS_RELATORIO_PERM.map(x => x.id)
                                       : [...(perms.relatorios_permitidos || [])];
+                                    // "abastecimento" (legado) foi unificado em "combustivel": ao mexer, migra a chave.
+                                    if (t.id === "combustivel") { const i = atual.indexOf("abastecimento"); if (i >= 0) atual.splice(i, 1); }
                                     const novo = e.target.checked
                                       ? [...atual.filter(x => x !== t.id), t.id]
                                       : atual.filter(x => x !== t.id);
