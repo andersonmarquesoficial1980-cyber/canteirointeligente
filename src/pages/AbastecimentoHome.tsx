@@ -841,7 +841,7 @@ export default function AbastecimentoHome() {
         litros: litrosNum,
         data: cargaData,
         hora: cargaHora || null,
-        fornecedor: cargaFornecedor || null,
+        fornecedor: cargaTanqueId ? null : (cargaFornecedor || null),
         lubrificador: cargaLubrificador || null,
         observacao: cargaObservacao || null,
         tanque_id: cargaTanqueId || null,
@@ -1561,7 +1561,7 @@ export default function AbastecimentoHome() {
             {tanquesCarga.length > 0 && (
               <div className="space-y-1.5">
                 <span className="rdo-label">Origem do combustível</span>
-                <Select value={cargaTanqueId || "externo"} onValueChange={(v) => setCargaTanqueId(v === "externo" ? "" : v)}>
+                <Select value={cargaTanqueId || "externo"} onValueChange={(v) => { setCargaTanqueId(v === "externo" ? "" : v); if (v !== "externo") setCargaFornecedor(""); }}>
                   <SelectTrigger className="h-11 rounded-xl"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="externo">Posto externo / outro (não desconta do tanque)</SelectItem>
@@ -1571,7 +1571,7 @@ export default function AbastecimentoHome() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-2">
+            <div className={cargaTanqueId ? "grid grid-cols-1 gap-2" : "grid grid-cols-2 gap-2"}>
               <div className="space-y-1.5">
                 <span className="rdo-label">Litros carregados *</span>
                 <Input
@@ -1582,7 +1582,7 @@ export default function AbastecimentoHome() {
                   className="h-11 rounded-xl"
                 />
               </div>
-              <div className="space-y-1.5">
+              {!cargaTanqueId && <div className="space-y-1.5">
                 <span className="rdo-label">Fornecedor</span>
                 <Select value={cargaFornecedor} onValueChange={setCargaFornecedor}>
                   <SelectTrigger className="h-11 rounded-xl"><SelectValue placeholder="Selecione..." /></SelectTrigger>
@@ -1592,7 +1592,7 @@ export default function AbastecimentoHome() {
                     ))}
                   </SelectContent>
                 </Select>
-              </div>
+              </div>}
             </div>
 
             <div className="space-y-1.5">
