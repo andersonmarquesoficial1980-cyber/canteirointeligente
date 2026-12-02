@@ -11,6 +11,9 @@ export function isStaleChunkError(error: any): boolean {
     /Importing a module script failed/i.test(msg) ||
     /is not a valid JavaScript MIME type/i.test(msg) ||
     /Unable to preload CSS/i.test(msg) ||
+    // Safari/React: import() de arquivo velho resolveu sem módulo válido.
+    /_result\.default/i.test(msg) ||
+    /Cannot read propert(y|ies) of undefined \(reading 'default'\)/i.test(msg) ||
     error?.name === "ChunkLoadError"
   );
 }

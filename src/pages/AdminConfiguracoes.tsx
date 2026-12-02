@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, lazy, Suspense, memo } from "react";
+import { useState, useEffect, useMemo, Suspense, memo } from "react";
+import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { AuditLogViewer } from "@/components/admin/AuditLogViewer";
 import { EngenheirosOgsManager } from "@/components/admin/EngenheirosOgsManager";
 import { EncEncarregadoOgsManager } from "@/components/admin/EncEncarregadoOgsManager";
