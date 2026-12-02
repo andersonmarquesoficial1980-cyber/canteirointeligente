@@ -182,6 +182,8 @@ export default function ChecklistHome() {
 
   useEffect(() => { setResults([]); }, [fleet, period]);
   useEffect(() => { setFleet(""); }, [grupo]);
+  // Grupo com uma única frota (ex.: Comboio): já seleciona.
+  useEffect(() => { if (grupo && opcoes.length === 1 && fleet !== opcoes[0].frota) setFleet(opcoes[0].frota); }, [grupo, opcoes, fleet]);
   // Só um tipo habilitado: já abre direto nele.
   useEffect(() => { if (grupos.length === 1 && grupo !== grupos[0][0]) setGrupo(grupos[0][0]); }, [grupos, grupo]);
 
@@ -256,6 +258,16 @@ export default function ChecklistHome() {
             <span className="block text-[11px] text-muted-foreground">Verificação do local (bombas, mangueiras, piso, extintores).</span>
           </span>
         </button>
+        {grupos.some(([g]) => g === "Comboio") && (
+          <button onClick={() => { setGrupo("Comboio"); }}
+            className={`w-full rdo-card flex items-center gap-3 text-left hover:bg-muted/40 ${grupo === "Comboio" ? "ring-2 ring-primary" : ""}`}>
+            <Fuel className="w-5 h-5 text-primary shrink-0" />
+            <span className="flex-1">
+              <span className="block text-sm font-display font-bold">Checklist — Comboio</span>
+              <span className="block text-[11px] text-muted-foreground">Pré-operação do caminhão comboio (CO02, COMB_GRU).</span>
+            </span>
+          </button>
+        )}
         <div className="rdo-card space-y-3">
           <div className="grid grid-cols-2 gap-2">
             {(["diurno", "noturno"] as const).map((p) => (
