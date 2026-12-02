@@ -306,6 +306,7 @@ export default function AbastecimentoHome() {
   const [saldoComboio, setSaldoComboio] = useState<number>(0);  // vem do DB
   // Tanque (origem da carga do comboio): opcional, desconta do saldo do tanque
   const [tanquesCarga, setTanquesCarga] = useState<{ id: string; nome: string }[]>([]);
+  const [modalAfericao, setModalAfericao] = useState(false);
   const [cargaTanqueId, setCargaTanqueId] = useState<string>("");
   const [buscandoSaldo, setBuscandoSaldo] = useState(false);
   const [fornecedor, setFornecedor] = useState("");
@@ -1069,12 +1070,12 @@ export default function AbastecimentoHome() {
           </button>
 
           <button
-            onClick={() => navigate("/abastecimento/tanque?aba=afericao")}
+            onClick={() => setModalAfericao(true)}
             className="w-full bg-gradient-to-br from-blue-600 to-blue-500 hover:from-blue-600/90 hover:to-blue-500/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
           >
             <div className="flex items-center justify-center gap-3">
               <Fuel className="w-6 h-6" />
-              <span className="font-display font-bold text-lg">Aferição do Tanque</span>
+              <span className="font-display font-bold text-lg">Aferição</span>
             </div>
           </button>
         </div>
@@ -1266,6 +1267,17 @@ export default function AbastecimentoHome() {
 
 
       {/* ── MODAL DE LANÇAMENTO (idêntico ao original) ── */}
+      <Dialog open={modalAfericao} onOpenChange={setModalAfericao}>
+        <DialogContent className="max-w-sm mx-2 rounded-2xl">
+          <DialogHeader><DialogTitle className="font-display font-bold">Aferição</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">O que você vai aferir?</p>
+          <div className="grid gap-2">
+            <Button className="h-12" onClick={() => { setModalAfericao(false); navigate("/abastecimento/tanque?aba=afericao"); }}>🛢️ Tanque principal</Button>
+            <Button className="h-12" variant="outline" onClick={() => { setModalAfericao(false); navigate("/abastecimento/afericao-comboio"); }}>🚛 Comboio</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Dialog open={modal} onOpenChange={v => { if (!v) resetForm(); setModal(v); }}>
         <DialogContent className="max-w-lg mx-2 rounded-2xl max-h-[92vh] overflow-y-auto">
           <DialogHeader><DialogTitle className="font-display font-bold">Lançar Abastecimento</DialogTitle></DialogHeader>

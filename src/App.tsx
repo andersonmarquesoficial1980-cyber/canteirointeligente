@@ -30,6 +30,7 @@ const Perfil = lazy(() => import("./pages/Perfil"));
 const Index = lazy(() => import("./pages/Index"));
 const AbastecimentoHome = lazy(() => import("./pages/AbastecimentoHome"));
 const TanqueAbastecimento = lazy(() => import("./pages/TanqueAbastecimento"));
+const AfericaoComboio = lazy(() => import("./pages/AfericaoComboio"));
 const RefeicoesHome = lazy(() => import("./pages/RefeicoesHome"));
 const AdminConfiguracoes = lazy(() => import("./pages/AdminConfiguracoes"));
 const AdminLancamentos = lazy(() => import("./pages/AdminLancamentos"));
@@ -440,6 +441,7 @@ function AppRoutes() {
         <Route path="/manutencao/documentos" element={<RequireModule moduleId="manutencao"><ManutencaoDocumentos /></RequireModule>} />
         <Route path="/abastecimento" element={<RequireModule moduleId="abastecimento"><AbastecimentoHome /></RequireModule>} />
         <Route path="/abastecimento/tanque" element={<RequireModule moduleId="abastecimento"><TanqueAbastecimento /></RequireModule>} />
+        <Route path="/abastecimento/afericao-comboio" element={<RequireModule moduleId="abastecimento"><AfericaoComboio /></RequireModule>} />
         <Route path="/orcamentos" element={<RequireModule moduleId="orcamentos"><OrcamentosHome /></RequireModule>} />
         <Route path="/planejamento" element={<RequireModule moduleId="planejamento"><PlanejamentoHome /></RequireModule>} />
         <Route path="/refeicoes" element={<RequireModule moduleId="refeicoes"><RefeicoesHome /></RequireModule>} />
