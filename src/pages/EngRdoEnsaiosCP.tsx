@@ -1,15 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Save, Loader2, CheckCircle2, Plus, Trash2, Camera, Copy } from "lucide-react";
-import { loadEngineeringPlants } from "@/lib/engineeringPlants";
+import { ArrowLeft, Save, Loader2, CheckCircle2, Camera } from "lucide-react";
 import { loadRdoTecnicoTeams } from "@/lib/rdoTecnicoTeams";
-import {
-  POSICOES, SENTIDOS, calcEnsaio, getEnsaiosCpError, novaExtracao, novoEnsaio, num,
-  type EnsaioManchaPendulo, type ExtracaoCp,
-} from "@/lib/rdoEnsaiosCp";
+import { SENTIDOS, getEnsaiosCpError, qtd } from "@/lib/rdoEnsaiosCp";
 
 interface Ogs { id: string; ogs_number: string; client_name: string }
 
@@ -26,7 +22,6 @@ export default function EngRdoEnsaiosCP() {
   const hoje = new Date().toISOString().split("T")[0];
 
   const [ogsList, setOgsList] = useState<Ogs[]>([]);
-  const [usinas, setUsinas] = useState<string[]>([]);
   const [equipes, setEquipes] = useState<string[]>([]);
   const [laboratorios, setLaboratorios] = useState<string[]>([]);
   const [rodoviasOgs, setRodoviasOgs] = useState<string[]>([]);
@@ -37,11 +32,9 @@ export default function EngRdoEnsaiosCP() {
 
   const [form, setForm] = useState({
     ogs_id: "", data: hoje, rodovia: "", faixa: "", sentido: "", km_referencia: "", estaca_inicial: "", estaca_final: "", equipe: "",
-    laboratorio: "", volume_areia_cm3: "25",
-    extracoes_finalizadas: false, ensaios_finalizados: false, resultado: "pendente", observacoes: "",
+    laboratorio: "",
+    qtd_cps: "", qtd_pendulos: "", qtd_mancha_areia: "", resultado: "pendente", observacoes: "",
   });
-  const [extracoes, setExtracoes] = useState<ExtracaoCp[]>([]);
-  const [ensaios, setEnsaios] = useState<EnsaioManchaPendulo[]>([]);
   const [fotos, setFotos] = useState<string[]>([]);
   const set = (k: keyof typeof form, v: any) => setForm(p => ({ ...p, [k]: v }));
 
@@ -62,7 +55,6 @@ export default function EngRdoEnsaiosCP() {
         lista = [...lista].sort((a, b) => parseInt(b.ogs_number) - parseInt(a.ogs_number));
       }
       setOgsList(lista);
-      try { setUsinas(await loadEngineeringPlants()); } catch { /* usina fica texto livre */ }
       try { setEquipes(await loadRdoTecnicoTeams()); } catch { /* sem lista de equipes */ }
       const { data: labs } = await (supabase as any).from("ci_laboratorios").select("nome")
         .eq("company_id", profile?.company_id).eq("ativo", true).order("nome");
@@ -78,12 +70,10 @@ export default function EngRdoEnsaiosCP() {
             ogs_id: data.ogs_id || "", data: data.data, rodovia: data.rodovia || "", faixa: data.faixa || "",
             sentido: data.sentido || "", km_referencia: data.km_referencia || "", estaca_inicial: data.estaca_inicial || "", estaca_final: data.estaca_final || "", equipe: data.equipe || "",
             laboratorio: data.laboratorio || "",
-            volume_areia_cm3: data.volume_areia_cm3 != null ? String(data.volume_areia_cm3) : "25",
-            extracoes_finalizadas: !!data.extracoes_finalizadas, ensaios_finalizados: !!data.ensaios_finalizados,
+            qtd_cps: data.qtd_cps != null ? String(data.qtd_cps) : "", qtd_pendulos: data.qtd_pendulos != null ? String(data.qtd_pendulos) : "",
+            qtd_mancha_areia: data.qtd_mancha_areia != null ? String(data.qtd_mancha_areia) : "",
             resultado: data.resultado || "pendente", observacoes: data.observacoes || "",
           });
-          setExtracoes((data.extracoes || []).map((x: any) => novaExtracao(x)));
-          setEnsaios((data.ensaios || []).map((x: any) => novoEnsaio(x)));
           setFotos(data.fotos || []);
         }
         setCarregando(false);
@@ -103,36 +93,6 @@ export default function EngRdoEnsaiosCP() {
   }, [form.ogs_id]);
 
   const ogsSel = ogsList.find(o => o.id === form.ogs_id);
-  const volume = num(form.volume_areia_cm3) ?? 25;
-  const calc = useMemo(() => ensaios.map(e => calcEnsaio(e, volume)), [ensaios, volume]);
-
-  // --- Extrações ---
-  const addExtracao = () => setExtracoes(prev => {
-    const ult = prev[prev.length - 1];
-    if (!ult) return [novaExtracao({ rodovia: form.rodovia, pista_faixa: [form.faixa, form.sentido].filter(Boolean).join(" ") })];
-    const prox = /^\d+$/.test(ult.numero_cp.trim()) ? String(Number(ult.numero_cp) + 1) : "";
-    // repete o que o laboratório marca com aspas (ditto): datas, rodovia, faixa, espessura, massa, usina
-    return [...prev, novaExtracao({ ...ult, numero_cp: prox, km_extracao: "", eixo_bordo: "" })];
-  });
-  const setExt = (i: number, k: keyof ExtracaoCp, v: string) => setExtracoes(p => p.map((x, j) => j === i ? { ...x, [k]: v } : x));
-
-  // --- Ensaios ---
-  const addEnsaio = () => setEnsaios(prev => {
-    const ult = prev[prev.length - 1];
-    const pos = POSICOES[prev.length % 3];
-    return [...prev, novoEnsaio({
-      km: ult?.km ?? "", posicao: pos, data_ensaio: ult?.data_ensaio ?? "", data_aplicacao: ult?.data_aplicacao ?? "",
-      temp_ar: ult?.temp_ar ?? "", temp_agua: ult?.temp_agua ?? "", temp_pav: ult?.temp_pav ?? "",
-    })];
-  });
-  const setEns = (i: number, patch: Partial<EnsaioManchaPendulo>) => setEnsaios(p => p.map((x, j) => j === i ? { ...x, ...patch } : x));
-  const setDiam = (i: number, d: number, v: string) => setEnsaios(p => p.map((x, j) => {
-    if (j !== i) return x; const diam = [...x.diam] as EnsaioManchaPendulo["diam"]; diam[d] = v; return { ...x, diam };
-  }));
-  const setPend = (i: number, d: number, v: string) => setEnsaios(p => p.map((x, j) => {
-    if (j !== i) return x; const pend = [...x.pend] as EnsaioManchaPendulo["pend"]; pend[d] = v; return { ...x, pend };
-  }));
-
   const enviarFoto = async (file: File) => {
     setEnviandoFoto(true);
     try {
@@ -147,7 +107,7 @@ export default function EngRdoEnsaiosCP() {
   };
 
   const handleSalvar = async (status: "rascunho" | "enviado") => {
-    const erro = getEnsaiosCpError({ ...form, extracoes, ensaios }, status);
+    const erro = getEnsaiosCpError(form, status);
     if (erro) { toast({ title: erro, variant: "destructive" }); return; }
     setSalvando(true);
     const { data: { user } } = await supabase.auth.getUser();
@@ -159,10 +119,9 @@ export default function EngRdoEnsaiosCP() {
       km_referencia: form.km_referencia.trim() || null,
       estaca_inicial: form.estaca_inicial.trim() || null, estaca_final: form.estaca_final.trim() || null, equipe: form.equipe || null,
       laboratorio: form.laboratorio.trim() || null,
-      volume_areia_cm3: volume,
-      extracoes_finalizadas: form.extracoes_finalizadas, ensaios_finalizados: form.ensaios_finalizados,
-      resultado: form.ensaios_finalizados || ensaios.length > 0 ? form.resultado : "pendente",
-      extracoes, ensaios, fotos, observacoes: form.observacoes.trim() || null,
+      qtd_cps: qtd(form.qtd_cps), qtd_pendulos: qtd(form.qtd_pendulos), qtd_mancha_areia: qtd(form.qtd_mancha_areia),
+      resultado: form.resultado,
+      fotos, observacoes: form.observacoes.trim() || null,
       updated_at: new Date().toISOString(),
     };
     const q = (supabase as any).from("rdo_ensaios_cp");
@@ -234,124 +193,14 @@ export default function EngRdoEnsaiosCP() {
         </div>
       </div>
 
-      {/* Extrações */}
+      {/* Ensaios realizados (somente quantidades) */}
       <div className={sectionCls}>
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold">Protocolo de entrega de corpos de prova (CBUQ) — {extracoes.length} CP(s)</h2>
-          <button type="button" onClick={addExtracao} className="flex items-center gap-1 text-xs font-semibold text-primary"><Plus className="w-4 h-4" /> Adicionar CP</button>
+        <h2 className="text-sm font-bold">Ensaios realizados</h2>
+        <div className="grid grid-cols-3 gap-3">
+          <div><label className={labelCls}>Qtd. de CPs</label><input inputMode="numeric" value={form.qtd_cps} onChange={e => set("qtd_cps", e.target.value.replace(/\D/g, ""))} className={inputCls} placeholder="0" /></div>
+          <div><label className={labelCls}>Qtd. de Pêndulos</label><input inputMode="numeric" value={form.qtd_pendulos} onChange={e => set("qtd_pendulos", e.target.value.replace(/\D/g, ""))} className={inputCls} placeholder="0" /></div>
+          <div><label className={labelCls}>Qtd. de Mancha de Areia</label><input inputMode="numeric" value={form.qtd_mancha_areia} onChange={e => set("qtd_mancha_areia", e.target.value.replace(/\D/g, ""))} className={inputCls} placeholder="0" /></div>
         </div>
-        <p className="text-xs text-muted-foreground">Ao adicionar, o CP repete datas, rodovia, segmento, espessura, massa e usina do anterior e soma 1 no número.</p>
-        <datalist id="usinas-cp">{usinas.map(u => <option key={u} value={u} />)}</datalist>
-        {extracoes.map((x, i) => (
-          <div key={i} className="rounded-xl border border-border p-3 space-y-2 bg-muted/20">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-bold">CP {x.numero_cp || i + 1}</span>
-              <button type="button" onClick={() => setExtracoes(p => p.filter((_, j) => j !== i))} className="text-red-600 p-1" aria-label={`Remover CP ${i + 1}`}><Trash2 className="w-4 h-4" /></button>
-            </div>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <div><label className={labelCls}>Nº do CP *</label><input value={x.numero_cp} onChange={e => setExt(i, "numero_cp", e.target.value)} className={cellCls} /></div>
-              <div><label className={labelCls}>Data extração</label><input type="date" value={x.data_extracao} onChange={e => setExt(i, "data_extracao", e.target.value)} className={cellCls} /></div>
-              <div><label className={labelCls}>Data execução serviço</label><input type="date" value={x.data_execucao} onChange={e => setExt(i, "data_execucao", e.target.value)} className={cellCls} /></div>
-              <div><label className={labelCls}>Rodovia</label><input value={x.rodovia} onChange={e => setExt(i, "rodovia", e.target.value)} className={cellCls} /></div>
-              <div><label className={labelCls}>Segmento do pano</label><input value={x.segmento_pano} onChange={e => setExt(i, "segmento_pano", e.target.value)} className={cellCls} placeholder="69+075 a 69+159" /></div>
-              <div><label className={labelCls}>Km de extração *</label><input value={x.km_extracao} onChange={e => setExt(i, "km_extracao", e.target.value)} className={cellCls} placeholder="69+144" /></div>
-              <div><label className={labelCls}>Pista / Faixa</label><input value={x.pista_faixa} onChange={e => setExt(i, "pista_faixa", e.target.value)} className={cellCls} placeholder="Oeste 03" /></div>
-              <div>
-                <label className={labelCls}>Eixo / Bordo</label>
-                <select value={x.eixo_bordo} onChange={e => setExt(i, "eixo_bordo", e.target.value)} className={cellCls}>
-                  <option value="">—</option>{POSICOES.map(p => <option key={p} value={p}>{p}</option>)}
-                </select>
-              </div>
-              <div><label className={labelCls}>Espessura projeto (m)</label><input inputMode="decimal" value={x.espessura_projeto} onChange={e => setExt(i, "espessura_projeto", e.target.value)} className={cellCls} placeholder="0,05" /></div>
-              <div className="col-span-2"><label className={labelCls}>Tipo de massa asfáltica</label><input value={x.tipo_massa} onChange={e => setExt(i, "tipo_massa", e.target.value)} className={cellCls} placeholder="CBUQ EGL 16-19" /></div>
-              <div><label className={labelCls}>Usina fornecedora</label><input list="usinas-cp" value={x.usina} onChange={e => setExt(i, "usina", e.target.value)} className={cellCls} /></div>
-            </div>
-          </div>
-        ))}
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={form.extracoes_finalizadas} onChange={e => set("extracoes_finalizadas", e.target.checked)} className="w-4 h-4" />
-          Extrações finalizadas
-        </label>
-      </div>
-
-      {/* Mancha de areia / pêndulo */}
-      <div className={sectionCls}>
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold">Mancha de areia e pêndulo britânico — {ensaios.length} ponto(s)</h2>
-          <button type="button" onClick={addEnsaio} className="flex items-center gap-1 text-xs font-semibold text-primary"><Plus className="w-4 h-4" /> Adicionar ponto</button>
-        </div>
-        <div className="w-40">
-          <label className={labelCls}>Volume de areia (cm³)</label>
-          <input inputMode="decimal" value={form.volume_areia_cm3} onChange={e => set("volume_areia_cm3", e.target.value)} className={cellCls} />
-        </div>
-        <p className="text-xs text-muted-foreground">Média, área, HS, VRD e classificações são calculados automaticamente, como na planilha do laboratório.</p>
-        {ensaios.map((e, i) => {
-          const c = calc[i];
-          return (
-            <div key={i} className="rounded-xl border border-border p-3 space-y-3 bg-muted/20">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-bold">Ponto {i + 1}{e.km ? ` — km ${e.km}` : ""}</span>
-                <div className="flex gap-2">
-                  <button type="button" onClick={() => setEnsaios(p => [...p.slice(0, i + 1), { ...p[i], diam: ["", "", "", ""], pend: ["", "", "", "", ""], correcao: "" }, ...p.slice(i + 1)])} className="text-primary p-1" aria-label={`Duplicar ponto ${i + 1}`} title="Duplicar (mesmo km/datas/temperaturas)"><Copy className="w-4 h-4" /></button>
-                  <button type="button" onClick={() => setEnsaios(p => p.filter((_, j) => j !== i))} className="text-red-600 p-1" aria-label={`Remover ponto ${i + 1}`}><Trash2 className="w-4 h-4" /></button>
-                </div>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                <div><label className={labelCls}>Km</label><input value={e.km} onChange={ev => setEns(i, { km: ev.target.value })} className={cellCls} placeholder="67+935" /></div>
-                <div>
-                  <label className={labelCls}>Posição *</label>
-                  <select value={e.posicao} onChange={ev => setEns(i, { posicao: ev.target.value })} className={cellCls}>
-                    <option value="">—</option>{POSICOES.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-bold mb-1">Mancha de areia — diâmetros (cm)</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {e.diam.map((d, k) => (
-                    <div key={k}><label className={labelCls}>Diâm {k + 1}</label>
-                      <input inputMode="decimal" value={d} onChange={ev => setDiam(i, k, ev.target.value)} className={cellCls} /></div>
-                  ))}
-                </div>
-                <div className="grid grid-cols-4 gap-2 mt-2 text-xs">
-                  <div className="rounded-lg bg-white border p-2"><span className="text-muted-foreground">Média (cm)</span><p className="font-bold">{c.media ?? "—"}</p></div>
-                  <div className="rounded-lg bg-white border p-2"><span className="text-muted-foreground">Área (cm²)</span><p className="font-bold">{c.area?.toFixed(1).replace(".", ",") ?? "—"}</p></div>
-                  <div className="rounded-lg bg-white border p-2"><span className="text-muted-foreground">HS (mm)</span><p className="font-bold">{c.hs?.toFixed(2).replace(".", ",") ?? "—"}</p></div>
-                  <div className="rounded-lg bg-white border p-2"><span className="text-muted-foreground">Classif.</span><p className="font-bold">{c.classHS || "—"}</p></div>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs font-bold mb-1">Pêndulo britânico (VRD) — 5 leituras</p>
-                <div className="grid grid-cols-5 gap-2">
-                  {e.pend.map((p, k) => (
-                    <div key={k}><label className={labelCls}>{k + 1}</label>
-                      <input inputMode="numeric" value={p} onChange={ev => setPend(i, k, ev.target.value)} className={cellCls} /></div>
-                  ))}
-                </div>
-                <div className="grid grid-cols-4 gap-2 mt-2 text-xs">
-                  <div className="rounded-lg bg-white border p-2"><span className="text-muted-foreground">Média</span><p className="font-bold">{c.mediaPend ?? "—"}</p></div>
-                  <div><label className={labelCls}>Correção</label><input inputMode="decimal" value={e.correcao} onChange={ev => setEns(i, { correcao: ev.target.value })} className={cellCls} /></div>
-                  <div className="rounded-lg bg-white border p-2"><span className="text-muted-foreground">VRD</span><p className="font-bold">{c.vrd ?? "—"}</p></div>
-                  <div className="rounded-lg bg-white border p-2"><span className="text-muted-foreground">Classif.</span><p className="font-bold">{c.classVRD || "—"}</p></div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                <div><label className={labelCls}>Data do ensaio</label><input type="date" value={e.data_ensaio} onChange={ev => setEns(i, { data_ensaio: ev.target.value })} className={cellCls} /></div>
-                <div><label className={labelCls}>Data aplicação</label><input type="date" value={e.data_aplicacao} onChange={ev => setEns(i, { data_aplicacao: ev.target.value })} className={cellCls} /></div>
-                <div><label className={labelCls}>Temp. ar (°C)</label><input inputMode="decimal" value={e.temp_ar} onChange={ev => setEns(i, { temp_ar: ev.target.value })} className={cellCls} /></div>
-                <div><label className={labelCls}>Temp. água (°C)</label><input inputMode="decimal" value={e.temp_agua} onChange={ev => setEns(i, { temp_agua: ev.target.value })} className={cellCls} /></div>
-                <div><label className={labelCls}>Temp. pavim. (°C)</label><input inputMode="decimal" value={e.temp_pav} onChange={ev => setEns(i, { temp_pav: ev.target.value })} className={cellCls} /></div>
-              </div>
-            </div>
-          );
-        })}
-        <label className="flex items-center gap-2 text-sm font-semibold">
-          <input type="checkbox" checked={form.ensaios_finalizados} onChange={e => set("ensaios_finalizados", e.target.checked)} className="w-4 h-4" />
-          Ensaios finalizados
-        </label>
         <div>
           <label className={labelCls}>Resultado dos ensaios</label>
           <div className="flex gap-2">
