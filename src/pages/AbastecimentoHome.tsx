@@ -1274,12 +1274,12 @@ export default function AbastecimentoHome() {
             {/* Fonte */}
             <div className="space-y-1.5">
               <span className="rdo-label">Tipo de Lançamento *</span>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                {(["comboio", "tanque", "terceiros", "posto", "shelbox", "manual"] as const).map(f => (
+              <div className="grid grid-cols-2 gap-2">
+                {(["comboio", "terceiros"] as const).map(f => (
                   <button
                     key={f}
                     type="button"
-                    onClick={() => { if (f === "tanque" || f === "terceiros") { setModal(false); navigate(`/abastecimento/tanque?aba=${f === "tanque" ? "saida" : "terceiros"}`); return; } setFonte(f); }}
+                    onClick={() => { if (f === "terceiros") { setModal(false); navigate("/abastecimento/tanque?aba=terceiros"); return; } setFonte(f); }}
                     className={`py-2 px-3 rounded-xl text-sm font-semibold border transition-colors ${fonte === f ? "bg-primary text-white border-primary" : "bg-secondary border-border text-foreground hover:border-primary/50"}`}
                   >
                     {FONTE_CONFIG[f].emoji} {FONTE_CONFIG[f].label}
