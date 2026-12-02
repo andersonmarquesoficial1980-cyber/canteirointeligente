@@ -28,6 +28,7 @@ export default function EngRdoEnsaiosCP() {
   const [ogsList, setOgsList] = useState<Ogs[]>([]);
   const [usinas, setUsinas] = useState<string[]>([]);
   const [equipes, setEquipes] = useState<string[]>([]);
+  const [laboratorios, setLaboratorios] = useState<string[]>([]);
   const [rodoviasOgs, setRodoviasOgs] = useState<string[]>([]);
   const [salvando, setSalvando] = useState(false);
   const [salvo, setSalvo] = useState(false);
@@ -63,6 +64,9 @@ export default function EngRdoEnsaiosCP() {
       setOgsList(lista);
       try { setUsinas(await loadEngineeringPlants()); } catch { /* usina fica texto livre */ }
       try { setEquipes(await loadRdoTecnicoTeams()); } catch { /* sem lista de equipes */ }
+      const { data: labs } = await (supabase as any).from("ci_laboratorios").select("nome")
+        .eq("company_id", profile?.company_id).eq("ativo", true).order("nome");
+      setLaboratorios((labs || []).map((l: any) => l.nome));
 
       if (id) {
         const { data, error } = await (supabase as any).from("rdo_ensaios_cp").select("*")
@@ -220,7 +224,13 @@ export default function EngRdoEnsaiosCP() {
           <div><label className={labelCls}>Km de referência</label><input value={form.km_referencia} onChange={e => set("km_referencia", e.target.value)} className={inputCls} placeholder="Ex.: 69 e 70" /></div>
           <div><label className={labelCls}>Estaca inicial (de)</label><input value={form.estaca_inicial} onChange={e => set("estaca_inicial", e.target.value)} className={inputCls} placeholder="Ex.: 67+100" /></div>
           <div><label className={labelCls}>Estaca final (para)</label><input value={form.estaca_final} onChange={e => set("estaca_final", e.target.value)} className={inputCls} placeholder="Ex.: 68+000" /></div>
-          <div><label className={labelCls}>Laboratório</label><input value={form.laboratorio} onChange={e => set("laboratorio", e.target.value)} className={inputCls} placeholder="Ex.: COPAVEL" /></div>
+          <div>
+            <label className={labelCls}>Laboratório</label>
+            <select value={form.laboratorio} onChange={e => set("laboratorio", e.target.value)} className={inputCls}>
+              <option value="">Selecione o laboratório...</option>
+              {[...new Set([...laboratorios, ...(form.laboratorio ? [form.laboratorio] : [])])].sort((a, b) => a.localeCompare(b, "pt-BR")).map(l => <option key={l} value={l}>{l}</option>)}
+            </select>
+          </div>
         </div>
       </div>
 

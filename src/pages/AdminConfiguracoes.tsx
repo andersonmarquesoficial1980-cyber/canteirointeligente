@@ -39,6 +39,7 @@ import UsersManagerExternal from "@/components/admin/UsersManager";
 import FuncionariosManager from "@/components/admin/FuncionariosManager";
 import CentrosCustoManager from "@/components/admin/CentrosCustoManager";
 import EquipesManager from "@/components/admin/EquipesManager";
+import LaboratoriosManager from "@/components/admin/LaboratoriosManager";
 import EncarregadosManager from "@/components/admin/EncarregadosManager";
 import EngenheirosManager from "@/components/admin/EngenheirosManager";
 
@@ -4056,6 +4057,7 @@ const MENU_SECTIONS = [
   { key: "caminhoes", label: "Frota (Carreteiros)", icon: Truck },
   { key: "funcionarios", label: "Funcionários", icon: Users },
   { key: "equipes", label: "Equipes", icon: Users },
+  { key: "laboratorios", label: "Laboratórios", icon: Settings },
   { key: "centros_custo", label: "Centros de Custo", icon: DollarSign },
   { key: "encarregados", label: "Encarregados de Obra", icon: HardHat },
   { key: "engenheiros", label: "Engenheiros de Obra", icon: HardHat },
@@ -5324,6 +5326,7 @@ export default function AdminConfiguracoes() {
       case "caminhoes": return <TruckRegistryManager />;
       case "funcionarios": return <FuncionariosManager />;
       case "equipes": return <EquipesManager />;
+      case "laboratorios": return <LaboratoriosManager />;
       case "centros_custo": return <CentrosCustoManager />;
       case "encarregados": return <EncarregadosManager />;
       case "engenheiros": return <EngenheirosManager />;
