@@ -28,6 +28,11 @@ export function reloadOnceForStaleChunk() {
   }
 }
 
+/** True se já disparamos o reload automático há menos de 60s (ele está em andamento). */
+function recentlyReloadedForChunk() {
+  return Date.now() - Number(sessionStorage.getItem("_chunk_reload_at") || 0) < 5_000;
+}
+
 interface Props {
   children: React.ReactNode;
   fallbackMessage?: string;
@@ -67,6 +72,10 @@ export class ErrorBoundary extends React.Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      // Versão antiga em cache: a página recarrega sozinha; não mostra erro vermelho piscando.
+      if (isStaleChunkError(this.state.error) && recentlyReloadedForChunk()) {
+        return <div className="flex items-center justify-center min-h-[200px] p-6 text-sm text-muted-foreground">Atualizando para a versão mais recente…</div>;
+      }
       return (
         <div className="flex flex-col items-center justify-center min-h-[200px] p-6 gap-4 text-center">
           <AlertTriangle className="w-10 h-10 text-destructive" />
