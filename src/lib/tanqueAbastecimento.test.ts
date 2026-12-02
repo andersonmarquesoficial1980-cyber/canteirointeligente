@@ -37,11 +37,12 @@ describe("saída do Tanque", () => {
 
 describe("saída para terceiros", () => {
   it("prefixa a frota para não misturar com a frota própria e guarda placa/modelo", () => {
-    const row = buildSaidaTerceirosRow(base, { placa: " abc1d23 ", modelo: "Scania" });
+    const row = buildSaidaTerceirosRow(base, { placa: " abc1d23 ", modelo: "Scania", empresa: " Loc XYZ " });
     expect(row.fonte).toBe("terceiros");
     expect(row.equipment_fleet).toBe("TERC ABC1D23");
     expect(row.terceiro_placa).toBe("ABC1D23");
     expect(row.terceiro_modelo).toBe("Scania");
+    expect(row.terceiro_empresa).toBe("Loc XYZ");
   });
 });
 

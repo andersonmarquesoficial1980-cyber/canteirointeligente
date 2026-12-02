@@ -75,13 +75,14 @@ export function buildSaidaTanqueRow(i: SaidaInput, equip: { frota: string; tipo?
 }
 
 /** Saída para terceiros → `abastecimentos` (fonte 'terceiros'). A frota recebe prefixo para não se misturar à frota própria. */
-export function buildSaidaTerceirosRow(i: SaidaInput, t: { placa: string; modelo: string }) {
+export function buildSaidaTerceirosRow(i: SaidaInput, t: { placa: string; modelo: string; empresa?: string }) {
   const placa = t.placa.trim().toUpperCase();
   return {
     company_id: i.companyId, created_by: i.userId, fonte: "terceiros", tanque_id: i.tanqueId,
     data: i.data, hora: i.hora || null,
     equipment_fleet: `TERC ${placa}`, equipment_type: t.modelo.trim() || null,
     terceiro_placa: placa, terceiro_modelo: t.modelo.trim() || null,
+    terceiro_empresa: (t.empresa ?? "").trim() || null,
     litros: i.litros, km_odometro: i.medidor,
     ogs: i.ogs || null, lubrificador: i.lubrificador || null, autorizado_por: i.encarregado || null,
     observacao: i.observacao || null,

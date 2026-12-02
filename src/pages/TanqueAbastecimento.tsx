@@ -73,6 +73,7 @@ export default function TanqueAbastecimento() {
   const [equipFrota, setEquipFrota] = useState("");
   const [placa, setPlaca] = useState("");
   const [modelo, setModelo] = useState("");
+  const [empresaTerc, setEmpresaTerc] = useState("");
   const [medidor, setMedidor] = useState("");
   const [ogs, setOgs] = useState("");
   const [litros, setLitros] = useState("");
@@ -140,7 +141,7 @@ export default function TanqueAbastecimento() {
   const medidorLabel = aba === "terceiros" ? "Odômetro (km)" : equipFrota ? (isVehicleFleet(equipFrota) ? "Odômetro (km)" : "Horímetro (h)") : "Horímetro / Odômetro";
   const total = totalNota(parseLitros(litros), parseLitros(valorUnit));
 
-  const limpar = () => { setEquipFrota(""); setPlaca(""); setModelo(""); setMedidor(""); setOgs(""); setLitros(""); setLubrificador(""); setEncarregado(""); setObs(""); setValorUnit(""); setFornecedor(""); setNfe(""); setMedido(""); setData(hojeSP()); setHora(horaSP()); };
+  const limpar = () => { setEquipFrota(""); setPlaca(""); setModelo(""); setEmpresaTerc(""); setMedidor(""); setOgs(""); setLitros(""); setLubrificador(""); setEncarregado(""); setObs(""); setValorUnit(""); setFornecedor(""); setNfe(""); setMedido(""); setData(hojeSP()); setHora(horaSP()); };
 
   async function criarTanque() {
     if (!companyId || !userId) return;
@@ -172,9 +173,9 @@ export default function TanqueAbastecimento() {
         const { error } = await sb.from("abastecimentos").insert(buildSaidaTanqueRow(base, equipSel));
         if (error) throw error;
       } else if (aba === "terceiros") {
-        if (!placa.trim() || !ogs || !encarregado) { toast.error("Preencha Placa, OGS e Encarregado."); return; }
+        if (!placa.trim() || !empresaTerc.trim() || !ogs || !encarregado) { toast.error("Preencha Empresa, Placa, OGS e Encarregado."); return; }
         if (l! > saldo.saldo_atual && !window.confirm(`A saída (${fmtNum(l!)} L) é maior que o saldo do tanque (${fmtNum(saldo.saldo_atual)} L). Lançar mesmo assim?`)) return;
-        const { error } = await sb.from("abastecimentos").insert(buildSaidaTerceirosRow(base, { placa, modelo }));
+        const { error } = await sb.from("abastecimentos").insert(buildSaidaTerceirosRow(base, { placa, modelo, empresa: empresaTerc }));
         if (error) throw error;
       } else if (aba === "entrada") {
         const vu = parseLitros(valorUnit);
@@ -287,6 +288,7 @@ export default function TanqueAbastecimento() {
 
               {aba === "terceiros" && (
                 <div className="grid grid-cols-2 gap-2">
+                  <div className="col-span-2"><Campo label="Empresa do equipamento *"><Input value={empresaTerc} onChange={(e) => setEmpresaTerc(e.target.value)} placeholder="Ex.: Locadora XYZ" className="h-11 rounded-xl" /></Campo></div>
                   <Campo label="Placa *"><Input value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} className="h-11 rounded-xl" /></Campo>
                   <Campo label="Modelo do equipamento"><Input value={modelo} onChange={(e) => setModelo(e.target.value)} className="h-11 rounded-xl" /></Campo>
                 </div>
@@ -365,7 +367,7 @@ export default function TanqueAbastecimento() {
                     <p className="font-semibold">{fmtData(r.data)}{r.hora ? ` · ${r.hora}` : ""} — {aba === "afericao" ? `aferido ${fmtNum(Number(r.litros_medido), 2)} L (dif. ${fmtNum(Number(r.diferenca), 2)} L)` : `${fmtNum(Number(r.litros), 2)} L`}</p>
                     <p className="text-muted-foreground truncate">
                       {aba === "saida" && `${r.equipment_fleet} · OGS ${String(r.ogs || "—").split("|")[0].trim()} · ${r.autorizado_por || "—"}`}
-                      {aba === "terceiros" && `${r.terceiro_placa || r.equipment_fleet} · ${r.terceiro_modelo || "—"} · OGS ${String(r.ogs || "—").split("|")[0].trim()}`}
+                      {aba === "terceiros" && `${r.terceiro_empresa ? r.terceiro_empresa + " · " : ""}${r.terceiro_placa || r.equipment_fleet} · ${r.terceiro_modelo || "—"} · OGS ${String(r.ogs || "—").split("|")[0].trim()}`}
                       {aba === "entrada" && `${r.fornecedor || "—"} · NFe ${r.nfe || "—"} · ${r.valor_unitario == null ? "sem valor unitário" : `${brl(Number(r.valor_unitario))}/L · total ${brl(Number(r.valor_total))}`}`}
                       {aba === "afericao" && `saldo do sistema ${fmtNum(Number(r.saldo_sistema), 2)} L`}
                     </p>
