@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildDiaryFromRdoPayload, buildRdoSuggestions, fallbackSuggestion, planMeters, buildBatchEntries, anchorsFrom, normalizeRestStatus, buildTimeEntries, APONT_PADRAO, climaToWorkStatus, describeSuggestion, isUsableRdo, previousMeter,
+  buildDiaryFromRdoPayload, buildRdoSuggestions, fallbackSuggestion, planMeters, equipmentIdleOnSite, buildBatchEntries, anchorsFrom, normalizeRestStatus, buildTimeEntries, APONT_PADRAO, climaToWorkStatus, describeSuggestion, isUsableRdo, previousMeter,
   type RdoHeader,
 } from "./rdoDiarySuggestions";
 
@@ -146,5 +146,17 @@ describe("rdoDiarySuggestions", () => {
     expect(d.map(r => `${r.start_time}-${r.end_time} ${r.activity}`)).toEqual([
       "07:00:00-07:30:00 Check e Preparação", "07:30:00-08:30:00 À Disposição", "08:30:00-12:00:00 Trabalhando"]);
     expect(buildTimeEntries("diurno", 0, APONT_PADRAO)).toHaveLength(1);
+  });
+});
+
+describe("equipmentIdleOnSite", () => {
+  it("obra Trabalhando com medidor parado vira Disposição", () => {
+    expect(equipmentIdleOnSite("Trabalhando", { ini: 2631, fin: 2631, hours: 0 })).toBe(true);
+  });
+  it("com horas, sem leitura posterior ou fora de Trabalhando mantém", () => {
+    expect(equipmentIdleOnSite("Trabalhando", { ini: 2631, fin: 2633, hours: 2 })).toBe(false);
+    expect(equipmentIdleOnSite("Trabalhando", { ini: 2631, fin: 2631, hours: 0, note: "sem leitura posterior para ratear" })).toBe(false);
+    expect(equipmentIdleOnSite("Trabalhando", { ini: null, fin: null, hours: 0, note: "sem medidor anterior" })).toBe(false);
+    expect(equipmentIdleOnSite("Folga", { ini: 1, fin: 1, hours: 0 })).toBe(false);
   });
 });

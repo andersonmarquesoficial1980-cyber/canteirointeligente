@@ -293,6 +293,15 @@ export function planMeters(entries: PlanEntry[], anchorsIn: MeterAnchor[]): Map<
   return out;
 }
 
+/**
+ * Status do EQUIPAMENTO ≠ status da obra: RDO "Trabalhando" mas medidor parado (0 h, com leitura
+ * anterior e posterior confiáveis) = equipamento em obra sem uso → Disposição, sem apontamento de horas.
+ * Sem leitura posterior (note) as horas são desconhecidas: mantém o status do RDO.
+ */
+export function equipmentIdleOnSite(status: string, planned: PlannedMeter | undefined): boolean {
+  return status === "Trabalhando" && !!planned && planned.ini != null && !planned.note && planned.hours === 0;
+}
+
 export interface BatchEntry {
   key: string;
   suggestion: RdoSuggestion;

@@ -18,6 +18,7 @@ import {
   buildRdoSuggestions, buildDiaryFromRdoPayload, fallbackSuggestion, describeSuggestion, previousMeter, normFleet,
   buildBatchEntries, normalizeRestStatus, buildTimeEntries, APONT_PADRAO, type ApontTemplate, planMeters, anchorsFrom, lastKnown, type BatchEntry,
   type RdoSuggestion, type WorkStatusSuggestion,
+  equipmentIdleOnSite,
 } from "@/lib/rdoDiarySuggestions";
 import { toast } from "sonner";
 
@@ -810,7 +811,7 @@ export default function RelatorioControleLancamentos() {
       : /CAMINH|VEICUL|VEÍCUL|CARRETA|COMBOIO/.test(tipoKey(tipoBase)) ? "odometer" : "hourmeter";
     setCreateTarget({
       sug, tipo: tipoBase, kind, period,
-      status: normalizeRestStatus(sug.date, sug.workStatus),
+      status: equipmentIdleOnSite(sug.workStatus || "", planned) ? "Disposição" : normalizeRestStatus(sug.date, sug.workStatus),
       ogs: sug.ogs || "", local: sug.local || "", operador: "",
       ini: planned?.ini != null ? String(planned.ini) : prev.value != null ? String(prev.value) : "",
       fim: planned?.fin != null ? String(planned.fin) : prev.value != null ? String(prev.value) : "",
@@ -833,7 +834,10 @@ export default function RelatorioControleLancamentos() {
   const lotePlano = useMemo(() => {
     if (!lote) return null;
     const ativos = lote.entries.filter(e => !lote.off.has(e.key));
-    return { ativos, plan: planMeters(ativos.map(e => ({ key: e.key, date: e.suggestion.date, period: e.period, working: e.working })), lote.anchors) };
+    const plan = planMeters(ativos.map(e => ({ key: e.key, date: e.suggestion.date, period: e.period, working: e.working })), lote.anchors);
+    // Obra "Trabalhando" mas horímetro não rodou → equipamento em Disposição, sem apontamento de horas
+    const adj = (e: BatchEntry): BatchEntry => equipmentIdleOnSite(e.status, plan.get(e.key)) ? { ...e, status: "Disposição", working: false } : e;
+    return { ativos: ativos.map(adj), plan, view: new Map(lote.entries.map(e => [e.key, adj(e)] as const)) };
   }, [lote]);
 
   const confirmarLote = async () => {
@@ -1293,7 +1297,8 @@ export default function RelatorioControleLancamentos() {
                     {["", "Data", "Turno", "Status", "OGS", "Operador", "Local", lote.kind === "odometer" ? "Odo.Ini" : "Hor.Ini", lote.kind === "odometer" ? "Odo.Fin" : "Hor.Fin", "Horas", "Apontamento", "Origem"].map(h => <th key={h} className="px-2 py-1.5 font-semibold whitespace-nowrap">{h}</th>)}
                   </tr></thead>
                   <tbody>
-                    {lote.entries.map(e => {
+                    {lote.entries.map(e0 => {
+                      const e = lotePlano.view.get(e0.key) ?? e0;
                       const on = !lote.off.has(e.key);
                       const m = lotePlano.plan.get(e.key);
                       return (
