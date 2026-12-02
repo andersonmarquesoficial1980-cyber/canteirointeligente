@@ -69,6 +69,7 @@ const TIPOS_RELATORIO_PERM = [
   { id: "divergencias_rdo_diarios", label: "🔎 Divergências RDO × Diários" },
   { id: "rdo_tecnico_dashboard", label: "🧠 Dashboard RDO Técnico — Obra" },
   { id: "rdo_tecnico_controle", label: "🗂️ Controle de Preenchimento RDO Técnico" },
+  { id: "central_operacoes", label: "🖥️ Central de Operações" },
   { id: "dashboards_obras", label: "📺 Dashboards Obras" },
 ];
 
