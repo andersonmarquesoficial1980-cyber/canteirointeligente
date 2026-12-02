@@ -3,7 +3,7 @@ import { StorageImage } from "@/components/StorageMedia";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { ArrowLeft, Download, CheckCircle2, AlertTriangle, Search, Filter } from "lucide-react";
+import { ArrowLeft, Download, CheckCircle2, AlertTriangle, Search, Filter, X, Fuel, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -75,6 +75,10 @@ export default function RelatorioChecklist() {
   const [dataIni, setDataIni] = useState(firstDayCurrentMonth);
   const [dataFim, setDataFim] = useState(toLocalISODate());
   const [searchFrota, setSearchFrota] = useState("");
+  const [aba, setAba] = useState<"equip" | "area">("equip");
+  const [tipoSel, setTipoSel] = useState("");
+  const [statusSel, setStatusSel] = useState<"" | "nc" | "vazio">("");
+  const [areaReports, setAreaReports] = useState<ChecklistReport[]>([]);
 
   const buscarRelatorios = async () => {
     setLoading(true);
@@ -188,7 +192,7 @@ export default function RelatorioChecklist() {
       // Checklists pré-op sem diário no período (órfãos): o checklist é independente do diário e não pode ficar invisível.
       const orphanHeaders = (await fetchAllRows(
         "equipment_preop_checklists",
-        "id, equipment_fleet, equipment_type, operator_name, date, period, submitted_at, created_by, ogs_number, client_name, location_address",
+        "id, equipment_fleet, equipment_type, truck_type, operator_name, date, period, submitted_at, created_by, ogs_number, client_name, location_address",
         (q) => q.is("anulado_em", null).gte("date", dataIni).lte("date", dataFim).order("date", { ascending: false }),
       )).filter((h: any) => !linkedPreopIds.has(h.id));
 
@@ -306,7 +310,7 @@ export default function RelatorioChecklist() {
         return {
           diaryId: `preop:${h.id}`,
           frota: h.equipment_fleet || "",
-          tipoEquip: h.equipment_type || "",
+          tipoEquip: h.truck_type || h.equipment_type || "",
           operador: h.operator_name || "—",
           ogsNumber: h.ogs_number || "",
           clientName: h.client_name || "",
@@ -323,6 +327,58 @@ export default function RelatorioChecklist() {
         };
       });
 
+      // Checklists da Área de Abastecimento (local/pista): lista própria, não depende de diário.
+      try {
+        const areaHeaders = await fetchAllRows(
+          "abastecimento_area_checklists",
+          "id, date, period, responsavel_name, status_final, submitted_at, created_by",
+          (q) => q.gte("date", dataIni).lte("date", dataFim).order("date", { ascending: false }),
+        );
+        const areaIds = areaHeaders.map((h: any) => h.id);
+        const areaEntries: any[] = [];
+        for (const idsChunk of chunk(areaIds, 100)) {
+          areaEntries.push(...await fetchAllRows(
+            "abastecimento_area_checklist_entries",
+            "area_checklist_id, status, observation, photo_url, item_id",
+            (q) => q.in("area_checklist_id", idsChunk),
+          ));
+        }
+        const areaItemIds = [...new Set(areaEntries.map((e: any) => e.item_id))] as string[];
+        const areaItemMap: Record<string, string> = {};
+        for (const idsChunk of chunk(areaItemIds, 100)) {
+          const { data: it } = await (supabase as any).from("checklist_items_standard").select("id, item_name").in("id", idsChunk);
+          (it || []).forEach((i: any) => { areaItemMap[i.id] = i.item_name; });
+        }
+        const areaUserIds = [...new Set(areaHeaders.map((h: any) => h.created_by).filter(Boolean))] as string[];
+        const areaProfiles: Record<string, string> = {};
+        if (areaUserIds.length) {
+          const { data: ap } = await supabase.from("profiles").select("user_id, nome_completo").in("user_id", areaUserIds);
+          (ap || []).forEach((p: any) => { areaProfiles[p.user_id] = p.nome_completo || ""; });
+        }
+        setAreaReports(areaHeaders.map((h: any) => {
+          const rows = areaEntries.filter((e: any) => e.area_checklist_id === h.id);
+          return {
+            diaryId: `area:${h.id}`,
+            frota: "Área de Abastecimento",
+            tipoEquip: h.period === "noturno" ? "Noturno" : "Diurno",
+            operador: h.responsavel_name || "—",
+            ogsNumber: "", clientName: "",
+            usuarioNome: h.created_by ? (areaProfiles[h.created_by] || "—") : "—",
+            data: h.date,
+            submittedAt: h.submitted_at || h.date,
+            totalItems: rows.length,
+            okCount: rows.filter((e: any) => e.status === "ok").length,
+            naoOkCount: rows.filter((e: any) => e.status === "nao_ok").length,
+            naCount: rows.filter((e: any) => e.status === "na").length,
+            missingEntries: rows.length === 0,
+            entries: rows.map((e: any) => ({ itemName: areaItemMap[e.item_id] || e.item_id, status: e.status, observation: e.observation, photoUrl: e.photo_url })),
+          } as ChecklistReport;
+        }).sort((a: ChecklistReport, b: ChecklistReport) => (b.data || "").localeCompare(a.data || "") || (b.submittedAt || "").localeCompare(a.submittedAt || "")));
+      } catch (err) {
+        console.error("[RelatorioChecklist] área de abastecimento", err);
+        setAreaReports([]);
+      }
+
       setReports([...reportList, ...orphanReports].sort((a, b) => (b.data || "").localeCompare(a.data || "") || (b.submittedAt || "").localeCompare(a.submittedAt || "")));
     } catch (err) {
       console.error("[RelatorioChecklist]", err);
@@ -330,18 +386,48 @@ export default function RelatorioChecklist() {
     setLoading(false);
   };
 
+  // Busca sozinha ao mudar o período (sem precisar clicar em "Buscar").
   useEffect(() => {
-    buscarRelatorios();
-  }, []);
+    if (!dataIni || !dataFim || dataIni > dataFim) return;
+    const t = setTimeout(() => { void buscarRelatorios(); }, 350);
+    return () => clearTimeout(t);
+  }, [dataIni, dataFim]);
 
-  const reportsFiltrados = reports.filter(r =>
-    !searchFrota || r.frota.toLowerCase().includes(searchFrota.toLowerCase())
+  const norm = (v: string) => (v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const termos = norm(searchFrota).split(/\s+/).filter(Boolean);
+  const bate = (r: ChecklistReport) => {
+    const alvo = norm(`${r.frota} ${r.tipoEquip} ${r.operador} ${r.usuarioNome} ${r.ogsNumber} ${r.clientName} ${r.local || ""}`);
+    return termos.every((t) => alvo.includes(t));
+  };
+  const reportsBusca = reports.filter(bate);
+  const tiposContagem = useMemo(() => {
+    const m = new Map<string, number>();
+    reportsBusca.forEach((r) => { const t = r.tipoEquip || "—"; m.set(t, (m.get(t) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "pt-BR"));
+  }, [reportsBusca]);
+  const reportsFiltrados = reportsBusca.filter((r) =>
+    (!tipoSel || (r.tipoEquip || "—") === tipoSel) &&
+    (statusSel === "" || (statusSel === "nc" ? r.naoOkCount > 0 : r.missingEntries)),
   );
+  const totalNc = reportsBusca.filter((r) => r.naoOkCount > 0).length;
+  const areaFiltrados = areaReports.filter((r) => statusSel === "" || (statusSel === "nc" ? r.naoOkCount > 0 : r.missingEntries));
+
+  const porDia = (lista: ChecklistReport[]) => {
+    const m = new Map<string, ChecklistReport[]>();
+    lista.forEach((r) => { const a = m.get(r.data) || []; a.push(r); m.set(r.data, a); });
+    return [...m.entries()];
+  };
+  const atalhoPeriodo = (dias: number | "mes") => {
+    const hoje = new Date();
+    const ini = dias === "mes" ? new Date(hoje.getFullYear(), hoje.getMonth(), 1) : new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - dias);
+    setDataIni(toLocalISODate(ini));
+    setDataFim(toLocalISODate(hoje));
+  };
 
   const diariosFiltrados = useMemo(() => {
     return allDiariesRows.filter((d) => {
-      const frota = (d.equipment_fleet || "").toLowerCase();
-      return !searchFrota || frota.includes(searchFrota.toLowerCase());
+      const alvo = norm(`${d.equipment_fleet || ""} ${d.equipment_type || ""} ${d.operator_name || ""} ${d.ogs_number || ""} ${d.client_name || ""}`);
+      return termos.every((t) => alvo.includes(t));
     });
   }, [allDiariesRows, searchFrota]);
 
@@ -627,35 +713,65 @@ export default function RelatorioChecklist() {
         </div>
       ) : (
         /* Lista de checklists enviados */
-        <div className="max-w-2xl mx-auto px-4 py-4 space-y-3">
+        <div className="max-w-6xl mx-auto px-4 py-4 space-y-3">
+          {/* Abas */}
+          <div className="grid grid-cols-2 gap-2 max-w-md">
+            <button onClick={() => setAba("equip")} className={`h-11 rounded-xl border font-display font-bold text-sm ${aba === "equip" ? "bg-primary text-primary-foreground border-primary" : "bg-card"}`}>
+              🚜 Equipamentos <span className="opacity-70 font-normal">({reports.length})</span>
+            </button>
+            <button onClick={() => setAba("area")} className={`h-11 rounded-xl border font-display font-bold text-sm flex items-center justify-center gap-1.5 ${aba === "area" ? "bg-primary text-primary-foreground border-primary" : "bg-card"}`}>
+              <Fuel className="w-4 h-4" /> Área de Abastecimento <span className="opacity-70 font-normal">({areaReports.length})</span>
+            </button>
+          </div>
+
           {/* Filtros */}
           <div className="bg-card border border-border rounded-2xl p-3 shadow-card space-y-3">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-semibold uppercase">De</label>
-                <Input type="date" value={dataIni} onChange={e => setDataIni(e.target.value)} className="h-9 rounded-xl text-sm" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[10px] text-muted-foreground font-semibold uppercase">Até</label>
-                <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="h-9 rounded-xl text-sm" />
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] text-muted-foreground font-semibold uppercase mr-1">Período</span>
+              {([["Hoje", 0], ["Ontem", 1], ["7 dias", 6], ["Este mês", "mes"]] as const).map(([lab, d]) => (
+                <button key={lab} onClick={() => d === 1 ? (setDataIni(toLocalISODate(new Date(Date.now() - 86400000))), setDataFim(toLocalISODate(new Date(Date.now() - 86400000)))) : atalhoPeriodo(d as any)}
+                  className="px-3 h-8 rounded-full border text-xs font-bold bg-card hover:bg-muted">{lab}</button>
+              ))}
+              <div className="flex items-center gap-1.5 ml-auto">
+                <Input type="date" value={dataIni} onChange={e => setDataIni(e.target.value)} className="h-8 w-36 rounded-lg text-xs" aria-label="De" />
+                <span className="text-xs text-muted-foreground">até</span>
+                <Input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)} className="h-8 w-36 rounded-lg text-xs" aria-label="Até" />
+                <Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={buscarRelatorios} disabled={loading} aria-label="Atualizar"><RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /></Button>
               </div>
             </div>
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                value={searchFrota}
-                onChange={e => setSearchFrota(e.target.value)}
-                placeholder="Filtrar por frota..."
-                className="pl-9 h-9 rounded-xl text-sm"
-              />
+            {aba === "equip" && (
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  value={searchFrota}
+                  onChange={e => setSearchFrota(e.target.value)}
+                  placeholder="Buscar por frota, tipo, operador, OGS ou cliente (ex.: CH04, rolo, Clodoaldo)"
+                  className="pl-9 pr-9 h-10 rounded-xl text-sm"
+                />
+                {searchFrota && <button onClick={() => setSearchFrota("")} aria-label="Limpar busca" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground"><X className="w-4 h-4" /></button>}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[10px] text-muted-foreground font-semibold uppercase mr-1">Mostrar</span>
+              <button onClick={() => setStatusSel("")} className={`px-3 h-8 rounded-full border text-xs font-bold ${statusSel === "" ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>Todos</button>
+              <button onClick={() => setStatusSel(statusSel === "nc" ? "" : "nc")} className={`px-3 h-8 rounded-full border text-xs font-bold flex items-center gap-1 ${statusSel === "nc" ? "bg-rose-600 text-white border-rose-600" : "bg-card hover:bg-muted text-rose-700"}`}>
+                <AlertTriangle className="w-3 h-3" /> Com não conforme{aba === "equip" ? ` (${totalNc})` : ` (${areaReports.filter((r) => r.naoOkCount > 0).length})`}
+              </button>
+              <button onClick={() => setStatusSel(statusSel === "vazio" ? "" : "vazio")} className={`px-3 h-8 rounded-full border text-xs font-bold ${statusSel === "vazio" ? "bg-amber-500 text-white border-amber-500" : "bg-card hover:bg-muted"}`}>Sem itens</button>
             </div>
-            <Button onClick={buscarRelatorios} disabled={loading} className="w-full h-9 rounded-xl font-bold text-sm gap-2">
-              <Filter className="w-4 h-4" />
-              {loading ? "Buscando..." : "Buscar Checklists"}
-            </Button>
+            {aba === "equip" && tiposContagem.length > 1 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] text-muted-foreground font-semibold uppercase mr-1">Tipo</span>
+                <button onClick={() => setTipoSel("")} className={`px-3 h-8 rounded-full border text-xs font-bold ${tipoSel === "" ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>Todos ({reportsBusca.length})</button>
+                {tiposContagem.map(([t, n]) => (
+                  <button key={t} onClick={() => setTipoSel(tipoSel === t ? "" : t)} className={`px-3 h-8 rounded-full border text-xs font-bold ${tipoSel === t ? "bg-primary text-primary-foreground border-primary" : "bg-card hover:bg-muted"}`}>{t} <span className="opacity-70 font-normal">({n})</span></button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Cobertura Checklist x Diário */}
+          {aba === "equip" && (
           <div className="bg-card border border-border rounded-2xl p-3 shadow-card space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-extrabold uppercase tracking-wide text-foreground">Cobertura Checklist x Diário (Veículos em geral)</h3>
@@ -690,57 +806,67 @@ export default function RelatorioChecklist() {
             </div>
 
           </div>
+          )}
 
           {/* Resultados */}
-          {loading ? (
-            <div className="text-center py-8 text-muted-foreground text-sm">Carregando...</div>
-          ) : reportsFiltrados.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground text-sm">
-              <CheckCircle2 className="w-10 h-10 mx-auto mb-2 opacity-20" />
-              <p>Nenhum checklist enviado no período</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <p className="text-xs text-muted-foreground px-1">{reportsFiltrados.length} checklist{reportsFiltrados.length > 1 ? "s" : ""} encontrado{reportsFiltrados.length > 1 ? "s" : ""}</p>
-              {reportsFiltrados.map(report => (
-                <button
-                  key={report.diaryId}
-                  onClick={() => setSelectedReport(report)}
-                  className="w-full text-left bg-card border border-border rounded-2xl p-3.5 shadow-card hover:border-primary/40 hover:shadow-md transition-all"
-                >
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-base font-extrabold font-display">{report.frota}</span>
-                      <span className="text-xs text-muted-foreground">{report.tipoEquip}</span>
+          {(() => {
+            const lista = aba === "equip" ? reportsFiltrados : areaFiltrados;
+            if (loading && lista.length === 0) return <div className="text-center py-8 text-muted-foreground text-sm">Carregando...</div>;
+            if (lista.length === 0) return (
+              <div className="text-center py-8 text-muted-foreground text-sm">
+                <CheckCircle2 className="w-10 h-10 mx-auto mb-2 opacity-20" />
+                <p>{aba === "equip" ? "Nenhum checklist de equipamento encontrado com esses filtros" : "Nenhum checklist da Área de Abastecimento no período"}</p>
+                {(searchFrota || tipoSel || statusSel) && aba === "equip" && <button className="mt-2 text-primary underline text-xs" onClick={() => { setSearchFrota(""); setTipoSel(""); setStatusSel(""); }}>Limpar filtros</button>}
+              </div>
+            );
+            return (
+              <div className="space-y-4">
+                <p className="text-xs text-muted-foreground px-1">{lista.length} checklist{lista.length > 1 ? "s" : ""} encontrado{lista.length > 1 ? "s" : ""}{aba === "equip" && reportsBusca.length !== reports.length ? ` (de ${reports.length})` : ""}</p>
+                {porDia(lista).map(([dia, itens]) => (
+                  <section key={dia} className="space-y-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground px-1 sticky top-0 bg-[hsl(210_20%_98%)] py-1">
+                      {fmtDate(dia)} <span className="font-normal">· {itens.length} checklist{itens.length > 1 ? "s" : ""}{itens.some((r) => r.naoOkCount > 0) ? ` · ${itens.filter((r) => r.naoOkCount > 0).length} com não conforme` : ""}</span>
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                      {itens.map(report => (
+                        <button
+                          key={report.diaryId}
+                          onClick={() => setSelectedReport(report)}
+                          className={`w-full text-left bg-card border rounded-2xl p-3.5 shadow-card hover:border-primary/40 hover:shadow-md transition-all ${report.naoOkCount > 0 ? "border-rose-300" : "border-border"}`}
+                        >
+                          <div className="flex items-center justify-between mb-1.5 gap-2">
+                            <div className="flex items-baseline gap-2 min-w-0">
+                              <span className="text-base font-extrabold font-display truncate">{report.frota}</span>
+                              <span className="text-xs text-muted-foreground truncate">{report.tipoEquip}</span>
+                            </div>
+                            <span className="text-xs font-semibold text-muted-foreground whitespace-nowrap">{new Date(report.submittedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</span>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs">
+                            <span className="text-muted-foreground truncate">👷 {report.operador}</span>
+                            <span className="ml-auto flex items-center gap-2 shrink-0">
+                              <span className="text-emerald-600 font-bold">{report.okCount}C</span>
+                              {report.naoOkCount > 0 && (
+                                <span className="text-rose-600 font-bold flex items-center gap-0.5 bg-rose-50 rounded-full px-1.5">
+                                  <AlertTriangle className="w-3 h-3" />{report.naoOkCount}NC
+                                </span>
+                              )}
+                              <span className="text-slate-500">{report.naCount}NA</span>
+                            </span>
+                          </div>
+                          {(report.ogsNumber || report.local) && (
+                            <p className="mt-1 text-[11px] text-muted-foreground truncate">{report.ogsNumber ? `OGS ${report.ogsNumber}` : ""}{report.ogsNumber && report.clientName ? ` — ${report.clientName}` : ""}{report.local ? ` · ${report.local}` : ""}</p>
+                          )}
+                          {report.missingEntries && (
+                            <span className="mt-1.5 inline-block rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-[10px] font-bold">itens não carregados</span>
+                          )}
+                        </button>
+                      ))}
                     </div>
-                    <span className="text-xs text-muted-foreground">{fmtDate(report.data)}</span>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs">
-                    <span className="text-muted-foreground">👷 {report.operador}</span>
-                    <span className="ml-auto flex items-center gap-2">
-                      <span className="text-emerald-600 font-bold">{report.okCount}C</span>
-                      {report.naoOkCount > 0 && (
-                        <span className="text-rose-600 font-bold flex items-center gap-0.5">
-                          <AlertTriangle className="w-3 h-3" />
-                          {report.naoOkCount}NC
-                        </span>
-                      )}
-                      <span className="text-slate-500">{report.naCount}NA</span>
-                    </span>
-                  </div>
-                  <div className="mt-2 pt-2 border-t border-border/50 flex items-center gap-1.5 text-[10px] text-muted-foreground">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-                    Enviado às {new Date(report.submittedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}
-                    {report.missingEntries && (
-                      <span className="ml-auto rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 font-bold">
-                        itens não carregados
-                      </span>
-                    )}
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
+                  </section>
+                ))}
+              </div>
+            );
+          })()}
         </div>
       )}
     </div>
