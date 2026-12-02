@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getEnsaiosCpError, qtd } from "./rdoEnsaiosCp";
+import { ajustaLinhasCp, getEnsaiosCpError, novaLinhaCp, qtd } from "./rdoEnsaiosCp";
 
 const base = { ogs_id: "o", data: "2026-12-02", status_dia: "Trabalhou", motivo_cancelamento: "", rodovia: "SP-280", sentido: "Oeste", faixa: "03",
   qtd_planejada_cp: "", justificativa_qtd_cp: "", qtd_cps: "", qtd_pendulos: "", qtd_mancha_areia: "", resultado: "pendente" };
@@ -39,5 +39,24 @@ describe("validação de envio", () => {
     expect(getEnsaiosCpError({ ...c, motivo_cancelamento: "Laboratório sem equipe" }, "enviado")).toBeNull();
     expect(getEnsaiosCpError({ ...c, status_dia: "Folga" }, "enviado")).toBeNull();
     expect(getEnsaiosCpError({ ...c, status_dia: "Disposição" }, "enviado")).toBeNull();
+  });
+});
+
+describe("linhas por CP (formato do laudo)", () => {
+  it("ajusta ao nº de CPs somando 1 e herdando data/contra prova", () => {
+    const base = [novaLinhaCp({ numero_cp: "446", data_execucao: "2026-11-03" })];
+    const l = ajustaLinhasCp(base, 3);
+    expect(l.map(x => x.numero_cp)).toEqual(["446", "447", "448"]);
+    expect(l[2].data_execucao).toBe("2026-11-03");
+    expect(ajustaLinhasCp(l, 2)).toHaveLength(2);
+    expect(ajustaLinhasCp([], 2)).toHaveLength(2);
+  });
+  it("envio exige nº, data, estaca e posição de cada CP", () => {
+    const f = { ...base, qtd_cps: "2" };
+    const ok = novaLinhaCp({ numero_cp: "446", data_execucao: "2026-11-03", estaca: "59+225", posicao: "Direito" });
+    expect(getEnsaiosCpError({ ...f, cps: [ok, novaLinhaCp({ numero_cp: "447", data_execucao: "2026-11-03", posicao: "Eixo" })] }, "enviado")).toMatch(/estaca/);
+    expect(getEnsaiosCpError({ ...f, cps: [ok, novaLinhaCp({ numero_cp: "447", data_execucao: "2026-11-03", estaca: "59+245" })] }, "enviado")).toMatch(/posição/);
+    expect(getEnsaiosCpError({ ...f, cps: [ok, { ...ok, numero_cp: "447", estaca: "59+245", posicao: "Eixo" }] }, "enviado")).toBeNull();
+    expect(getEnsaiosCpError({ ...f, cps: [ok, { ...ok, numero_cp: "447", estaca: "59+245", posicao: "Eixo" }] }, "rascunho")).toBeNull();
   });
 });

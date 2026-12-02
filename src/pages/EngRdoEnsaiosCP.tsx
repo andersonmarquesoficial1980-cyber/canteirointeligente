@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save, Loader2, CheckCircle2, Camera } from "lucide-react";
 import { loadRdoTecnicoTeams } from "@/lib/rdoTecnicoTeams";
-import { SENTIDOS, STATUS_DIA, getEnsaiosCpError, qtd } from "@/lib/rdoEnsaiosCp";
+import { POSICOES_CP, SENTIDOS, STATUS_DIA, ajustaLinhasCp, getEnsaiosCpError, novaLinhaCp, qtd, type CpLinha } from "@/lib/rdoEnsaiosCp";
 
 interface Ogs { id: string; ogs_number: string; client_name: string }
 
@@ -36,6 +36,7 @@ export default function EngRdoEnsaiosCP() {
     qtd_cps: "", qtd_pendulos: "", qtd_mancha_areia: "", resultado: "pendente", observacoes: "",
   });
   const [fotos, setFotos] = useState<string[]>([]);
+  const [cps, setCps] = useState<CpLinha[]>([]);
   const set = (k: keyof typeof form, v: any) => setForm(p => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -77,6 +78,7 @@ export default function EngRdoEnsaiosCP() {
             resultado: data.resultado || "pendente", observacoes: data.observacoes || "",
           });
           setFotos(data.fotos || []);
+          setCps(ajustaLinhasCp((data.extracoes || []).map((x: any) => novaLinhaCp({ numero_cp: x?.numero_cp ?? "", data_execucao: x?.data_execucao ?? "", contra_prova: x?.contra_prova === "Sim" ? "Sim" : "Não", rodovia: x?.rodovia ?? "", pista: x?.pista ?? "", faixa: x?.faixa ?? "", estaca: x?.estaca ?? "", posicao: x?.posicao ?? "" })), data.qtd_cps ?? 0));
         }
         setCarregando(false);
       }
@@ -98,6 +100,7 @@ export default function EngRdoEnsaiosCP() {
   const trabalhou = form.status_dia === "Trabalhou";
   const planejada = qtd(form.qtd_planejada_cp);
   const executadaCp = qtd(form.qtd_cps);
+  const setCp = (i: number, patch: Partial<CpLinha>) => setCps(p => p.map((x, j) => j === i ? { ...x, ...patch } : x));
   const abaixoDoPlanejado = trabalhou && planejada > 0 && executadaCp < planejada;
   const enviarFoto = async (file: File) => {
     setEnviandoFoto(true);
@@ -113,7 +116,7 @@ export default function EngRdoEnsaiosCP() {
   };
 
   const handleSalvar = async (status: "rascunho" | "enviado") => {
-    const erro = getEnsaiosCpError(form, status);
+    const erro = getEnsaiosCpError({ ...form, cps }, status);
     if (erro) { toast({ title: erro, variant: "destructive" }); return; }
     setSalvando(true);
     const { data: { user } } = await supabase.auth.getUser();
@@ -130,6 +133,7 @@ export default function EngRdoEnsaiosCP() {
       qtd_planejada_cp: trabalhou && planejada > 0 ? planejada : null,
       justificativa_qtd_cp: abaixoDoPlanejado ? form.justificativa_qtd_cp.trim() || null : null,
       qtd_cps: trabalhou ? executadaCp : 0, qtd_pendulos: trabalhou ? qtd(form.qtd_pendulos) : 0, qtd_mancha_areia: trabalhou ? qtd(form.qtd_mancha_areia) : 0,
+      extracoes: trabalhou ? cps.map(l => ({ ...l, rodovia: l.rodovia.trim() || form.rodovia.trim(), pista: l.pista.trim() || form.sentido, faixa: l.faixa.trim() || form.faixa.trim() })) : [],
       resultado: trabalhou ? form.resultado : "pendente",
       fotos, observacoes: form.observacoes.trim() || null,
       updated_at: new Date().toISOString(),
@@ -241,10 +245,38 @@ export default function EngRdoEnsaiosCP() {
       <div className={sectionCls}>
         <h2 className="text-sm font-bold">Ensaios realizados</h2>
         <div className="grid grid-cols-3 gap-3">
-          <div><label className={labelCls}>Qtd. de CPs</label><input inputMode="numeric" value={form.qtd_cps} onChange={e => set("qtd_cps", e.target.value.replace(/\D/g, ""))} className={inputCls} placeholder="0" /></div>
+          <div><label className={labelCls}>Qtd. de CPs</label><input inputMode="numeric" value={form.qtd_cps} onChange={e => { const v = e.target.value.replace(/\D/g, ""); set("qtd_cps", v); setCps(prev => ajustaLinhasCp(prev, qtd(v))); }} className={inputCls} placeholder="0" /></div>
           <div><label className={labelCls}>Qtd. de Pêndulos</label><input inputMode="numeric" value={form.qtd_pendulos} onChange={e => set("qtd_pendulos", e.target.value.replace(/\D/g, ""))} className={inputCls} placeholder="0" /></div>
           <div><label className={labelCls}>Qtd. de Mancha de Areia</label><input inputMode="numeric" value={form.qtd_mancha_areia} onChange={e => set("qtd_mancha_areia", e.target.value.replace(/\D/g, ""))} className={inputCls} placeholder="0" /></div>
         </div>
+        {cps.length > 0 && (
+          <div className="space-y-3">
+            <p className="text-xs font-bold">Corpos de prova — dados de cada CP</p>
+            <p className="text-xs text-muted-foreground">Rodovia, pista e faixa seguem a Identificação; o CP seguinte soma 1 e repete a data. Só altere se o CP for diferente.</p>
+            {cps.map((l, i) => (
+              <div key={i} className="rounded-xl border border-border p-3 bg-muted/20 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div><label className={labelCls}>CP nº *</label><input inputMode="numeric" value={l.numero_cp} onChange={e => setCp(i, { numero_cp: e.target.value })} className={cellCls} /></div>
+                <div><label className={labelCls}>Data ex. serviço *</label><input type="date" value={l.data_execucao} onChange={e => setCp(i, { data_execucao: e.target.value })} className={cellCls} /></div>
+                <div>
+                  <label className={labelCls}>Contra prova?</label>
+                  <select value={l.contra_prova} onChange={e => setCp(i, { contra_prova: e.target.value as "Sim" | "Não" })} className={cellCls}>
+                    <option value="Não">Não</option><option value="Sim">Sim</option>
+                  </select>
+                </div>
+                <div><label className={labelCls}>Rodovia</label><input value={l.rodovia} onChange={e => setCp(i, { rodovia: e.target.value })} placeholder={form.rodovia} className={cellCls} /></div>
+                <div><label className={labelCls}>Pista</label><input value={l.pista} onChange={e => setCp(i, { pista: e.target.value })} placeholder={form.sentido} className={cellCls} /></div>
+                <div><label className={labelCls}>Faixa</label><input value={l.faixa} onChange={e => setCp(i, { faixa: e.target.value })} placeholder={form.faixa} className={cellCls} /></div>
+                <div><label className={labelCls}>Estaca *</label><input value={l.estaca} onChange={e => setCp(i, { estaca: e.target.value })} placeholder="59+225" className={cellCls} /></div>
+                <div>
+                  <label className={labelCls}>Posição *</label>
+                  <select value={l.posicao} onChange={e => setCp(i, { posicao: e.target.value })} className={cellCls}>
+                    <option value="">—</option>{POSICOES_CP.map(pp => <option key={pp} value={pp}>{pp}</option>)}
+                  </select>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
         <div>
           <label className={labelCls}>Resultado dos ensaios</label>
           <div className="flex gap-2">
