@@ -25,7 +25,8 @@ export async function lerTudo<T>(montar: (from: number, to: number) => PromiseLi
 
 export type ChecklistLinha = ChecklistResumo & { turno: string; resp: string };
 
-export function useCombustivelPeriodo(companyId: string | null) {
+export function useCombustivelPeriodo(companyId: string | null, opts: { checklists?: boolean } = {}) {
+  const comChecklists = opts.checklists !== false; // Checklists têm dashboard próprio em WF Dashboards
   const hoje = hojeSP();
   const [ini, setIni] = useState(`${hoje.slice(0, 8)}01`);
   const [fim, setFim] = useState(hoje);
@@ -48,8 +49,8 @@ export function useCombustivelPeriodo(companyId: string | null) {
         lerTudo<SaidaRow>((f, t) => sb.from("abastecimentos").select("id,data,hora,litros,fonte,equipment_fleet,equipment_type,horimetro,km_odometro,ogs,fornecedor,lubrificador,autorizado_por,terceiro_placa,terceiro_modelo,comboio_fleet").eq("company_id", companyId).gte("data", ini).lte("data", fim).order("data", { ascending: false }).order("id").range(f, t)),
         lerTudo<EntradaRow>((f, t) => sb.from("abastecimento_tanque_entradas").select("id,data,hora,litros,valor_unitario,valor_total,fornecedor,nfe").eq("company_id", companyId).gte("data", ini).lte("data", fim).order("data", { ascending: false }).order("id").range(f, t)),
         lerTudo<AfericaoRow>((f, t) => sb.from("abastecimento_tanque_afericoes").select("id,data,hora,saldo_sistema,litros_medido,diferenca").eq("company_id", companyId).gte("data", ini).lte("data", fim).order("data", { ascending: false }).order("id").range(f, t)),
-        lerTudo<any>((f, t) => sb.from("abastecimento_area_checklists").select("id,date,period,responsavel_name,status_final,abastecimento_area_checklist_entries(status)").eq("company_id", companyId).gte("date", ini).lte("date", fim).order("date", { ascending: false }).order("id").range(f, t)),
-        lerTudo<any>((f, t) => sb.from("equipment_preop_checklists").select("id,date,period,equipment_fleet,operator_name,equipment_preop_checklist_entries(status)").eq("company_id", companyId).is("anulado_em", null).eq("truck_type", "Comboio").gte("date", ini).lte("date", fim).order("date", { ascending: false }).order("id").range(f, t)),
+        comChecklists ? lerTudo<any>((f, t) => sb.from("abastecimento_area_checklists").select("id,date,period,responsavel_name,status_final,abastecimento_area_checklist_entries(status)").eq("company_id", companyId).gte("date", ini).lte("date", fim).order("date", { ascending: false }).order("id").range(f, t)) : Promise.resolve([] as any[]),
+        comChecklists ? lerTudo<any>((f, t) => sb.from("equipment_preop_checklists").select("id,date,period,equipment_fleet,operator_name,equipment_preop_checklist_entries(status)").eq("company_id", companyId).is("anulado_em", null).eq("truck_type", "Comboio").gte("date", ini).lte("date", fim).order("date", { ascending: false }).order("id").range(f, t)) : Promise.resolve([] as any[]),
         sb.from("abastecimento_tanque_saldos").select("saldo_atual").eq("company_id", companyId).limit(1),
         sb.from("abastecimento_tanque_entradas").select("id,data,hora,litros,valor_unitario,valor_total,fornecedor,nfe").eq("company_id", companyId).is("valor_unitario", null).order("data", { ascending: false }).limit(500),
       ]);
@@ -70,7 +71,7 @@ export function useCombustivelPeriodo(companyId: string | null) {
     } finally {
       setLoading(false);
     }
-  }, [companyId, ini, fim]);
+  }, [companyId, ini, fim, comChecklists]);
 
   useEffect(() => { void carregar(); }, [carregar]);
 

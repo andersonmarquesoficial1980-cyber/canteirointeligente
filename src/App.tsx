@@ -149,6 +149,7 @@ const EngRdoEnsaiosCP = lazy(() => import("./pages/EngRdoEnsaiosCP"));
 const EngRdoEnsaiosCPHistorico = lazy(() => import("./pages/EngRdoEnsaiosCPHistorico"));
 const DashboardsHome = lazy(() => import("./pages/DashboardsHome"));
 const DashboardCombustivel = lazy(() => import("./pages/DashboardCombustivel"));
+const DashboardChecklists = lazy(() => import("./pages/DashboardChecklists"));
 const DashboardObras = lazy(() => import("./pages/DashboardObras"));
 const CentralOperacoes = lazy(() => import("./pages/CentralOperacoes"));
 const DashboardManutencao = lazy(() => import("./pages/DashboardManutencao"));
@@ -482,6 +483,7 @@ function AppRoutes() {
         <Route path="/dashboards/rdo-tecnico-controle" element={<RequireModule moduleId="dashboards"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireModule>} />
         <Route path="/dashboards/central-operacoes" element={<RequireModule moduleId="dashboards"><CentralOperacoes /></RequireModule>} />
         <Route path="/dashboards/gestao-frotas" element={<RequireModule moduleId="dashboards"><GestaoFrotasDashboard /></RequireModule>} />
+        <Route path="/dashboards/checklists" element={<RequireModule moduleId="dashboards"><DashboardChecklists /></RequireModule>} />
         <Route path="/dashboards/combustivel" element={<RequireModule moduleId="dashboards"><DashboardCombustivel /></RequireModule>} />
 
         {/* Legacy — links/favoritos antigos redirecionam para WF Dashboards (sem telas duplicadas) */}

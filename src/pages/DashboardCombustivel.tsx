@@ -1,6 +1,6 @@
 /**
  * WF Dashboards — Combustível (Abastecimento)
- * Resumo do período: entradas, saídas por origem, saldo do tanque, checklists, aferição, consumo por equipamento/OGS e fornecedores.
+ * Resumo do período: entradas, saídas por origem, saldo do tanque, aferição, consumo por equipamento/OGS e fornecedores.
  * Rota: /dashboards/combustivel. Os lançamentos, extrato do comboio e valores pendentes ficam em WF Relatórios → Combustível.
  */
 import { useMemo } from "react";
@@ -11,29 +11,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { Grafico, Kpi } from "@/components/dashboards/DashKit";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { fmtNum } from "@/lib/fmt";
 import { brl, fmtData, useCombustivelPeriodo } from "@/lib/combustivelDados";
 import {
-  ORIGENS, ORIGEM_LABEL, origemOf, ogsNum, consumoMedio, entradasPorMes, resumoChecklists, resumoEntradas, resumoTexto,
+  ORIGENS, ORIGEM_LABEL, origemOf, ogsNum, consumoMedio, entradasPorMes, resumoEntradas, resumoTexto,
   saidasPorDia, terceirosPorPlaca, topPor, totaisPorOrigem, variacoesPreco,
 } from "@/lib/combustivelAgg";
 
 const CORES: Record<string, string> = { tanque: "#d97706", comboio: "#2563eb", terceiros: "#db2777", posto: "#16a34a", shelbox: "#7c3aed", manual: "#6b7280" };
-
-function Kpi({ titulo, valor, sub }: { titulo: string; valor: string; sub?: string }) {
-  return (
-    <div className="bg-card border rounded-2xl p-3">
-      <p className="text-[11px] text-muted-foreground font-semibold uppercase">{titulo}</p>
-      <p className="text-lg font-bold">{valor}</p>
-      {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
-
-function Grafico({ titulo, children }: { titulo: string; children: React.ReactNode }) {
-  return <div className="bg-card border rounded-2xl p-3"><p className="text-xs font-bold uppercase text-muted-foreground mb-2">{titulo}</p><div className="h-64">{children}</div></div>;
-}
 
 function BarrasHorizontais({ dados }: { dados: { nome: string; litros: number }[] }) {
   if (dados.length === 0) return <p className="text-xs text-muted-foreground">Sem dados no período.</p>;
@@ -54,22 +41,15 @@ export default function DashboardCombustivel() {
   const navigate = useNavigate();
   const { profile } = useUserProfile();
   const companyId = (profile as any)?.company_id || null;
-  const { ini, setIni, fim, setFim, loading, erro, saidas, entradas, afericoes, chkArea, chkComboio, saldoTanque, preset } = useCombustivelPeriodo(companyId);
+  const { ini, setIni, fim, setFim, loading, erro, saidas, entradas, afericoes, saldoTanque, preset } = useCombustivelPeriodo(companyId, { checklists: false });
 
   const porOrigem = useMemo(() => totaisPorOrigem(saidas), [saidas]);
   const resEnt = useMemo(() => resumoEntradas(entradas), [entradas]);
   const consumo = useMemo(() => consumoMedio(saidas), [saidas]);
   const terceiros = useMemo(() => terceirosPorPlaca(saidas), [saidas]);
   const variacoes = useMemo(() => variacoesPreco(entradas), [entradas]);
-  const rArea = useMemo(() => resumoChecklists(chkArea), [chkArea]);
-  const rComboio = useMemo(() => resumoChecklists(chkComboio), [chkComboio]);
   const origensComDado = ORIGENS.filter((o) => porOrigem[o]);
   const totalSaidas = Object.values(porOrigem).reduce((a, b) => a + b, 0);
-  const chkComboioPorEquip = useMemo(() => {
-    const m = new Map<string, { frota: string; total: number; nc: number }>();
-    for (const c of chkComboio) { const x = m.get(c.ref) || { frota: c.ref, total: 0, nc: 0 }; x.total += 1; if (c.naoConforme) x.nc += 1; m.set(c.ref, x); }
-    return [...m.values()];
-  }, [chkComboio]);
 
   return (
     <div className="min-h-screen bg-[hsl(210_20%_98%)]">
@@ -77,7 +57,7 @@ export default function DashboardCombustivel() {
         <button onClick={goBack} aria-label="Voltar" className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg"><ArrowLeft className="w-5 h-5" /></button>
         <div className="flex-1 min-w-0">
           <p className="font-display font-extrabold text-sm text-primary-foreground">Dashboard Combustível</p>
-          <p className="text-[11px] text-primary-foreground/80">Entradas, saídas, saldo do tanque, checklists e consumo</p>
+          <p className="text-[11px] text-primary-foreground/80">Entradas, saídas, saldo do tanque, consumo e fornecedores</p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => navigate("/relatorios/combustivel")}>Lançamentos e extrato →</Button>
       </header>
@@ -97,14 +77,12 @@ export default function DashboardCombustivel() {
             <Copy className="w-4 h-4" /> Copiar resumo para WhatsApp
           </Button>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
           <Kpi titulo="🛢️ Entradas (L)" valor={fmtNum(resEnt.litros, 2)} />
           <Kpi titulo="💰 Valor total das entradas" valor={brl(resEnt.valorTotal)} sub={resEnt.pendentes ? `${resEnt.pendentes} entrada(s) sem valor` : undefined} />
           <Kpi titulo="⛽ Saídas (L)" valor={fmtNum(totalSaidas, 2)} />
           <Kpi titulo="💧 Saldo do tanque agora (L)" valor={saldoTanque == null ? "—" : fmtNum(saldoTanque, 2)} sub="Saldo atual, não do período" />
           <Kpi titulo="🏷️ Preço médio (R$/L)" valor={brl(resEnt.precoMedio)} />
-          <Kpi titulo="✅ Checklist Área (conf. / não conf.)" valor={`${rArea.conformes} / ${rArea.naoConformes}`} />
-          <Kpi titulo="📋 Checklist Comboio (conf. / não conf.)" valor={`${rComboio.conformes} / ${rComboio.naoConformes}`} />
           <Kpi titulo="📏 Última aferição · diferença (L)" valor={afericoes[0] ? fmtNum(afericoes[0].diferenca, 2) : "—"} sub={afericoes[0] ? fmtData(afericoes[0].data) : undefined} />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
@@ -149,13 +127,6 @@ export default function DashboardCombustivel() {
             {terceiros.length === 0 ? <p className="text-xs text-muted-foreground">Sem abastecimento de terceiros no período.</p> : (
               <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th>Placa</th><th>Modelo</th><th>Abast.</th><th>Litros</th></tr></thead>
                 <tbody>{terceiros.map((t) => <tr key={t.placa} className="border-t"><td>{t.placa}</td><td>{t.modelo}</td><td>{t.abastecimentos}</td><td>{fmtNum(t.litros, 2)}</td></tr>)}</tbody></table>
-            )}
-          </div>
-          <div className="bg-card border rounded-2xl p-3 overflow-x-auto">
-            <p className="text-xs font-bold uppercase text-muted-foreground mb-2">Checklist — Comboio por equipamento</p>
-            {chkComboioPorEquip.length === 0 ? <p className="text-xs text-muted-foreground">Sem checklists no período.</p> : (
-              <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground"><th>Equipamento</th><th>Checklists</th><th>Com não conformidade</th></tr></thead>
-                <tbody>{chkComboioPorEquip.map((c) => <tr key={c.frota} className="border-t"><td>{c.frota}</td><td>{c.total}</td><td>{c.nc}</td></tr>)}</tbody></table>
             )}
           </div>
           <div className="bg-card border rounded-2xl p-3 overflow-x-auto">

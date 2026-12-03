@@ -3,7 +3,7 @@
  * Todo dashboard operacional vive sob /dashboards/*; os módulos de origem não duplicam entradas.
  */
 import { useNavigate } from "react-router-dom";
-import { HardHat, Wrench, Truck, Monitor, Maximize2, ArrowLeft, LayoutDashboard, Gauge, Fuel, ClipboardList, ListChecks, Radar, Car } from "lucide-react";
+import { HardHat, Wrench, Truck, Monitor, Maximize2, ArrowLeft, LayoutDashboard, Gauge, Fuel, ClipboardList, ListChecks, Radar, Car, ClipboardCheck } from "lucide-react";
 import logoCi from "@/assets/logo-workflux.png";
 import { useSmartBack } from "@/hooks/useSmartBack";
 
@@ -38,6 +38,13 @@ export const DASHBOARD_GROUPS: DashGroup[] = [
       { id: "manutencao", route: "/dashboards/manutencao", title: "Manutenção", description: "OS em aberto, prioridades críticas, documentos vencidos/vencendo e equipamentos inoperantes.", icon: Wrench, color: "#f97316", tv: true, badge: "Operacional" },
       { id: "confiabilidade", route: "/dashboards/confiabilidade", title: "Disponibilidade e Confiabilidade", description: "Disponibilidade operacional, MTBF, MTTR, falhas, tempo parado e produção × disponibilidade.", icon: Gauge, color: "#8b5cf6", tv: true },
       { id: "gestao-frotas", route: "/dashboards/gestao-frotas", title: "Gestão de Frotas — Equipe / Tipo", description: "Frota consolidada por equipe e por tipo de equipamento.", icon: Car, color: "#3b82f6" },
+    ],
+  },
+  {
+    id: "qualidade",
+    label: "Checklists",
+    items: [
+      { id: "checklists", route: "/dashboards/checklists", title: "Checklists", description: "Todos os checklists do Workflux: pré-operação, Comboio, Área de Abastecimento e inspeções SST, com não conformidades.", icon: ClipboardCheck, color: "#06b6d4", badge: "Novo" },
     ],
   },
   {
