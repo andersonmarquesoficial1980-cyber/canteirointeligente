@@ -6,7 +6,7 @@
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Copy, Loader2 } from "lucide-react";
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import { fmtNum } from "@/lib/fmt";
 import { brl, fmtData, useCombustivelPeriodo } from "@/lib/combustivelDados";
 import {
   ORIGENS, ORIGEM_LABEL, origemOf, ogsNum, consumoMedio, entradasPorMes, resumoEntradas, resumoTexto,
-  saidasPorDia, terceirosPorPlaca, topPor, totaisPorOrigem, variacoesPreco,
+  saidasPorDia, terceirosPorPlaca, topPor, totaisPorOrigem, variacoesPreco, afericoesSerie, evolucaoValorUnitario,
 } from "@/lib/combustivelAgg";
 
 const CORES: Record<string, string> = { tanque: "#d97706", comboio: "#2563eb", terceiros: "#db2777", posto: "#16a34a", shelbox: "#7c3aed", manual: "#6b7280" };
@@ -48,6 +48,8 @@ export default function DashboardCombustivel() {
   const consumo = useMemo(() => consumoMedio(saidas), [saidas]);
   const terceiros = useMemo(() => terceirosPorPlaca(saidas), [saidas]);
   const variacoes = useMemo(() => variacoesPreco(entradas), [entradas]);
+  const serieAfericoes = useMemo(() => afericoesSerie(afericoes), [afericoes]);
+  const serieValor = useMemo(() => evolucaoValorUnitario(entradas), [entradas]);
   const origensComDado = ORIGENS.filter((o) => porOrigem[o]);
   const totalSaidas = Object.values(porOrigem).reduce((a, b) => a + b, 0);
 
@@ -113,6 +115,28 @@ export default function DashboardCombustivel() {
           <Grafico titulo="Consumo por equipamento (L)"><BarrasHorizontais dados={topPor(saidas.filter((r) => origemOf(r) !== "terceiros"), (r) => r.equipment_fleet || "—", (r) => Number(r.litros) || 0)} /></Grafico>
           <Grafico titulo="Consumo por OGS (L)"><BarrasHorizontais dados={topPor(saidas, (r) => ogsNum(r.ogs), (r) => Number(r.litros) || 0)} /></Grafico>
           <Grafico titulo="Fornecedores de combustível (L comprados)"><BarrasHorizontais dados={topPor(entradas, (e) => e.fornecedor || "Sem fornecedor", (e) => e.litros)} /></Grafico>
+          <Grafico titulo="Aferições · diferença (L)">
+            {serieAfericoes.length === 0 ? <p className="text-xs text-muted-foreground">Sem aferições no período.</p> : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={serieAfericoes}>
+                  <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="rotulo" tick={{ fontSize: 10 }} /><YAxis /><ReferenceLine y={0} stroke="#6b7280" />
+                  <Tooltip formatter={(v: number) => `${fmtNum(v, 2)} L`} labelFormatter={(_, p) => (p?.[0]?.payload?.data ? fmtData(p[0].payload.data) : "")} />
+                  <Bar dataKey="diferenca" name="Diferença (L)" fill="#dc2626" />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </Grafico>
+          <Grafico titulo="Evolução do valor unitário (R$/L)">
+            {serieValor.length === 0 ? <p className="text-xs text-muted-foreground">Sem entradas com valor informado no período.</p> : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={serieValor}>
+                  <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="rotulo" tick={{ fontSize: 10 }} /><YAxis domain={["auto", "auto"]} tickFormatter={(v) => fmtNum(Number(v), 2)} />
+                  <Tooltip formatter={(v: number) => brl(v)} labelFormatter={(_, p) => (p?.[0]?.payload?.data ? fmtData(p[0].payload.data) : "")} />
+                  <Line type="monotone" dataKey="valor" name="R$/L" stroke="#2563eb" strokeWidth={2} dot />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </Grafico>
         </div>
 
         <div className="grid md:grid-cols-2 gap-3">

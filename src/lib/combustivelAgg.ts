@@ -108,6 +108,20 @@ export function variacoesPreco(entradas: EntradaRow[]) {
   return out;
 }
 
+/** Série cronológica das aferições do tanque (diferença = saldo do sistema − litros aferidos). */
+export function afericoesSerie(afericoes: AfericaoRow[]) {
+  return [...afericoes]
+    .sort((a, b) => `${a.data} ${a.hora || ""}`.localeCompare(`${b.data} ${b.hora || ""}`))
+    .map((a) => ({ data: a.data, rotulo: `${a.data.slice(8, 10)}/${a.data.slice(5, 7)}`, diferenca: r2(n(a.diferenca)) }));
+}
+
+/** Evolução do valor unitário (R$/L) por entrada de combustível com valor informado. */
+export function evolucaoValorUnitario(entradas: EntradaRow[]) {
+  return entradas.filter((e) => e.valor_unitario != null && n(e.valor_unitario) > 0)
+    .sort((a, b) => `${a.data} ${a.hora || ""}`.localeCompare(`${b.data} ${b.hora || ""}`))
+    .map((e) => ({ data: e.data, rotulo: `${e.data.slice(8, 10)}/${e.data.slice(5, 7)}`, valor: r2(n(e.valor_unitario)) }));
+}
+
 export function resumoChecklists(lista: ChecklistResumo[]) {
   const nc = lista.filter((c) => c.naoConforme).length;
   return { total: lista.length, conformes: lista.length - nc, naoConformes: nc };
