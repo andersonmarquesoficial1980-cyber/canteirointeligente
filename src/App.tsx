@@ -1,5 +1,6 @@
 // CRITICAL CORE: DO NOT ALTER MODULE ARRAY, VERTICAL LAYOUT OR USER CREATION FLOW.
 // @UI-LOCK: MANDATORY MODULES AND VERTICAL LAYOUT. DO NOT REMOVE.
+import { useDashboardsAcesso } from "@/hooks/useDashboardsAcesso";
 import React, { useState, useEffect, Suspense } from "react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { Toaster } from "@/components/ui/toaster";
@@ -264,6 +265,20 @@ function RequireModule({ moduleId, children }: { moduleId: string; children: JSX
   return children;
 }
 
+// WF Dashboards: além do módulo, valida o dashboard específico liberado ao usuário (dashboards_permitidos)
+function RequireDashboard({ id, children }: { id: string; children: JSX.Element }) {
+  const { loading, pode } = useDashboardsAcesso();
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <p className="text-muted-foreground">Carregando...</p>
+      </div>
+    );
+  }
+  if (!pode(id)) return <Navigate to="/dashboards" replace />;
+  return children;
+}
+
 function RequireAuth({ children }: { children: JSX.Element }) {
   const { session, loading } = useAuth();
   if (loading) {
@@ -475,16 +490,16 @@ function AppRoutes() {
         <Route path="/dashboard" element={<RequireAdminOrSuperAdmin><DashboardAdmin /></RequireAdminOrSuperAdmin>} />
         {/* WF Dashboards — rotas canônicas. Ver /dashboards/* */}
         <Route path="/dashboards" element={<RequireModule moduleId="dashboards"><DashboardsHome /></RequireModule>} />
-        <Route path="/dashboards/obras" element={<RequireModule moduleId="dashboards"><DashboardObras /></RequireModule>} />
-        <Route path="/dashboards/manutencao" element={<RequireModule moduleId="dashboards"><DashboardManutencao /></RequireModule>} />
-        <Route path="/dashboards/confiabilidade" element={<RequireModule moduleId="dashboards"><DashboardConfiabilidade /></RequireModule>} />
-        <Route path="/dashboards/frota" element={<RequireModule moduleId="dashboards"><DashboardFrota /></RequireModule>} />
-        <Route path="/dashboards/rdo-tecnico" element={<RequireModule moduleId="dashboards"><RelatorioRdoTecnicoDashboard /></RequireModule>} />
-        <Route path="/dashboards/rdo-tecnico-controle" element={<RequireModule moduleId="dashboards"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireModule>} />
-        <Route path="/dashboards/central-operacoes" element={<RequireModule moduleId="dashboards"><CentralOperacoes /></RequireModule>} />
-        <Route path="/dashboards/gestao-frotas" element={<RequireModule moduleId="dashboards"><GestaoFrotasDashboard /></RequireModule>} />
-        <Route path="/dashboards/checklists" element={<RequireModule moduleId="dashboards"><DashboardChecklists /></RequireModule>} />
-        <Route path="/dashboards/combustivel" element={<RequireModule moduleId="dashboards"><DashboardCombustivel /></RequireModule>} />
+        <Route path="/dashboards/obras" element={<RequireModule moduleId="dashboards"><RequireDashboard id="obras"><DashboardObras /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/manutencao" element={<RequireModule moduleId="dashboards"><RequireDashboard id="manutencao"><DashboardManutencao /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/confiabilidade" element={<RequireModule moduleId="dashboards"><RequireDashboard id="confiabilidade"><DashboardConfiabilidade /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/frota" element={<RequireModule moduleId="dashboards"><RequireDashboard id="frota"><DashboardFrota /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/rdo-tecnico" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico"><RelatorioRdoTecnicoDashboard /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/rdo-tecnico-controle" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico-controle"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/central-operacoes" element={<RequireModule moduleId="dashboards"><RequireDashboard id="central-operacoes"><CentralOperacoes /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/gestao-frotas" element={<RequireModule moduleId="dashboards"><RequireDashboard id="gestao-frotas"><GestaoFrotasDashboard /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/checklists" element={<RequireModule moduleId="dashboards"><RequireDashboard id="checklists"><DashboardChecklists /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/combustivel" element={<RequireModule moduleId="dashboards"><RequireDashboard id="combustivel"><DashboardCombustivel /></RequireDashboard></RequireModule>} />
 
         {/* Legacy — links/favoritos antigos redirecionam para WF Dashboards (sem telas duplicadas) */}
         <Route path="/relatorios/dashboards-obras" element={<RedirectPreservandoQuery to="/dashboards" />} />

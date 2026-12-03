@@ -3,64 +3,20 @@
  * Todo dashboard operacional vive sob /dashboards/*; os módulos de origem não duplicam entradas.
  */
 import { useNavigate } from "react-router-dom";
-import { HardHat, Wrench, Truck, Monitor, Maximize2, ArrowLeft, LayoutDashboard, Gauge, Fuel, ClipboardList, ListChecks, Radar, Car, ClipboardCheck } from "lucide-react";
+import { Monitor, Maximize2, ArrowLeft, LayoutDashboard } from "lucide-react";
 import logoCi from "@/assets/logo-workflux.png";
 import { useSmartBack } from "@/hooks/useSmartBack";
+import { DASHBOARD_GROUPS } from "@/config/dashboards";
+import { useDashboardsAcesso } from "@/hooks/useDashboardsAcesso";
 
-interface DashOption {
-  id: string;
-  route: string;
-  title: string;
-  description: string;
-  icon: any;
-  color: string;
-  tv?: boolean;
-  badge?: string;
-}
-interface DashGroup { id: string; label: string; items: DashOption[] }
-
-export const DASHBOARD_GROUPS: DashGroup[] = [
-  {
-    id: "obras",
-    label: "Obras",
-    items: [
-      { id: "obras", route: "/dashboards/obras", title: "Obras & RDOs", description: "Obras ativas, andamento, RDOs e visão consolidada dos lançamentos no período.", icon: HardHat, color: "#6366f1", tv: true, badge: "Sala Exec." },
-      { id: "rdo-tecnico", route: "/dashboards/rdo-tecnico", title: "RDO Técnico — Obra", description: "O que aconteceu na obra: dias trabalhados, produção, motivos de não produção, clima e usina.", icon: ClipboardList, color: "#0ea5e9" },
-      { id: "rdo-tecnico-controle", route: "/dashboards/rdo-tecnico-controle", title: "Controle de Preenchimento RDO Técnico", description: "Quem lançou ou não o RDO e fila de validações dos apontadores.", icon: ListChecks, color: "#14b8a6" },
-      { id: "central-operacoes", route: "/dashboards/central-operacoes", title: "Central de Operações", description: "Equipamentos, pessoas e obras em tempo real: quem está sem diário/RDO, onde e em qual status.", icon: Radar, color: "#ec4899", tv: true, badge: "Tempo real" },
-    ],
-  },
-  {
-    id: "frota",
-    label: "Frota e Equipamentos",
-    items: [
-      { id: "frota", route: "/dashboards/frota", title: "Frota & Equipamentos", description: "Status em tempo real, equipamentos mais utilizados, diários lançados e abastecimento do dia.", icon: Truck, color: "#10b981", tv: true },
-      { id: "manutencao", route: "/dashboards/manutencao", title: "Manutenção", description: "OS em aberto, prioridades críticas, documentos vencidos/vencendo e equipamentos inoperantes.", icon: Wrench, color: "#f97316", tv: true, badge: "Operacional" },
-      { id: "confiabilidade", route: "/dashboards/confiabilidade", title: "Disponibilidade e Confiabilidade", description: "Disponibilidade operacional, MTBF, MTTR, falhas, tempo parado e produção × disponibilidade.", icon: Gauge, color: "#8b5cf6", tv: true },
-      { id: "gestao-frotas", route: "/dashboards/gestao-frotas", title: "Gestão de Frotas — Equipe / Tipo", description: "Frota consolidada por equipe e por tipo de equipamento.", icon: Car, color: "#3b82f6" },
-    ],
-  },
-  {
-    id: "qualidade",
-    label: "Checklists",
-    items: [
-      { id: "checklists", route: "/dashboards/checklists", title: "Checklists", description: "Todos os checklists do Workflux: pré-operação, Comboio, Área de Abastecimento e inspeções SST, com não conformidades.", icon: ClipboardCheck, color: "#06b6d4", badge: "Novo" },
-    ],
-  },
-  {
-    id: "abastecimento",
-    label: "Abastecimento",
-    items: [
-      { id: "combustivel", route: "/dashboards/combustivel", title: "Combustível", description: "Entradas, saídas por origem, saldo do tanque, checklists, consumo por equipamento e OGS, fornecedores.", icon: Fuel, color: "#f59e0b", badge: "Novo" },
-    ],
-  },
-];
-
-const TOTAL = DASHBOARD_GROUPS.reduce((n, g) => n + g.items.length, 0);
+export { DASHBOARD_GROUPS };
 
 export default function DashboardsHome() {
   const navigate = useNavigate();
   const goBack = useSmartBack("/");
+  const { loading, pode } = useDashboardsAcesso();
+  const grupos = DASHBOARD_GROUPS.map((g) => ({ ...g, items: g.items.filter((d) => pode(d.id)) })).filter((g) => g.items.length > 0);
+  const total = grupos.reduce((n, g) => n + g.items.length, 0);
 
   const openFullscreen = (route: string) => {
     navigate(route);
@@ -86,13 +42,16 @@ export default function DashboardsHome() {
         </div>
         <div className="flex items-center gap-2 text-slate-500 text-sm">
           <Monitor className="w-4 h-4" />
-          {TOTAL} dashboards disponíveis
+          {loading ? "Carregando…" : `${total} dashboards disponíveis`}
         </div>
       </header>
 
       <main className="flex-1 px-8 py-10">
         <div className="max-w-6xl mx-auto space-y-10">
-          {DASHBOARD_GROUPS.map((g) => (
+          {!loading && total === 0 && (
+            <p className="text-slate-300 text-sm text-center py-16">Você não tem nenhum dashboard liberado. Peça acesso ao administrador.</p>
+          )}
+          {grupos.map((g) => (
             <section key={g.id} aria-label={g.label}>
               <h2 className="text-white text-sm font-bold uppercase tracking-wider mb-4">{g.label}</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

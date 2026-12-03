@@ -1,3 +1,4 @@
+import { DASHBOARD_PERM_ITEMS } from "@/config/dashboards";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -43,6 +44,7 @@ interface Perms {
   vagas_gestor: boolean;
   equipamentos_permitidos: string[];
   relatorios_permitidos: string[] | null;
+  dashboards_permitidos: string[] | null;
 }
 
 const TIPOS_RELATORIO_PERM = [
@@ -130,6 +132,7 @@ function emptyPerms(userId: string): Perms {
     modulo_orcamentos: false, modulo_planejamento: false, modulo_refeicoes: false, modulo_checklist: false, refeicoes_gestor: false, vagas_gestor: false,
     equipamentos_permitidos: [],
     relatorios_permitidos: null,
+    dashboards_permitidos: null,
   };
 }
 
@@ -247,7 +250,7 @@ export default function PermissoesManager() {
       const perms = permsMap[userId];
       if (!perms) throw new Error("Permissões não carregadas.");
       const original = originais.current[userId];
-      const fields = [...MODULOS.map(m => m.key), "is_admin", "equipamentos_permitidos", "relatorios_permitidos"];
+      const fields = [...MODULOS.map(m => m.key), "is_admin", "equipamentos_permitidos", "relatorios_permitidos", "dashboards_permitidos"];
       const changed = Object.fromEntries(fields.filter(key => !original || JSON.stringify((perms as any)[key]) !== JSON.stringify((original as any)[key]))
         .map(key => [key, (perms as any)[key]]));
       const payload = { ...changed, updated_at: new Date().toISOString() };
@@ -588,6 +591,43 @@ export default function PermissoesManager() {
                         </div>
                       </div>
                     )}
+
+                    {/* Dashboards permitidos (só aparece se WF Dashboards ativo) */}
+                    {perms.modulo_dashboard && (() => {
+                      const lista = perms.dashboards_permitidos;
+                      const todos = lista == null;
+                      return (
+                        <div className="border border-border/50 rounded-xl p-3 space-y-2 mt-1">
+                          <div className="flex items-center justify-between">
+                            <p className="text-[11px] font-bold text-foreground">🖥️ Dashboards Visíveis</p>
+                            <div className="flex gap-2">
+                              <button onClick={() => setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: null } }))} className="text-[10px] text-primary underline">Todos</button>
+                              <button onClick={() => setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: [] } }))} className="text-[10px] text-muted-foreground underline">Nenhum</button>
+                            </div>
+                          </div>
+                          <p className="text-[10px] text-muted-foreground">
+                            {todos ? "Acesso a todos os dashboards" : `${lista!.length} dashboard${lista!.length !== 1 ? "s" : ""} selecionado${lista!.length !== 1 ? "s" : ""}`}
+                          </p>
+                          <div className="grid grid-cols-1 gap-1">
+                            {DASHBOARD_PERM_ITEMS.map(d => (
+                              <label key={d.id} className="flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-lg hover:bg-muted/50">
+                                <input
+                                  type="checkbox"
+                                  checked={todos || lista!.includes(d.id)}
+                                  onChange={e => {
+                                    const atual = todos ? DASHBOARD_PERM_ITEMS.map(x => x.id) : [...lista!];
+                                    const novo = e.target.checked ? [...atual.filter(x => x !== d.id), d.id] : atual.filter(x => x !== d.id);
+                                    setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: novo } }));
+                                  }}
+                                  className="w-3 h-3 accent-primary"
+                                />
+                                <span className="text-[10px]">{d.label}</span>
+                              </label>
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </>
                 )}
 

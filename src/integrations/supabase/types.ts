@@ -8517,6 +8517,7 @@ export type Database = {
           modulo_sst: boolean | null
           modulo_suprimentos: boolean | null
           rdos_permitidos: string[] | null
+          dashboards_permitidos: string[] | null
           relatorios_permitidos: string[] | null
           updated_at: string | null
           user_id: string | null
@@ -8551,6 +8552,7 @@ export type Database = {
           modulo_sst?: boolean | null
           modulo_suprimentos?: boolean | null
           rdos_permitidos?: string[] | null
+          dashboards_permitidos?: string[] | null
           relatorios_permitidos?: string[] | null
           updated_at?: string | null
           user_id?: string | null
@@ -8585,6 +8587,7 @@ export type Database = {
           modulo_sst?: boolean | null
           modulo_suprimentos?: boolean | null
           rdos_permitidos?: string[] | null
+          dashboards_permitidos?: string[] | null
           relatorios_permitidos?: string[] | null
           updated_at?: string | null
           user_id?: string | null
