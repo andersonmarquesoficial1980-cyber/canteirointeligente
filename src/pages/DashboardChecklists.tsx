@@ -3,9 +3,10 @@
  * Todos os checklists feitos no Workflux: pré-operação de equipamentos, Comboio, Área de Abastecimento e inspeções SST.
  * Rota: /dashboards/checklists. Cobertura por diário e PDF/foto de cada checklist ficam em WF Relatórios → Checklist Pré-Operação.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Download, Loader2 } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, Download, Loader2 } from "lucide-react";
+import { StorageImage } from "@/components/StorageMedia";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,8 +17,8 @@ import { useSmartBack } from "@/hooks/useSmartBack";
 import { fmtNum } from "@/lib/fmt";
 import { addDias, fmtData, hojeSP } from "@/lib/combustivelDados";
 import {
-  ORIGENS_CHK, ORIGEM_CHK_COR, ORIGEM_CHK_LABEL, carregarChecklists, comNc, porDiaOrigem, porOrigemResultado, resumoChk, topItensNc, topRefNc,
-  type ChecklistLinha, type OrigemChecklist,
+  ORIGENS_CHK, ORIGEM_CHK_COR, ORIGEM_CHK_LABEL, carregarChecklists, carregarItensChecklist, comNc, porDiaOrigem, porOrigemResultado, resumoChk, topItensNc, topRefNc,
+  type ChecklistLinha, type DetalheChecklist, type OrigemChecklist,
 } from "@/lib/checklistsDash";
 
 const LIMITE_TABELA = 300;
@@ -51,6 +52,17 @@ export default function DashboardChecklists() {
   const [origem, setOrigem] = useState<"" | OrigemChecklist>("");
   const [resultado, setResultado] = useState<"" | "nc" | "ok">("");
   const [busca, setBusca] = useState("");
+  const [abertos, setAbertos] = useState<Set<string>>(new Set());
+  const [detalhes, setDetalhes] = useState<Record<string, DetalheChecklist | "carregando" | "erro">>({});
+
+  const alternar = (l: ChecklistLinha) => {
+    setAbertos((prev) => { const n = new Set(prev); if (n.has(l.id)) n.delete(l.id); else n.add(l.id); return n; });
+    if (detalhes[l.id] && detalhes[l.id] !== "erro") return;
+    setDetalhes((d) => ({ ...d, [l.id]: "carregando" }));
+    carregarItensChecklist(l)
+      .then((r) => setDetalhes((d) => ({ ...d, [l.id]: r })))
+      .catch((e) => { console.error("[DashboardChecklists] itens", e); setDetalhes((d) => ({ ...d, [l.id]: "erro" })); });
+  };
 
   const carregar = useCallback(async () => {
     if (!companyId || !ini || !fim) return;
@@ -176,18 +188,59 @@ export default function DashboardChecklists() {
             <table className="w-full text-xs">
               <thead><tr className="text-left text-muted-foreground"><th className="pr-3 pb-1">Data</th><th className="pr-3">Origem</th><th className="pr-3">Turno</th><th className="pr-3">Equipamento / Referência</th><th className="pr-3">Responsável</th><th className="pr-3">OGS</th><th className="pr-3">Itens</th><th>Resultado</th></tr></thead>
               <tbody>
-                {filtradas.slice(0, LIMITE_TABELA).map((l) => (
-                  <tr key={l.id} className="border-t">
-                    <td className="pr-3 py-1 whitespace-nowrap">{fmtData(l.data)}</td>
-                    <td className="pr-3 whitespace-nowrap">{ORIGEM_CHK_LABEL[l.origem]}</td>
-                    <td className="pr-3">{l.turno}</td>
-                    <td className="pr-3 whitespace-nowrap">{l.ref}</td>
-                    <td className="pr-3 whitespace-nowrap">{l.responsavel}</td>
-                    <td className="pr-3">{l.ogs || "—"}</td>
-                    <td className="pr-3 whitespace-nowrap">{l.origem === "sst" ? "—" : `${l.ok} ok · ${l.nc} NC · ${l.na} N/A`}</td>
-                    <td className={`font-semibold ${comNc(l) ? "text-red-600" : "text-green-700"}`}>{comNc(l) ? "NÃO CONFORME" : "CONFORME"}</td>
-                  </tr>
-                ))}
+                {filtradas.slice(0, LIMITE_TABELA).map((l) => {
+                  const aberto = abertos.has(l.id);
+                  const det = detalhes[l.id];
+                  return (
+                    <Fragment key={l.id}>
+                      <tr className="border-t cursor-pointer hover:bg-muted/40" onClick={() => alternar(l)}>
+                        <td className="pr-3 py-1 whitespace-nowrap">{fmtData(l.data)}</td>
+                        <td className="pr-3 whitespace-nowrap">{ORIGEM_CHK_LABEL[l.origem]}</td>
+                        <td className="pr-3">{l.turno}</td>
+                        <td className="pr-3 whitespace-nowrap">
+                          <button type="button" aria-expanded={aberto} aria-label={`${aberto ? "Recolher" : "Expandir"} itens de ${l.ref}`} onClick={(e) => { e.stopPropagation(); alternar(l); }}
+                            className="inline-flex items-center gap-1 font-semibold hover:underline">
+                            {aberto ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}{l.ref}
+                          </button>
+                        </td>
+                        <td className="pr-3 whitespace-nowrap">{l.responsavel}</td>
+                        <td className="pr-3">{l.ogs || "—"}</td>
+                        <td className="pr-3 whitespace-nowrap">{l.origem === "sst" ? "—" : `${l.ok} ok · ${l.nc} NC · ${l.na} N/A`}</td>
+                        <td className={`font-semibold ${comNc(l) ? "text-red-600" : "text-green-700"}`}>{comNc(l) ? "NÃO CONFORME" : "CONFORME"}</td>
+                      </tr>
+                      {aberto && (
+                        <tr className="bg-muted/30">
+                          <td colSpan={8} className="px-3 py-2">
+                            {det === "carregando" || det === undefined ? <p className="text-xs text-muted-foreground flex items-center gap-2"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Carregando itens…</p>
+                              : det === "erro" ? <p className="text-xs text-red-600">Não foi possível carregar os itens. Clique na linha para tentar de novo.</p>
+                              : det.texto !== undefined ? <p className="text-xs whitespace-pre-wrap">{det.texto}</p>
+                              : det.itens.length === 0 ? <p className="text-xs text-muted-foreground">Este checklist não tem itens registrados.</p>
+                              : (
+                                <ul className="grid md:grid-cols-2 gap-x-6 gap-y-1" aria-label={`Itens do checklist de ${l.ref}`}>
+                                  {det.itens.map((it, k) => (
+                                    <li key={k} className={`text-xs rounded-lg px-2 py-1 ${it.status === "nao_ok" ? "bg-red-50 border border-red-200" : ""}`}>
+                                      <div className="flex items-start gap-2">
+                                        <span className={`shrink-0 font-bold w-14 ${it.status === "nao_ok" ? "text-red-600" : it.status === "ok" ? "text-green-700" : "text-muted-foreground"}`}>
+                                          {it.status === "nao_ok" ? "NÃO CONF." : it.status === "ok" ? "OK" : "N/A"}
+                                        </span>
+                                        <span className="flex-1">{it.itemName}</span>
+                                      </div>
+                                      {it.status === "nao_ok" && (it.observation || it.photoUrl) && (
+                                        <div className="pl-16 mt-1 space-y-1">
+                                          {it.observation && <p className="italic text-muted-foreground">{it.observation}</p>}
+                                          {it.photoUrl && <StorageImage src={it.photoUrl} alt="Foto da não conformidade" className="w-24 h-24 object-cover rounded-lg border cursor-pointer hover:opacity-80" onClick={(ev) => window.open(ev.currentTarget.src, "_blank", "noopener,noreferrer")} />}
+                                        </div>
+                                      )}
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
             {filtradas.length === 0 && !loading && <p className="text-xs text-muted-foreground py-2">Nenhum checklist encontrado.</p>}

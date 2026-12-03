@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 import { porDiaOrigem, porOrigemResultado, resumoChk, topItensNc, topRefNc, type ChecklistLinha } from "./checklistsDash";
 
-const l = (o: Partial<ChecklistLinha>): ChecklistLinha => ({ id: "1", origem: "equipamento", data: "2026-12-01", turno: "diurno", ref: "CE01", tipo: "x", responsavel: "A", ogs: "", total: 10, ok: 10, nc: 0, na: 0, itensNc: [], ...o });
+const l = (o: Partial<ChecklistLinha>): ChecklistLinha => ({ id: "1", rawId: "1", origem: "equipamento", data: "2026-12-01", turno: "diurno", ref: "CE01", tipo: "x", responsavel: "A", ogs: "", total: 10, ok: 10, nc: 0, na: 0, itensNc: [], ...o });
 
 describe("agregação de checklists", () => {
   const linhas = [

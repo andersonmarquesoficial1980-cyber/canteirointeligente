@@ -18,6 +18,7 @@ export const ORIGENS_CHK: OrigemChecklist[] = ["equipamento", "comboio", "area",
 
 export interface ChecklistLinha {
   id: string;
+  rawId: string;
   origem: OrigemChecklist;
   data: string;
   turno: string;
@@ -63,17 +64,17 @@ export async function carregarChecklists(companyId: string, ini: string, fim: st
 
   const linhas: ChecklistLinha[] = [
     ...preop.map((r): ChecklistLinha => ({
-      id: `p${r.id}`, origem: r.truck_type === "Comboio" ? "comboio" : "equipamento", data: r.date, turno: r.period || "—",
+      id: `p${r.id}`, rawId: r.id, origem: r.truck_type === "Comboio" ? "comboio" : "equipamento", data: r.date, turno: r.period || "—",
       ref: r.equipment_fleet || "—", tipo: r.truck_type || r.equipment_type || "—", responsavel: r.operator_name || "—", ogs: r.ogs_number || "",
       ...contar(r.equipment_preop_checklist_entries || []),
     })),
     ...area.map((r): ChecklistLinha => ({
-      id: `a${r.id}`, origem: "area", data: r.date, turno: r.period || "—", ref: "Área de Abastecimento", tipo: "Área de Abastecimento",
+      id: `a${r.id}`, rawId: r.id, origem: "area", data: r.date, turno: r.period || "—", ref: "Área de Abastecimento", tipo: "Área de Abastecimento",
       responsavel: r.responsavel_name || "—", ogs: "", ...contar(r.abastecimento_area_checklist_entries || []),
     })),
     ...sst.filter((r: any) => (r.status || "").toLowerCase() !== "rascunho").map((r: any): ChecklistLinha => {
       const temNc = Boolean((r.nao_conformidades || "").trim());
-      return { id: `s${r.id}`, origem: "sst", data: r.data_inspecao, turno: "—", ref: r.nome_obra || "—", tipo: "Inspeção SST", responsavel: r.tecnico_responsavel || "—", ogs: "",
+      return { id: `s${r.id}`, rawId: r.id, origem: "sst", data: r.data_inspecao, turno: "—", ref: r.nome_obra || "—", tipo: "Inspeção SST", responsavel: r.tecnico_responsavel || "—", ogs: "",
         total: 1, ok: temNc ? 0 : 1, nc: temNc ? 1 : 0, na: 0, itensNc: [] };
     }),
   ].sort((a, b) => b.data.localeCompare(a.data));
@@ -121,4 +122,34 @@ export function topRefNc(linhas: ChecklistLinha[], n = 10) {
   const m = new Map<string, number>();
   for (const l of linhas.filter(comNc)) m.set(l.ref, (m.get(l.ref) || 0) + 1);
   return [...m.entries()].map(([nome, qtd]) => ({ nome, qtd })).sort((a, b) => b.qtd - a.qtd).slice(0, n);
+}
+
+export interface ItemChecklist { itemName: string; status: "ok" | "nao_ok" | "na"; observation: string | null; photoUrl: string | null }
+export interface DetalheChecklist { itens: ItemChecklist[]; texto?: string }
+
+/** Itens de um checklist (carregados só quando a linha é expandida). Não conformes primeiro, depois a ordem do catálogo. */
+export async function carregarItensChecklist(l: ChecklistLinha): Promise<DetalheChecklist> {
+  const sb = supabase as any;
+  if (l.origem === "sst") {
+    const { data, error } = await sb.from("sst_inspections").select("nao_conformidades,seg_obs,epi_obs").eq("id", l.rawId).maybeSingle();
+    if (error) throw error;
+    const partes = [data?.nao_conformidades, data?.seg_obs && `Segurança: ${data.seg_obs}`, data?.epi_obs && `EPI: ${data.epi_obs}`].filter(Boolean);
+    return { itens: [], texto: partes.join("\n\n") || "Sem observações registradas." };
+  }
+  const tabela = l.origem === "area" ? "abastecimento_area_checklist_entries" : "equipment_preop_checklist_entries";
+  const fk = l.origem === "area" ? "area_checklist_id" : "preop_checklist_id";
+  const { data, error } = await sb.from(tabela).select("item_id,status,observation,photo_url").eq(fk, l.rawId);
+  if (error) throw error;
+  const rows: any[] = data || [];
+  const nomes: Record<string, string> = {};
+  const ids = [...new Set(rows.map((r) => r.item_id))] as string[];
+  for (const grupo of chunk(ids, 150)) {
+    const { data: it } = await sb.from("checklist_items_standard").select("id,item_name").in("id", grupo);
+    for (const i of it || []) nomes[i.id] = i.item_name;
+  }
+  const ordem = { nao_ok: 0, ok: 1, na: 2 } as Record<string, number>;
+  const itens = rows
+    .map((r): ItemChecklist => ({ itemName: nomes[r.item_id] || "Item removido do catálogo", status: r.status, observation: r.observation, photoUrl: r.photo_url }))
+    .sort((a, b) => (ordem[a.status] ?? 1) - (ordem[b.status] ?? 1) || a.itemName.localeCompare(b.itemName, "pt-BR"));
+  return { itens };
 }
