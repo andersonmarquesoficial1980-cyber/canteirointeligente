@@ -671,8 +671,12 @@ export default function RelatorioControleLancamentos() {
       const label = m?.centro_custo || frota;
       const dispensado = cfg.frotas.includes(frota) || (!!tipo && cfg.tipos.includes(tipoKey(tipo)));
 
-      const cov = eligibleFleetCoverage(loadedRange.start, loadedRange.end, rows as MeterDiary[], hojeISO, m?.created_at);
-      const missing = devolvido ? [] : cov.filter(d => d.state === "missing").map(d => d.date);
+      const covAll = eligibleFleetCoverage(loadedRange.start, loadedRange.end, rows as MeterDiary[], hojeISO, m?.created_at);
+      // Devolvido: a data de devolução não é registrada. Só cobra dias até o último diário enviado
+      // (lacunas no meio do uso são reais); depois dele presume-se devolvido e o dia sai da cobrança.
+      const lastSent = devolvido ? rows.filter(r => r.status === "enviado" && !r.is_auto).map(r => String(r.date)).sort().pop() : undefined;
+      const cov = devolvido ? covAll.filter(d => lastSent != null && d.date <= lastSent) : covAll;
+      const missing = cov.filter(d => d.state === "missing").map(d => d.date);
       const breaks = findMeterGaps(rows as MeterDiary[], baselineByFleet.get(frota) || []);
       const billable = cov.filter(d => d.state === "complete" || d.state === "missing");
       const done = billable.filter(d => d.state === "complete").length;
