@@ -25,7 +25,7 @@ describe("desktop module transition", () => {
     expect(screen.getByRole("complementary", { name: "Navegação do Workflux" })).toBe(sidebar);
   });
   it("does not add a sidebar on QR and presentation pages", () => {
-    for (const path of ["/carreteiros/qrcodes", "/relatorios/dashboards-obras/obras"]) {
+    for (const path of ["/carreteiros/qrcodes", "/dashboards/obras"]) {
       const view = render(<MemoryRouter initialEntries={[path]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <DesktopRouteFrame><p>Conteúdo independente</p></DesktopRouteFrame>
       </MemoryRouter>);

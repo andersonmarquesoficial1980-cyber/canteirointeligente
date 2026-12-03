@@ -32,7 +32,7 @@ const lin = (o: any = {}) => ({
   dias_sem_horario: 0, dias_sem_operacao: 0, dias_excluidos_rdo: 0, ...o,
 });
 const pv = (o: any = {}) => ({ equipamento_id: "e2", frota: "VB01", ogs_number: "1001", data: "2026-10-05", turno: "noturno", tipo: "vibroacabadora", valor: 200, unidade: "t", fonte: "apontamento", lancado: true, apontamento_id: "a", ...o });
-const renderPage = (url = "/relatorios/dashboards-obras/confiabilidade") => render(
+const renderPage = (url = "/dashboards/confiabilidade") => render(
   <MemoryRouter initialEntries={[url]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><DashboardConfiabilidade /></MemoryRouter>);
 
 beforeEach(() => { h.ind = []; h.prod = []; h.erroInd = ""; h.erroProd = ""; h.buscar.mockClear(); h.listar.mockClear(); });
@@ -81,7 +81,7 @@ describe("Dashboards Obras — Disponibilidade e Confiabilidade", () => {
     h.ind = [lin({ equipamento_id: "e1", frota: "FA01" })];
     h.prod = [pv({ equipamento_id: "e1", frota: "FA01", tipo: "fresadora", unidade: "m", fonte: "diario", valor: 150 }),
               pv({ equipamento_id: "e1", frota: "FA01", tipo: "fresadora", unidade: "m", fonte: "diario", valor: null, lancado: false, data: "2026-10-06" })];
-    renderPage("/relatorios/dashboards-obras/confiabilidade?tipo=fresadora");
+    renderPage("/dashboards/confiabilidade?tipo=fresadora");
     const dados = JSON.parse((await screen.findByTestId("grafico-producao")).textContent || "[]");
     expect(dados[0]).toMatchObject({ frota: "FA01", producao: 150, unidade: "m", diasPendentes: 1 });
     expect(screen.getByText(/1 dia\(s\) sem produção lançada: o total mostrado é parcial/)).toBeInTheDocument();
@@ -99,7 +99,7 @@ describe("Dashboards Obras — Disponibilidade e Confiabilidade", () => {
   });
 
   it("período invertido não consulta e avisa", async () => {
-    renderPage("/relatorios/dashboards-obras/confiabilidade?de=2026-10-10&ate=2026-10-01");
+    renderPage("/dashboards/confiabilidade?de=2026-10-10&ate=2026-10-01");
     expect(await screen.findByRole("alert")).toHaveTextContent(/data final/i);
     expect(h.buscar).not.toHaveBeenCalled();
   });

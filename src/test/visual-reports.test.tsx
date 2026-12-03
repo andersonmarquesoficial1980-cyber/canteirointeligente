@@ -37,10 +37,8 @@ describe('Relatórios — ícones e navegação',()=>{
  const equipamentos=await screen.findByRole('button',{name:/Equipamentos.*Diário/});
  expect(equipamentos.querySelector('svg')).not.toBeNull();
  expect(equipamentos.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
- expect(screen.getByRole('button',{name:/Dashboards Obras/})).toBeTruthy();
+ expect(screen.queryByRole('button',{name:/Dashboards Obras|Central de Operações|Dashboard RDO Técnico/})).toBeNull();
  expect(screen.getByRole('button',{name:/Equipamentos Personalizado/})).toBeTruthy();
  if(process.env.VISUAL_EXPORT){const dir=path.resolve(process.cwd(),'visual-export');mkdirSync(dir,{recursive:true});writeFileSync(path.join(dir,'relatorios.html'),container.innerHTML);}
- fireEvent.click(screen.getByRole('button',{name:/Dashboards Obras/}));
- expect(screen.getByTestId('route').textContent).toContain('/relatorios/dashboards-obras?returnTo=');
  });
 });

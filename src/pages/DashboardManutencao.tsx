@@ -69,7 +69,7 @@ function KpiCard({ icon: Icon, label, value, sub, color, alert }: {
 
 export default function DashboardManutencao() {
   const navigate = useNavigate();
-  const goBack = useSmartBack("/relatorios/dashboards-obras");
+  const goBack = useSmartBack("/dashboards");
   const [osAbertas, setOsAbertas] = useState<OsItem[]>([]);
   const [osFechadas30, setOsFechadas30] = useState(0);
   const [docs, setDocs] = useState<DocItem[]>([]);

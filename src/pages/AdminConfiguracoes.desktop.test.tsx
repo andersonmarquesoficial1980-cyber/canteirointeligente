@@ -31,7 +31,7 @@ describe("Painel de Controle desktop", () => {
     expect(screen.getByRole("navigation", { name: "Seções do Painel de Controle" }).querySelectorAll("button").length).toBeGreaterThan(0);
     expect(screen.getAllByRole("button", { name: "Frota (Equipamentos)" })).toHaveLength(2);
     expect(screen.getAllByRole("button", { name: "Visão Unificada (Equipamentos)" })).toHaveLength(2);
-    expect(screen.getByRole("status", { name: "Rota" })).toHaveTextContent("section=dashboard");
+    expect(screen.getByRole("status", { name: "Rota" })).not.toHaveTextContent("section=dashboard");
     expect(screen.queryByRole("button", { name: "Admin Roles" })).toBeNull();
   }, 15000);
   it("mantém cabeçalho compacto e seções no mobile", async () => {

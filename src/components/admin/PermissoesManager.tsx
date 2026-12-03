@@ -66,10 +66,6 @@ const TIPOS_RELATORIO_PERM = [
   { id: "controle_lancamentos", label: "📊 Controle de Lançamentos" },
   { id: "controle_rdo", label: "🧾 Controle de RDO" },
   { id: "divergencias_rdo_diarios", label: "🔎 Divergências RDO × Diários" },
-  { id: "rdo_tecnico_dashboard", label: "🧠 Dashboard RDO Técnico — Obra" },
-  { id: "rdo_tecnico_controle", label: "🗂️ Controle de Preenchimento RDO Técnico" },
-  { id: "central_operacoes", label: "🖥️ Central de Operações" },
-  { id: "dashboards_obras", label: "📺 Dashboards Obras" },
 ];
 
 const TIPOS_EQUIPAMENTO = [
@@ -115,10 +111,10 @@ const MODULOS = [
   { key: "modulo_orcamentos", label: "WF Orçamentos" },
   { key: "modulo_planejamento", label: "WF Planejamento" },
   { key: "modulo_refeicoes", label: "WF Refeições" },
+  { key: "modulo_dashboard", label: "WF Dashboards" },
   { key: "modulo_checklist", label: "WF Checklist" },
   { key: "refeicoes_gestor", label: "Refeições — fechar pedido e registrar entrega" },
   { key: "vagas_gestor", label: "Vagas de contratação — criar, editar e fechar vagas" },
-  // WF Dashboard não existe mais como módulo independente (mantemos a coluna no banco por legado, sem exibir no painel)
 ];
 
 function emptyPerms(userId: string): Perms {

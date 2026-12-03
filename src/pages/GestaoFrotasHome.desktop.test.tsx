@@ -33,7 +33,7 @@ describe("WF Gestão de Frotas desktop", () => {
     await waitFor(() => expect(screen.getByText("CB01")).toBeInTheDocument());
     expect(screen.getByTestId("frotas-cards").className).toContain("lg:grid-cols-2");
     expect(screen.getByText("FA20")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Dashboard por Equipe/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Dashboard por Equipe/ })).toBeNull(); // dashboards vivem em WF Dashboards
   });
   it("preserva a busca ao alternar Frotas e Documentos", async () => {
     await act(async () => { mount(); });

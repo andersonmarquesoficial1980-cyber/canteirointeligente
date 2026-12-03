@@ -48,7 +48,7 @@ function KpiCard({ icon: Icon, label, value, sub, color }: {
 
 export default function DashboardFrota() {
   const navigate = useNavigate();
-  const goBack = useSmartBack("/relatorios/dashboards-obras");
+  const goBack = useSmartBack("/dashboards");
   const [diarios, setDiarios] = useState<any[]>([]);
   const [abast, setAbast] = useState<any[]>([]);
   const [maiUsados, setMaisUsados] = useState<{ frota: string; dias: number }[]>([]);

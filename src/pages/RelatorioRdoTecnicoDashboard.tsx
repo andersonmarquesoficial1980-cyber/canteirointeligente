@@ -386,7 +386,7 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
   const secoesModo = SECOES_META.filter(m => completo || (SECOES_CONTROLE.includes(m.id)) === ehControle);
   const principaisModo = ehControle ? SECOES_CONTROLE : SECOES_PRINCIPAIS;
   const navigate = useNavigate();
-  const goBack = useSmartBack("/relatorios");
+  const goBack = useSmartBack("/dashboards");
   const { profile } = useUserProfile();
 
   const hojeISO = toSaoPauloISODate();

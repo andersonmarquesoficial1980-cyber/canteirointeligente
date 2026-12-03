@@ -87,6 +87,7 @@ export function useHubAccess() {
               documentos: "modulo_documentos",
               relatorios: "modulo_relatorios",
               dashboard: "modulo_dashboard",
+              dashboards: "modulo_dashboard",
               encarregado: "modulo_encarregado",
               sst: "modulo_sst",
               engenharia: "modulo_engenharia",

@@ -49,6 +49,7 @@ const ALL_MODULES = [
   { key: "manutencao",    label: "WF Manutenção",       emoji: "🔧" },
   { key: "abastecimento", label: "WF Abastecimento",     emoji: "⛽" },
   { key: "relatorios",    label: "WF Relatórios",        emoji: "📊" },
+  { key: "dashboards",    label: "WF Dashboards",        emoji: "🖥️" },
   { key: "gestao-frotas", label: "WF Gestão de Frotas",  emoji: "🚗" },
   { key: "gestao-pessoas",label: "WF Gestão de Pessoas", emoji: "👤" },
   { key: "suprimentos",   label: "WF Suprimentos",       emoji: "📦" },

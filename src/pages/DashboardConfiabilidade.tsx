@@ -35,7 +35,7 @@ function Kpi({ label, valor, sub, cor = "#e2e8f0" }: { label: string; valor: str
 }
 
 export default function DashboardConfiabilidade() {
-  const goBack = useSmartBack("/relatorios/dashboards-obras");
+  const goBack = useSmartBack("/dashboards");
   const { profile } = useUserProfile();
   const [params, setParams] = useSearchParams();
   const de = params.get("de") || diasAtras(30);

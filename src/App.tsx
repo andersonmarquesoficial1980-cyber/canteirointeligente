@@ -147,7 +147,8 @@ const EngRdoTecnicoDetalhe = lazy(() => import("./pages/EngRdoTecnicoDetalhe"));
 const EngRdoTecnicoEditar = lazy(() => import("./pages/EngRdoTecnicoEditar"));
 const EngRdoEnsaiosCP = lazy(() => import("./pages/EngRdoEnsaiosCP"));
 const EngRdoEnsaiosCPHistorico = lazy(() => import("./pages/EngRdoEnsaiosCPHistorico"));
-const WFDashboards = lazy(() => import("./pages/WFDashboards"));
+const DashboardsHome = lazy(() => import("./pages/DashboardsHome"));
+const DashboardCombustivel = lazy(() => import("./pages/DashboardCombustivel"));
 const DashboardObras = lazy(() => import("./pages/DashboardObras"));
 const CentralOperacoes = lazy(() => import("./pages/CentralOperacoes"));
 const DashboardManutencao = lazy(() => import("./pages/DashboardManutencao"));
@@ -191,6 +192,19 @@ function RedirectRhBancoHorasLegacy() {
   return <Navigate to={to} replace />;
 }
 
+// Compat legado: redireciona preservando ?query (período, filtros, returnTo)
+function RedirectPreservandoQuery({ to }: { to: string }) {
+  const location = useLocation();
+  return <Navigate to={`${to}${location.search || ""}${location.hash || ""}`} replace />;
+}
+const DASHBOARDS_LEGADO = new Set(["obras", "manutencao", "confiabilidade", "frota"]);
+function RedirectDashboardLegado() {
+  const location = useLocation();
+  const slug = location.pathname.split("/").filter(Boolean).pop() || "";
+  const to = DASHBOARDS_LEGADO.has(slug) ? `/dashboards/${slug}` : "/dashboards";
+  return <Navigate to={`${to}${location.search || ""}${location.hash || ""}`} replace />;
+}
+
 // Mapa module_id → chave em user_permissions
 const MODULE_PERM_MAP: Record<string, string> = {
   obras: "modulo_obras",
@@ -203,6 +217,7 @@ const MODULE_PERM_MAP: Record<string, string> = {
   abastecimento: "modulo_abastecimento",
   documentos: "modulo_documentos",
   relatorios: "modulo_relatorios",
+  dashboards: "modulo_dashboard",
   "gestao-frotas": "modulo_gestao_frotas",
   "gestao-pessoas": "modulo_gestao_pessoas",
   "medicoes": "modulo_medicoes",
@@ -457,19 +472,30 @@ function AppRoutes() {
         {/* Alias para compatibilidade */}
         <Route path="/relatorios/equipamento/:fleet" element={<RelatorioEquipamento />} />
         <Route path="/dashboard" element={<RequireAdminOrSuperAdmin><DashboardAdmin /></RequireAdminOrSuperAdmin>} />
-        <Route path="/relatorios/central-operacoes" element={<RequireModule moduleId="relatorios"><CentralOperacoes /></RequireModule>} />
-        {/* Dashboards Obras (novo hub em WF Relatórios) */}
-        <Route path="/relatorios/dashboards-obras" element={<RequireModule moduleId="relatorios"><WFDashboards /></RequireModule>} />
-        <Route path="/relatorios/dashboards-obras/obras" element={<RequireModule moduleId="relatorios"><DashboardObras /></RequireModule>} />
-        <Route path="/relatorios/dashboards-obras/manutencao" element={<RequireModule moduleId="relatorios"><DashboardManutencao /></RequireModule>} />
-        <Route path="/relatorios/dashboards-obras/confiabilidade" element={<RequireModule moduleId="relatorios"><DashboardConfiabilidade /></RequireModule>} />
-        <Route path="/relatorios/dashboards-obras/frota" element={<RequireModule moduleId="relatorios"><DashboardFrota /></RequireModule>} />
+        {/* WF Dashboards — rotas canônicas. Ver /dashboards/* */}
+        <Route path="/dashboards" element={<RequireModule moduleId="dashboards"><DashboardsHome /></RequireModule>} />
+        <Route path="/dashboards/obras" element={<RequireModule moduleId="dashboards"><DashboardObras /></RequireModule>} />
+        <Route path="/dashboards/manutencao" element={<RequireModule moduleId="dashboards"><DashboardManutencao /></RequireModule>} />
+        <Route path="/dashboards/confiabilidade" element={<RequireModule moduleId="dashboards"><DashboardConfiabilidade /></RequireModule>} />
+        <Route path="/dashboards/frota" element={<RequireModule moduleId="dashboards"><DashboardFrota /></RequireModule>} />
+        <Route path="/dashboards/rdo-tecnico" element={<RequireModule moduleId="dashboards"><RelatorioRdoTecnicoDashboard /></RequireModule>} />
+        <Route path="/dashboards/rdo-tecnico-controle" element={<RequireModule moduleId="dashboards"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireModule>} />
+        <Route path="/dashboards/central-operacoes" element={<RequireModule moduleId="dashboards"><CentralOperacoes /></RequireModule>} />
+        <Route path="/dashboards/gestao-frotas" element={<RequireModule moduleId="dashboards"><GestaoFrotasDashboard /></RequireModule>} />
+        <Route path="/dashboards/combustivel" element={<RequireModule moduleId="dashboards"><DashboardCombustivel /></RequireModule>} />
+
+        {/* Legacy — links/favoritos antigos redirecionam para WF Dashboards (sem telas duplicadas) */}
+        <Route path="/relatorios/dashboards-obras" element={<RedirectPreservandoQuery to="/dashboards" />} />
+        <Route path="/relatorios/dashboards-obras/:slug" element={<RedirectDashboardLegado />} />
+        <Route path="/relatorios/central-operacoes" element={<RedirectPreservandoQuery to="/dashboards/central-operacoes" />} />
+        <Route path="/relatorios/rdo-tecnico-dashboard" element={<RedirectPreservandoQuery to="/dashboards/rdo-tecnico" />} />
+        <Route path="/relatorios/rdo-tecnico-controle" element={<RedirectPreservandoQuery to="/dashboards/rdo-tecnico-controle" />} />
+        <Route path="/gestao-frotas/dashboard" element={<RedirectPreservandoQuery to="/dashboards/gestao-frotas" />} />
+        <Route path="/gestao-frotas/dashboard-rdo" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasDashboardRdo /></RequireModule>} />
+        <Route path="/wf-dashboards" element={<RedirectPreservandoQuery to="/dashboards" />} />
+        <Route path="/wf-dashboards/:slug" element={<RedirectDashboardLegado />} />
 
         {/* Legacy aliases — manter compatibilidade de links antigos */}
-        <Route path="/wf-dashboards" element={<Navigate to="/relatorios/dashboards-obras" replace />} />
-        <Route path="/wf-dashboards/obras" element={<Navigate to="/relatorios/dashboards-obras/obras" replace />} />
-        <Route path="/wf-dashboards/manutencao" element={<Navigate to="/relatorios/dashboards-obras/manutencao" replace />} />
-        <Route path="/wf-dashboards/frota" element={<Navigate to="/relatorios/dashboards-obras/frota" replace />} />
         <Route path="/super-admin" element={
           <RequireAdminOrSuperAdmin>
             <SuperAdmin />
@@ -477,9 +503,7 @@ function AppRoutes() {
         } />
         <Route path="/gestao-frotas" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasHome /></RequireModule>} />
         <Route path="/gestao-frotas/veiculo/:id" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasVeiculo /></RequireModule>} />
-        <Route path="/gestao-frotas/dashboard" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasDashboard /></RequireModule>} />
         <Route path="/gestao-frotas/producao" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasProducao /></RequireModule>} />
-        <Route path="/gestao-frotas/dashboard-rdo" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasDashboardRdo /></RequireModule>} />
         <Route path="/gestao-frotas/rastreamento" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasRastreamento /></RequireModule>} />
         <Route path="/checklist" element={<RequireModule moduleId="checklist"><ChecklistHome /></RequireModule>} />
         <Route path="/checklist/area-abastecimento" element={<RequireModule moduleId="checklist"><ChecklistAreaAbastecimento /></RequireModule>} />
@@ -603,8 +627,6 @@ function AppRoutes() {
         <Route path="/relatorios/controle-lancamentos" element={<RequireModule moduleId="relatorios"><RelatorioControleLancamentos /></RequireModule>} />
         <Route path="/relatorios/controle-rdo" element={<RequireModule moduleId="relatorios"><RelatorioControleRdo /></RequireModule>} />
         <Route path="/relatorios/divergencias-rdo-diarios" element={<RequireModule moduleId="relatorios"><RelatorioDivergenciasRdoDiarios /></RequireModule>} />
-        <Route path="/relatorios/rdo-tecnico-controle" element={<RequireModule moduleId="relatorios"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireModule>} />
-        <Route path="/relatorios/rdo-tecnico-dashboard" element={<RequireModule moduleId="relatorios"><RelatorioRdoTecnicoDashboard /></RequireModule>} />
 
         <Route path="*" element={<NotFound />} />
       </Routes>

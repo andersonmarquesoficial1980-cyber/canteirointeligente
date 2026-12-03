@@ -18,6 +18,7 @@ export const HUB_MODULES = [
   { id: "manutencao", label: "WF Manutenção", subtitle: "OS & Documentos de Frotas", icon: Wrench, route: "/manutencao", adminOnly: false },
   { id: "abastecimento", label: "WF Abastecimento", subtitle: "Comboio, Posto e Shelbox", icon: Fuel, route: "/abastecimento", adminOnly: false },
   { id: "relatorios", label: "WF Relatórios", subtitle: "Relatórios por Equipamento", icon: BarChart3, route: "/relatorios", adminOnly: false },
+  { id: "dashboards", label: "WF Dashboards", subtitle: "Painéis, TVs e indicadores", icon: LayoutDashboard, route: "/dashboards", adminOnly: false },
   { id: "gestao-frotas", label: "WF Gestão de Frotas", subtitle: "Veículos, máquinas e documentos", icon: Car, route: "/gestao-frotas", adminOnly: false },
   { id: "gestao-pessoas", label: "WF Gestão de Pessoas", subtitle: "Pessoas, ponto, VT e histórico", icon: UserCheck, route: "/gestao-pessoas", adminOnly: false },
   { id: "suprimentos", label: "WF Suprimentos", subtitle: "Fretes, Peças e Estoque", icon: Truck, route: "/suprimentos", adminOnly: false },
@@ -28,5 +29,5 @@ export const HUB_MODULES = [
   { id: "orcamentos", label: "WF Orçamentos", subtitle: "Composição detalhada por obra", icon: Calculator, route: "/orcamentos", adminOnly: false },
   { id: "planejamento", label: "WF Planejamento", subtitle: "Planejado x Realizado e saldo", icon: LineChart, route: "/planejamento", adminOnly: false },
   { id: "refeicoes", label: "WF Refeições", subtitle: "Pedidos e entregas de marmitas", icon: UtensilsCrossed, route: "/refeicoes", adminOnly: false },
-  { id: "admin", label: "Painel de Controle", subtitle: "Dashboards e Gestão", icon: ShieldCheck, route: "/admin/configuracoes", adminOnly: true },
+  { id: "admin", label: "Painel de Controle", subtitle: "Gestão e configurações", icon: ShieldCheck, route: "/admin/configuracoes", adminOnly: true },
 ] as const;

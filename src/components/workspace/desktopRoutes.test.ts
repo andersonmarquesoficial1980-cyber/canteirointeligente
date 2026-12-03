@@ -9,7 +9,7 @@ describe("desktop workspace routing", () => {
   });
 
   it("leaves printable and presentation pages independent", () => {
-    for (const path of ["/carreteiros/qrcodes", "/carreteiros/scan/abc", "/relatorios/dashboards-obras/obras", "/gestao-frotas/dashboard", "/verificar-2fa"]) {
+    for (const path of ["/carreteiros/qrcodes", "/carreteiros/scan/abc", "/dashboards/obras", "/gestao-frotas/dashboard", "/verificar-2fa"]) {
       expect(usesDesktopWorkspace(path)).toBe(false);
     }
   });

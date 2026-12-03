@@ -596,7 +596,7 @@ const SIDEBAR_W = 190;
 
 export default function GestaoFrotasDashboard() {
   const navigate = useNavigate();
-  const goBack = useSmartBack("/gestao-frotas");
+  const goBack = useSmartBack("/dashboards");
   const { trail, goTo } = useNavigationTrail({ label: "Dashboard de Frotas" });
   const [todos, setTodos]           = useState<Equip[]>([]);
   const [equipesCadastro, setEquipesCadastro] = useState<string[]>([]);

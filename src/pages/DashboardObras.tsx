@@ -113,7 +113,7 @@ function ObraCard({ obra }: { obra: ObraStats }) {
 // ─── Main ────────────────────────────────────────────────────────────────────
 export default function DashboardObras() {
   const navigate = useNavigate();
-  const goBack = useSmartBack("/relatorios/dashboards-obras");
+  const goBack = useSmartBack("/dashboards");
   const [obras, setObras] = useState<ObraStats[]>([]);
   const [rdosHoje, setRdosHoje] = useState<RdoDia[]>([]);
   const [rdosSemana, setRdosSemana] = useState<{ data: string; count: number }[]>([]);

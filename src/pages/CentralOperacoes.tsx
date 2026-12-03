@@ -98,7 +98,7 @@ function Tabela({ cols, children, vazio }: { cols: string[]; children: React.Rea
 
 export default function CentralOperacoes() {
   const navigate = useNavigate();
-  const goBack = useSmartBack("/relatorios");
+  const goBack = useSmartBack("/dashboards");
   const { profile } = useUserProfile();
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState("");

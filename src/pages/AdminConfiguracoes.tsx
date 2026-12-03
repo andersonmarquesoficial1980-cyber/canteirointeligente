@@ -4,7 +4,7 @@ import { AuditLogViewer } from "@/components/admin/AuditLogViewer";
 import { EngenheirosOgsManager } from "@/components/admin/EngenheirosOgsManager";
 import { EncEncarregadoOgsManager } from "@/components/admin/EncEncarregadoOgsManager";
 function AuditLogViewerAdmin() { return <AuditLogViewer />; }
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,7 +52,6 @@ import { dbStatusToPainel, painelStatusToDb, STATUS_PAINEL_OPTIONS, type StatusP
 
 const FleetDashboard = lazy(() => import("./FleetDashboard"));
 const UnifiedEquipmentView = lazy(() => import("@/components/admin/UnifiedEquipmentView"));
-const WFDashboardsHub = lazy(() => import("./WFDashboards"));
 
 const OWNER_ONLY_ADMIN_EMAILS = new Set([
   "andersonmarquesoficial1980@gmail.com",
@@ -4046,7 +4045,6 @@ function AbastecimentoConfigManager() {
 // ═══════════════════════════════════════════════════════════════
 const MENU_SECTIONS = [
   { key: "assinatura", label: "Assinatura", icon: Receipt },
-  { key: "dashboard", label: "Dashboard", icon: BarChart3 },
   { key: "visao_equipamentos", label: "Visão Unificada (Equipamentos)", icon: Wrench },
   { key: "usuarios", label: "Usuários", icon: Users },
   { key: "permissoes", label: "Permissões", icon: Users },
@@ -5041,7 +5039,7 @@ export default function AdminConfiguracoes() {
   const { isAdmin, loading: loadingAdmin } = useIsAdmin();
   const { permissions, loading: loadingPerms } = usePermissions();
   const { isSuperAdmin, loading: loadingModules } = useCompanyModules();
-  const activeSection = searchParams.get("section") || "dashboard";
+  const activeSection = searchParams.get("section") || "assinatura";
   const [transitioning, setTransitioning] = useState(false);
   const [allowedSections, setAllowedSections] = useState<Set<string> | null>(null);
   const [loadingAdminSections, setLoadingAdminSections] = useState(true);
@@ -5304,12 +5302,7 @@ export default function AdminConfiguracoes() {
   const renderContent = () => {
     switch (activeSection) {
       case "assinatura": return <AssinaturaManager />;
-      case "dashboard":
-        return (
-          <Suspense fallback={<div className="flex items-center justify-center py-20"><p className="text-muted-foreground">Carregando dashboards...</p></div>}>
-            <WFDashboardsHub />
-          </Suspense>
-        );
+      case "dashboard": return <Navigate to="/dashboards" replace />; // dashboards vivem só em WF Dashboards
       case "visao_equipamentos":
         return (
           <Suspense fallback={<div className="flex items-center justify-center py-20"><p className="text-muted-foreground">Carregando...</p></div>}>
@@ -5435,7 +5428,7 @@ export default function AdminConfiguracoes() {
         {/* Content area */}
         <main className="flex-1 overflow-y-auto">
           <div className={isDesktop ? "p-8 max-w-[1680px]" : "p-4 md:p-6 max-w-5xl"}>
-            {currentItem && activeSection !== "dashboard" && (
+            {currentItem && (
               <div className="mb-6">
                 <h2 className="text-lg font-display font-extrabold text-foreground flex items-center gap-2">
                   {(() => { const Icon = currentItem.icon; return <Icon className="w-5 h-5 text-primary" />; })()}
