@@ -100,8 +100,8 @@ export default function DashboardCombustivel() {
           <Kpi titulo="💰 Valor total das entradas" valor={brl(resEnt.valorTotal)} sub={resEnt.pendentes ? `${resEnt.pendentes} entrada(s) sem valor` : undefined} />
           <Kpi titulo="📏 Última aferição · diferença (L)" valor={afericoes[0] ? fmtNum(afericoes[0].diferenca, 2) : "—"} sub={afericoes[0] ? `${fmtData(afericoes[0].data)} · saldo do sistema − medido` : undefined} />
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
-          {ORIGENS.map((o) => <Kpi key={o} titulo={`Saída — ${ORIGEM_LABEL[o]} (L)`} valor={fmtNum(porOrigem[o] || 0, 2)} />)}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          {ORIGENS.filter((o) => o !== "shelbox" && o !== "manual").map((o) => <Kpi key={o} titulo={`Saída — ${ORIGEM_LABEL[o]} (L)`} valor={fmtNum(porOrigem[o] || 0, 2)} />)}
         </div>
 
         <div className="grid md:grid-cols-2 gap-3">
