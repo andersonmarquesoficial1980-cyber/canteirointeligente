@@ -6,7 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
-import { useIsLubrificador } from "@/hooks/useIsLubrificador";
+import { usePodeChecklistArea } from "@/hooks/useIsLubrificador";
 import ChecklistSection, { type ChecklistResult } from "@/components/equipment/ChecklistSection";
 
 const TZ = "America/Sao_Paulo";
@@ -30,7 +30,7 @@ export default function ChecklistAreaAbastecimento() {
   const { session } = useAuth();
   const { profile } = useUserProfile();
   const companyId = profile?.company_id || null;
-  const { isLubrificador, loading: loadingLub } = useIsLubrificador();
+  const { pode: isLubrificador, loading: loadingLub } = usePodeChecklistArea();
 
   const now = useMemo(agoraSP, []);
   const [period, setPeriod] = useState<"diurno" | "noturno">(now.hour >= 16 || now.hour < 5 ? "noturno" : "diurno");
@@ -110,7 +110,7 @@ export default function ChecklistAreaAbastecimento() {
           <p className="font-display font-extrabold text-sm text-primary-foreground">Checklist — Área de Abastecimento</p>
         </header>
         <div className="max-w-xl mx-auto px-4 py-6">
-          <div className="rdo-card text-sm">Este checklist é feito somente pelos lubrificadores.</div>
+          <div className="rdo-card text-sm">Este checklist é feito pelos lubrificadores e pela administração.</div>
         </div>
       </div>
     );

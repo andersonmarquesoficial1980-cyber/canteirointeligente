@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { usePermissions } from "@/hooks/usePermissions";
+import { useCompanyModules } from "@/hooks/useCompanyModules";
 
 /** True se o usuário logado está vinculado (profiles.employee_id) a um funcionário ativo com cargo LUBRIFICADOR.
  *  O Checklist da Área de Abastecimento é restrito a eles. */
@@ -18,4 +20,13 @@ export function useIsLubrificador() {
     },
   });
   return { isLubrificador: data === true, loading: !!uid && isLoading };
+}
+
+/** Pode fazer o Checklist da Área de Abastecimento: lubrificador OU administrador/superadmin. */
+export function usePodeChecklistArea() {
+  const { isLubrificador, loading } = useIsLubrificador();
+  const { permissions } = usePermissions();
+  const { isSuperAdmin } = useCompanyModules();
+  const admin = isSuperAdmin || !!(permissions as any)?.is_admin;
+  return { pode: admin || isLubrificador, loading: loading && !admin };
 }

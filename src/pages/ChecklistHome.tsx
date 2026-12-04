@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { usePermissions } from "@/hooks/usePermissions";
 import { useCompanyModules } from "@/hooks/useCompanyModules";
 import { useOgsReference } from "@/hooks/useOgsReference";
-import { useIsLubrificador } from "@/hooks/useIsLubrificador";
+import { usePodeChecklistArea } from "@/hooks/useIsLubrificador";
 import { Input } from "@/components/ui/input";
 import ChecklistSection, { type ChecklistResult } from "@/components/equipment/ChecklistSection";
 
@@ -95,7 +95,7 @@ export default function ChecklistHome() {
   const { session } = useAuth();
   const { profile } = useUserProfile();
   const companyId = profile?.company_id || null;
-  const { isLubrificador } = useIsLubrificador();
+  const { pode: podeChecklistArea } = usePodeChecklistArea();
   const { permissions } = usePermissions();
   const { isSuperAdmin } = useCompanyModules();
   // Quem acompanha/administra (admin, Gestão de Frotas, Manutenção) pode fazer de qualquer equipamento.
@@ -252,7 +252,7 @@ export default function ChecklistHome() {
       </header>
 
       <div className="max-w-xl mx-auto px-4 py-4 space-y-4">
-        {isLubrificador && (
+        {podeChecklistArea && (
           <button onClick={() => navigate("/checklist/area-abastecimento")}
             className="w-full rdo-card flex items-center gap-3 text-left hover:bg-muted/40">
             <Fuel className="w-5 h-5 text-primary shrink-0" />
