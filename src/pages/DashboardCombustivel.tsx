@@ -41,7 +41,7 @@ export default function DashboardCombustivel() {
   const navigate = useNavigate();
   const { profile } = useUserProfile();
   const companyId = (profile as any)?.company_id || null;
-  const { ini, setIni, fim, setFim, loading, erro, saidas, entradas, afericoes, saldoTanque, preset } = useCombustivelPeriodo(companyId, { checklists: false });
+  const { ini, setIni, fim, setFim, loading, erro, saidas, entradas, afericoes, saldoTanque, reposicoes, saldoComboio, preset } = useCombustivelPeriodo(companyId, { checklists: false });
 
   const porOrigem = useMemo(() => totaisPorOrigem(saidas), [saidas]);
   const resEnt = useMemo(() => resumoEntradas(entradas), [entradas]);
@@ -51,7 +51,13 @@ export default function DashboardCombustivel() {
   const serieAfericoes = useMemo(() => afericoesSerie(afericoes), [afericoes]);
   const serieValor = useMemo(() => evolucaoValorUnitario(entradas), [entradas]);
   const origensComDado = ORIGENS.filter((o) => porOrigem[o]);
-  const totalSaidas = Object.values(porOrigem).reduce((a, b) => a + b, 0);
+  const soma = (v: number[]) => Math.round(v.reduce((a, b) => a + b, 0) * 100) / 100;
+  // Comboio: entra o que é carregado nele; sai o que ele abastece nos equipamentos.
+  const entradasComboio = soma(reposicoes.map((r) => r.litros));
+  const saidasComboio = porOrigem.comboio || 0;
+  // Tanque: entra a compra (NF); sai o que abastece direto + terceiros + o que é carregado no comboio.
+  const cargasComboio = soma(reposicoes.filter((r) => r.tanque_id).map((r) => r.litros));
+  const saidasTanque = soma([porOrigem.tanque || 0, porOrigem.terceiros || 0, cargasComboio]);
 
   return (
     <div className="min-h-screen bg-[hsl(210_20%_98%)]">
@@ -79,13 +85,20 @@ export default function DashboardCombustivel() {
             <Copy className="w-4 h-4" /> Copiar resumo para WhatsApp
           </Button>
         </div>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-          <Kpi titulo="🛢️ Entradas (L)" valor={fmtNum(resEnt.litros, 2)} />
-          <Kpi titulo="💰 Valor total das entradas" valor={brl(resEnt.valorTotal)} sub={resEnt.pendentes ? `${resEnt.pendentes} entrada(s) sem valor` : undefined} />
-          <Kpi titulo="⛽ Saídas (L)" valor={fmtNum(totalSaidas, 2)} />
-          <Kpi titulo="💧 Saldo do tanque agora (L)" valor={saldoTanque == null ? "—" : fmtNum(saldoTanque, 2)} sub="Saldo atual, não do período" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Kpi titulo="🚛 Entradas do comboio (L)" valor={fmtNum(entradasComboio, 2)} sub="Carregado no comboio no período" />
+          <Kpi titulo="⛽ Saídas do comboio (L)" valor={fmtNum(saidasComboio, 2)} sub="Abastecido nos equipamentos" />
+          <Kpi titulo="💧 Saldo do comboio agora (L)" valor={saldoComboio == null ? "—" : fmtNum(saldoComboio, 2)} sub="Saldo atual, não do período" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Kpi titulo="🛢️ Entradas do tanque (L)" valor={fmtNum(resEnt.litros, 2)} sub="Compras com NF no período" />
+          <Kpi titulo="⛽ Saídas do tanque (L)" valor={fmtNum(saidasTanque, 2)} sub={`Direto ${fmtNum(porOrigem.tanque || 0, 2)} + terceiros ${fmtNum(porOrigem.terceiros || 0, 2)} + cargas ao comboio ${fmtNum(cargasComboio, 2)}`} />
+          <Kpi titulo="💧 Saldo do tanque agora (L)" valor={saldoTanque == null ? "—" : fmtNum(saldoTanque, 2)} sub="Saldo atual, não do período — confira medindo o tanque" />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Kpi titulo="🏷️ Preço médio (R$/L)" valor={brl(resEnt.precoMedio)} />
-          <Kpi titulo="📏 Última aferição · diferença (L)" valor={afericoes[0] ? fmtNum(afericoes[0].diferenca, 2) : "—"} sub={afericoes[0] ? fmtData(afericoes[0].data) : undefined} />
+          <Kpi titulo="💰 Valor total das entradas" valor={brl(resEnt.valorTotal)} sub={resEnt.pendentes ? `${resEnt.pendentes} entrada(s) sem valor` : undefined} />
+          <Kpi titulo="📏 Última aferição · diferença (L)" valor={afericoes[0] ? fmtNum(afericoes[0].diferenca, 2) : "—"} sub={afericoes[0] ? `${fmtData(afericoes[0].data)} · saldo do sistema − medido` : undefined} />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           {ORIGENS.map((o) => <Kpi key={o} titulo={`Saída — ${ORIGEM_LABEL[o]} (L)`} valor={fmtNum(porOrigem[o] || 0, 2)} />)}
