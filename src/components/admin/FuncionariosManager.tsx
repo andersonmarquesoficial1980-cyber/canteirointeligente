@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Pencil, Search, X, Trash2 } from "lucide-react";
 import { useFuncoes } from "@/hooks/useFuncoes";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId, currentCompanyShortName } from "@/config/company";
 
 interface Funcionario {
   id?: string;
@@ -62,7 +62,7 @@ export default function FuncionariosManager() {
     const { data: user } = await supabase.auth.getUser();
     if (!user.user) return;
     const { data: profile } = await supabase.from("profiles").select("company_id, role").eq("user_id", user.user.id).maybeSingle();
-    const cid = (profile as any)?.company_id || DEFAULT_COMPANY_ID;
+    const cid = (profile as any)?.company_id || currentCompanyId();
     setCompanyId(cid);
 
     const [{ data: funcs }, { data: eqs }, { data: ccs }] = await Promise.all([
@@ -159,7 +159,7 @@ export default function FuncionariosManager() {
       funcao_id: form.funcao_id || null,
       origem: "PROPRIO",
       empresa_parceira_id: null,
-      empresa_nome: "FREMIX",
+      empresa_nome: currentCompanyShortName(),
       equipe: form.equipe.trim() || null,
       responsavel: form.responsavel.trim() || null,
       responsavel_employee_id: form.responsavel_employee_id || null,

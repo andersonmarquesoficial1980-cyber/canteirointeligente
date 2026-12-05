@@ -9,9 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 const CONCESSIONARIAS = ["CCR", "MOTIVA", "ECOVIAS", "AUTOBAN", "INVEPAR", "Aeroporto GRU", "Outra"];
 
@@ -221,7 +220,7 @@ export default function SSTObrasIntegracao() {
     const { data: todosFunc } = await supabase
       .from("employees")
       .select("id,name,matricula,role")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .order("name");
 
     setFuncionariosDisponiveis((todosFunc ?? []).filter(f => !cadastrados.includes(f.id)));
@@ -237,7 +236,7 @@ export default function SSTObrasIntegracao() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const { error } = await supabase.from("sst_obras_integracao").insert({
-        company_id: COMPANY_ID,
+        company_id: currentCompanyId(),
         nome_obra: formObra.nome_obra,
         concessionaria: formObra.concessionaria || null,
         local: formObra.local || null,
@@ -277,7 +276,7 @@ export default function SSTObrasIntegracao() {
       }
 
       const { error } = await supabase.from("sst_funcionarios_integracao").insert({
-        company_id: COMPANY_ID,
+        company_id: currentCompanyId(),
         obra_id: obraSelecionada.id,
         funcionario_id: funcSelecionadoId,
         status_integracao: formFunc.status_integracao,

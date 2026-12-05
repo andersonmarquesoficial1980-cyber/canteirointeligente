@@ -1,3 +1,4 @@
+import { currentCompanyShortName, currentCompanyShort, currentCompanyName } from "@/config/company";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { loadEquipesOcultas, equipeVisivel } from "@/lib/equipesOcultas";
 import { useNavigate } from "react-router-dom";
@@ -1214,7 +1215,7 @@ export default function GestaoFrotasDashboard() {
     let txt = "";
     txt += sep2 + "\n";
     txt += "  ATA DE REUNIÃO SEMANAL — GESTÃO DE FROTAS\n";
-    txt += "  Workflux · Fremix Pavimentação\n";
+    txt += `  Workflux · ${currentCompanyName()}\n`;
     txt += sep2 + "\n\n";
 
     txt += `Data      : ${dateStr}\n`;
@@ -1655,7 +1656,7 @@ export default function GestaoFrotasDashboard() {
           equipe,
           responsavel: null,
           ogs: null,
-          cliente: "FREMIX",
+          cliente: currentCompanyShortName(),
           local: localInferido,
           periodo: progPeriodo,
           status_equipe: "TRABALHOU",
@@ -1772,7 +1773,7 @@ export default function GestaoFrotasDashboard() {
       .slice(0, 12)
       .join(", ");
 
-    const subject = `Controle de Equipamentos Fremix — decisões e programação ${progData}`;
+    const subject = `Controle de Equipamentos ${currentCompanyShort()} — decisões e programação ${progData}`;
     const body = [
       "Prezados,",
       "",
@@ -1789,7 +1790,7 @@ export default function GestaoFrotasDashboard() {
       `Equipes/responsáveis envolvidos: ${equipesComResp || "(preencher)"}`,
       "",
       "Atenciosamente,",
-      "Fremix / Workflux",
+      `${currentCompanyShort()} / Workflux`,
     ].filter(Boolean).join("\n");
 
     const to = destinatarios.join(",");
@@ -1953,7 +1954,7 @@ export default function GestaoFrotasDashboard() {
       txt.slice(0, 3500),
       "",
       "Atenciosamente,",
-      "Fremix / Workflux",
+      `${currentCompanyShort()} / Workflux`,
     ].join("\n");
 
     const to = destinatarios.join(",");

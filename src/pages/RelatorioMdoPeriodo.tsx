@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { useSmartBack } from '@/hooks/useSmartBack';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { supabase } from '@/integrations/supabase/client';
-import { DEFAULT_COMPANY_ID } from '@/config/company';
+import { DEFAULT_COMPANY_ID, isPlatformOwnerEmail } from '@/config/company';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { MdoWorkspace } from '@/components/relatorios/MdoWorkspace';
@@ -16,7 +16,7 @@ function initialPeriod(){
 export default function RelatorioMdoPeriodo(){
   const back=useSmartBack('/relatorios');const {profile}=useUserProfile();
   // O servidor confirma a conta proprietária global; este fallback não concede acesso.
-  const companyId=profile?.company_id||(profile?.email?.toLowerCase()==='andersonmarquesoficial1980@gmail.com'?DEFAULT_COMPANY_ID:null);
+  const companyId=profile?.company_id||(isPlatformOwnerEmail(profile?.email)?DEFAULT_COMPANY_ID:null);
   const [access,setAccess]=useState<Access|null>(null),[error,setError]=useState('');
   const [period,setPeriod]=useState(initialPeriod),[inputs,setInputs]=useState(initialPeriod),[blocked,setBlocked]=useState(false);
   useEffect(()=>{

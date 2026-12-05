@@ -8,13 +8,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId, PLATFORM_OWNER_EMAILS } from "@/config/company";
 import { assessVacationPlan, activeVacation, summarizeVacation } from "@/lib/vacationPlanning";
 import { isPendenciaFerias, periodoSugeridoFerias, type PendenciaFeriasRow } from "@/lib/feriasPendencia";
 import { vacationReadiness } from "@/lib/vacationReadiness";
 import { ManualVacationHistory, type ManualHistoryPayload } from "@/components/ManualVacationHistory";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 interface Employee {
   id: string;
@@ -199,7 +198,7 @@ function ModalFerias({
 
       const record = {
         employee_id: emp.id,
-        company_id: COMPANY_ID,
+        company_id: currentCompanyId(),
         vacation_period_id: periodId || null,
         tipo,
         data_inicio: dataInicio,
@@ -215,7 +214,7 @@ function ModalFerias({
       // Programação reserva dias na leitura; não contabilizar como férias já gozadas.
       await (supabase as any).from("employee_historico").insert({
         employee_id: emp.id,
-        company_id: COMPANY_ID,
+        company_id: currentCompanyId(),
         tipo: "ferias",
         descricao: `Férias ${tipo} programadas: ${fmtDate(dataInicio)} → ${fmtDate(dataFim)} (${dias}d)`,
         data: dataInicio,
@@ -226,7 +225,7 @@ function ModalFerias({
         const { error: errPend } = await (supabase as any).from("rh_pendencias_funcionario").update({
           status: "aprovada", resolved_at: new Date().toISOString(), resolved_by: au?.user?.id || null,
           parecer_gp: `Férias programadas: ${fmtDate(dataInicio)} → ${fmtDate(dataFim)} (${dias}d)`,
-        }).eq("id", pendencia.id).eq("company_id", COMPANY_ID);
+        }).eq("id", pendencia.id).eq("company_id", currentCompanyId());
         if (errPend) { setErro(`Férias programadas, mas a pendência não foi baixada: ${errPend.message}`); setSaving(false); return; }
       }
       onSaved();
@@ -637,14 +636,14 @@ export default function ProgramacaoFerias() {
     setCurrentUserId(userId);
     if (userId) {
       const { data: rhPerm } = await supabase.from("user_permissions").select("modulo_rh")
-        .eq("company_id", COMPANY_ID).eq("user_id", userId).maybeSingle();
+        .eq("company_id", currentCompanyId()).eq("user_id", userId).maybeSingle();
       setCanManageHistory(rhPerm?.modulo_rh === true);
     } else setCanManageHistory(false);
 
     const { data: emps } = await supabase
       .from("employees")
       .select("id,name,matricula,role,data_admissao,centro_custo,status")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .or("origem.is.null,origem.neq.TERCEIRO")
       .in("status", ["ativo", "ferias"])
       .order("name");
@@ -652,18 +651,18 @@ export default function ProgramacaoFerias() {
     const { data: periods } = await (supabase as any)
       .from("vacation_periods")
       .select("*")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .order("periodo_inicio", { ascending: false });
 
     const { data: records } = await (supabase as any)
       .from("vacation_records")
       .select("*")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .order("data_inicio", { ascending: false });
 
     const { data: pendRows } = await (supabase as any).from("rh_pendencias_funcionario")
       .select("id,employee_id,tipo,status,justificativa,data_efetiva,payload,solicitado_por_nome,prioridade,created_at")
-      .eq("company_id", COMPANY_ID).eq("tipo", "outros").in("status", ["aberta", "em_analise"]).order("created_at", { ascending: false });
+      .eq("company_id", currentCompanyId()).eq("tipo", "outros").in("status", ["aberta", "em_analise"]).order("created_at", { ascending: false });
     const pendFerias = new Map<string, PendenciaFeriasRow>();
     for (const r of (pendRows || []) as PendenciaFeriasRow[]) if (isPendenciaFerias(r) && !pendFerias.has(r.employee_id)) pendFerias.set(r.employee_id, r);
 
@@ -672,7 +671,7 @@ export default function ProgramacaoFerias() {
     for (let offset = 0; ; offset += 500) {
       const { data: page, error } = await (supabase as any).from("vacation_manual_history")
         .select("id,employee_id,data_inicio,data_fim,dias,tipo,fonte,periodo_inicio,periodo_fim")
-        .eq("company_id", COMPANY_ID).order("id").range(offset, offset + 499);
+        .eq("company_id", currentCompanyId()).order("id").range(offset, offset + 499);
       if (error) { setManualHistoryError(`Histórico manual indisponível: ${error.message}`); break; }
       manualHistory.push(...((page || []) as ManualHistoryRecord[]));
       if (!page || page.length < 500) break;
@@ -696,8 +695,8 @@ export default function ProgramacaoFerias() {
           const { data: perfisDestinatarios } = await (supabase as any)
             .from("profiles")
             .select("user_id,email,perfil,role")
-            .eq("company_id", COMPANY_ID)
-            .or("perfil.eq.RH,perfil.eq.Gestão de Pessoas,perfil.eq.Administrador,perfil.eq.Gerente,role.eq.admin,email.eq.anderson@fremix.workflux.app,email.eq.andersonmarquesoficial1980@gmail.com");
+            .eq("company_id", currentCompanyId())
+            .or("perfil.eq.RH,perfil.eq.Gestão de Pessoas,perfil.eq.Administrador,perfil.eq.Gerente,role.eq.admin," + PLATFORM_OWNER_EMAILS.map((e) => `email.eq.${e}`).join(","));
 
           const destinatarios = Array.from(new Set(
             ((perfisDestinatarios || []) as any[])
@@ -727,7 +726,7 @@ export default function ProgramacaoFerias() {
                 reminder_sent_at: new Date().toISOString(),
               })
               .eq("id", registro.id)
-              .eq("company_id", COMPANY_ID);
+              .eq("company_id", currentCompanyId());
           }
         }
       } catch {
@@ -770,7 +769,7 @@ export default function ProgramacaoFerias() {
 
   const salvarHistoricoManual = async (emp: EmployeeWithVacation, entry: ManualHistoryPayload) => {
     const { data: id, error } = await (supabase as any).rpc("rh_ferias_registrar_gozo_passado", {
-      p_company_id: COMPANY_ID, p_employee_id: emp.id,
+      p_company_id: currentCompanyId(), p_employee_id: emp.id,
       p_inicio: entry.start, p_fim: entry.end, p_tipo: entry.kind,
       p_fonte: entry.source, p_observacao: entry.note || null,
       p_periodo_inicio: entry.acquisitionStart, p_periodo_fim: entry.acquisitionEnd,
@@ -778,7 +777,7 @@ export default function ProgramacaoFerias() {
     if (error) throw error;
     if (!id) throw new Error("O RH não recebeu o identificador do histórico. Confira antes de tentar novamente.");
     const { data: saved, error: readError } = await (supabase as any).from("vacation_manual_history")
-      .select("id,employee_id,data_inicio,data_fim").eq("id", id).eq("company_id", COMPANY_ID).single();
+      .select("id,employee_id,data_inicio,data_fim").eq("id", id).eq("company_id", currentCompanyId()).single();
     if (readError || saved?.employee_id !== emp.id || saved?.data_inicio !== entry.start || saved?.data_fim !== entry.end) {
       throw new Error("Registro gravado, mas não foi possível confirmar a leitura. Não envie novamente antes de conferir o histórico.");
     }
@@ -821,7 +820,7 @@ export default function ProgramacaoFerias() {
       .from("vacation_records")
       .update(payload)
       .eq("id", recordId)
-      .eq("company_id", COMPANY_ID);
+      .eq("company_id", currentCompanyId());
 
     load();
   };
@@ -882,15 +881,15 @@ export default function ProgramacaoFerias() {
     const dias = Math.max(1, diffDays(dataInicio, ontem) + 1);
     const { error } = await (supabase as any).from("vacation_records")
       .update({ data_inicio: dataInicio, data_fim: ontem, dias, observacao: `Encerrado antes do previsto (retorno em ${fmtDate(hojeIso)}); previsto até ${fmtDate(r.data_fim)}` })
-      .eq("id", r.id).eq("company_id", COMPANY_ID);
+      .eq("id", r.id).eq("company_id", currentCompanyId());
     if (error) { alert(`Não foi possível encerrar: ${error.message}`); return; }
     // O banco ajusta employees.status (trigger). Confere o resultado antes de avisar sucesso.
-    const { data: chk } = await (supabase as any).from("employees").select("status").eq("id", emp.id).eq("company_id", COMPANY_ID).maybeSingle();
+    const { data: chk } = await (supabase as any).from("employees").select("status").eq("id", emp.id).eq("company_id", currentCompanyId()).maybeSingle();
     if (chk?.status === "ferias") {
-      await (supabase as any).from("employees").update({ status: "ativo" }).eq("id", emp.id).eq("company_id", COMPANY_ID).eq("status", "ferias");
+      await (supabase as any).from("employees").update({ status: "ativo" }).eq("id", emp.id).eq("company_id", currentCompanyId()).eq("status", "ferias");
     }
     await (supabase as any).from("employee_historico").insert({
-      employee_id: emp.id, company_id: COMPANY_ID, tipo: "retorno",
+      employee_id: emp.id, company_id: currentCompanyId(), tipo: "retorno",
       descricao: `Retorno antecipado de férias: previsto até ${fmtDate(r.data_fim)}, encerrado em ${fmtDate(hojeIso)}`, data: hojeIso,
     });
     load();

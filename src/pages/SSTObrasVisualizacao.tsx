@@ -1,3 +1,4 @@
+import { currentCompanyId } from "@/config/company";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -9,7 +10,6 @@ import { LogoHomeButton } from "@/components/LogoHomeButton";
 // Tela somente leitura — visível para Engenharia, Gestão de Pessoas, Programador e Encarregado
 // WF Segurança do Trabalho é quem alimenta. Os outros só visualizam.
 
-const COMPANY_ID = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
 
 const STATUS_CONFIG: Record<string, { bg: string; color: string; label: string }> = {
   pendente:  { bg: "#fef3c7", color: "#d97706", label: "Pendente" },

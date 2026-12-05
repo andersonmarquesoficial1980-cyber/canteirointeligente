@@ -15,9 +15,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 // Tipos unificados — mesmos da FichaFuncionario + tipos SST de integração
 const TIPOS_DOCUMENTO = [
@@ -119,7 +118,7 @@ export default function SSTFuncionariosDocs() {
     (supabase as any)
       .from("employees")
       .select("id,name,matricula,role,status,company_id")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .order("name")
       .then(({ data }: any) => {
         if (data) setEmployees(data);
@@ -184,7 +183,7 @@ export default function SSTFuncionariosDocs() {
 
       const { error } = await (supabase as any).from("employee_documentos").insert({
         employee_id: funcSelecionado.id,
-        company_id: COMPANY_ID,
+        company_id: currentCompanyId(),
         tipo: form.tipo,
         descricao: form.descricao.trim() || null,
         arquivo_url,

@@ -77,7 +77,7 @@ export default function GestaoPessoasGerenciamentoPonto() {
         <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-4">
           <p className="text-sm font-semibold text-amber-900">🔧 Trilha em implantação</p>
           <p className="text-xs text-amber-900/90 mt-1">
-            Use esta área para a evolução do ponto nativo no Workflux. O fluxo operacional atual da Fremix via PDF está em
+            Use esta área para a evolução do ponto nativo no Workflux. O fluxo operacional atual via PDF está em
             <strong> Conferência de Ponto (PDF RH)</strong>.
           </p>
         </section>

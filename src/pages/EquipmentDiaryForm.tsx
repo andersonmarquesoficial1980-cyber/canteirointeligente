@@ -17,7 +17,7 @@ import { useDiaryUnlock } from "@/hooks/useDiaryUnlock";
 import { DiaryDeadlineDialog } from "@/components/DiaryDeadlineAlerts";
 import { useEquipamentoTipos } from "@/hooks/useEquipamentoTipos";
 import { useToast } from "@/hooks/use-toast";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 import { formatDiaryFleetLabel } from "@/lib/diaryFleetLabel";
 import { loadComboioFuel } from "@/lib/diaryFuelSync";
 import { assessMeter, suggestFleet, type MeterDiary } from "@/lib/equipmentDiaryAudit";
@@ -328,7 +328,7 @@ export default function EquipmentDiaryForm() {
   const [workStatus, setWorkStatus] = useState("");
   const [horimetroAlerta, setHorimetroAlerta] = useState<{ diff: number; ultimoValor: number; threshold: number } | null>(null);
   const [horimetroConfirmado, setHorimetroConfirmado] = useState(false);
-  const { verificarInconsistencia, registrarAudit } = useHorimetroAudit(DEFAULT_COMPANY_ID);
+  const { verificarInconsistencia, registrarAudit } = useHorimetroAudit(currentCompanyId());
   const isStatusManutencao = workStatus === "Manutenção";
   const isModoSimples = workStatus === "Folga" || workStatus === "Cancelou" || workStatus === "Disposição" || isStatusManutencao;
   const [cancelouMotivo, setCancellouMotivo] = useState("");
@@ -652,7 +652,7 @@ export default function EquipmentDiaryForm() {
   // para ele ver as listas filtradas igual aos usuários normais
   // Fallback para Fremix — garante que a query de operadores sempre executa
   // mesmo se o profile demorar a carregar ou falhar
-  const effectiveCompanyId = profile?.company_id || DEFAULT_COMPANY_ID;
+  const effectiveCompanyId = profile?.company_id || currentCompanyId();
 
   const { data: enabledOperatorIds = [] } = useQuery({
     queryKey: ["equipment_type_operators_ids", effectiveCompanyId, equipmentType, isOnline],
@@ -2715,7 +2715,7 @@ export default function EquipmentDiaryForm() {
         .from("equipamentos")
         .select("id, frota, nome, tipo")
         .eq("frota", selectedFleet.trim().toUpperCase())
-        .eq("company_id", profile?.company_id || DEFAULT_COMPANY_ID)
+        .eq("company_id", profile?.company_id || currentCompanyId())
         .maybeSingle();
 
       let fotoUrl = null;

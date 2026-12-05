@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { DEFAULT_COMPANY_ID, isPlatformOwnerEmail } from "@/config/company";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,7 +59,7 @@ interface ConsolidatedRow {
 
 export default function UnifiedEquipmentView() {
   const { profile, loading: profileLoading } = useUserProfile();
-  const companyId = profile?.company_id || (profile?.email?.toLowerCase() === "andersonmarquesoficial1980@gmail.com" ? DEFAULT_COMPANY_ID : null);
+  const companyId = profile?.company_id || (isPlatformOwnerEmail(profile?.email) ? DEFAULT_COMPANY_ID : null);
   const [diaries, setDiaries] = useState<DiaryRow[]>([]);
   const [productions, setProductions] = useState<ProductionArea[]>([]);
   const [comboioRefuelings, setComboioRefuelings] = useState<ComboioRefueling[]>([]);

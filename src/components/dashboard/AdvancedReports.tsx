@@ -1,3 +1,4 @@
+import { currentCompanyShort } from "@/config/company";
 import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -376,7 +377,7 @@ export default function AdvancedReports() {
 
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Transportes Carreta");
-      XLSX.writeFile(wb, `Relatorio_Transporte_Periodo_Fremix.xlsx`, { cellDates: true });
+      XLSX.writeFile(wb, `Relatorio_Transporte_Periodo_${currentCompanyShort()}.xlsx`, { cellDates: true });
       toast.success(`${dataRows.length} registros exportados em .xlsx tipado (data/número/hora)!`);
     } catch (err: any) {
       toast.error("Erro ao exportar: " + (err?.message || "desconhecido"));
@@ -460,7 +461,7 @@ export default function AdvancedReports() {
       wsOgs["!cols"] = [{ wch: 36 }, { wch: 14 }];
       XLSX.utils.book_append_sheet(wb, wsOgs, "Resumo por OGS");
 
-      XLSX.writeFile(wb, `Relatorio_Abastecimento_Periodo_Fremix.xlsx`);
+      XLSX.writeFile(wb, `Relatorio_Abastecimento_Periodo_${currentCompanyShort()}.xlsx`);
       toast.success(`${rows.length} registros exportados em 3 abas!`);
     } catch (err: any) {
       toast.error("Erro ao exportar: " + (err?.message || "desconhecido"));
@@ -576,7 +577,7 @@ export default function AdvancedReports() {
       ];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Consolidado");
-      XLSX.writeFile(wb, `Relatorio_Transporte_Periodo_Fremix.xlsx`);
+      XLSX.writeFile(wb, `Relatorio_Transporte_Periodo_${currentCompanyShort()}.xlsx`);
       toast.success(`${allRows.length} registros consolidados e exportados!`);
     } catch (err: any) {
       toast.error("Erro ao exportar: " + (err?.message || "desconhecido"));

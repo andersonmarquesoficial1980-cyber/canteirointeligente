@@ -1,3 +1,4 @@
+import { currentCompanyShortName } from "@/config/company";
 import { useState, useEffect } from "react";
 import { loadEquipesOcultas, equipeVisivel } from "@/lib/equipesOcultas";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,7 +33,7 @@ export function useFuncionarios() {
         funcao: f.funcoes?.nome ?? f.role ?? "",
         funcao_id: f.funcao_id ?? undefined,
         // Empresa: nome salvo > empresa parceira via join > "FREMIX" se PROPRIO
-        empresa: f.empresa_nome ?? f.empresas_parceiras?.nome ?? (f.origem === "PROPRIO" ? "FREMIX" : ""),
+        empresa: f.empresa_nome ?? f.empresas_parceiras?.nome ?? (f.origem === "PROPRIO" ? currentCompanyShortName() : ""),
       }));
       setFuncionarios(normalized);
     }

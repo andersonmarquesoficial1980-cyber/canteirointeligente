@@ -1,3 +1,4 @@
+import { currentCompanyShort } from "@/config/company";
 import { StorageLink } from "@/components/StorageMedia";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -418,7 +419,7 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
   });
 
   const statusAtual = STATUS_LABELS[normalizeEquipmentStatus(veiculo.status)] || STATUS_LABELS["ativo"];
-  const condicaoLabel = (veiculo.condicao === "TERCEIRO" || veiculo.categoria === "locado") ? "Terceiro (Locado)" : "Próprio (Fremix)";
+  const condicaoLabel = (veiculo.condicao === "TERCEIRO" || veiculo.categoria === "locado") ? "Terceiro (Locado)" : `Próprio (${currentCompanyShort()})`;
   const isTerceiro = veiculo.condicao === "TERCEIRO" || veiculo.categoria === "locado";
   const cnhPrincipal = cnhCondutor[0] || null;
 

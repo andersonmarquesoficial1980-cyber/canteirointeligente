@@ -30,7 +30,7 @@ export default function GestaoPessoasPontoPdf() {
         <LogoHomeButton className="h-7 object-contain" />
         <div className="flex-1">
           <span className="block font-display font-bold text-sm">Conferência de Ponto (PDF RH)</span>
-          <span className="block text-[10px] text-primary-foreground/70">Fluxo oficial atual da Fremix com PDF do PontoMais</span>
+          <span className="block text-[10px] text-primary-foreground/70">Fluxo oficial atual com PDF do PontoMais</span>
         </div>
       </header>
 

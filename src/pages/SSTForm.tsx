@@ -9,9 +9,8 @@ import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { sortOgsData } from "@/hooks/useOgsReference";
 import jsPDF from "jspdf";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 interface OgsRef { id: string; ogs_number: string; client_name: string; location_address: string; }
 interface Employee { id: string; name: string; role: string; }
@@ -152,7 +151,7 @@ function ResponsavelSelect({ value, onChange, placeholder, cargo }: { value: str
     supabase
       .from("employees")
       .select("id,name,role,is_engenheiro,is_encarregado,status")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .eq("status", "ativo")
       .order("name")
       .then(({ data }) => {
@@ -344,7 +343,7 @@ export default function SSTForm() {
     if (!form.nome_obra.trim()) { alert("Informe o nome da obra."); return; }
     setSaving(true);
     const payload: Database["public"]["Tables"]["sst_inspections"]["Insert"] = {
-      company_id: COMPANY_ID, status, updated_at: new Date().toISOString(),
+      company_id: currentCompanyId(), status, updated_at: new Date().toISOString(),
       nome_obra: form.nome_obra.trim(), data_inspecao: form.data_inspecao,
       cliente: form.cliente, endereco: form.endereco, local_obra: form.local_obra,
       horario: form.horario, qtd_colaboradores: form.qtd_colaboradores, qtd_terceiros: form.qtd_terceiros,

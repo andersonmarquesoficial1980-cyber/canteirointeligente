@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Session } from "@supabase/supabase-js";
 import { setMonitoringUser } from "@/lib/monitoring";
+import { loadCurrentCompany, setCurrentCompany } from "@/config/company";
 
 /** Force-clear everything and redirect to clean login */
 function forceLogout() {
@@ -23,12 +24,14 @@ export function useAuth() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, sess) => {
       setMonitoringUser(sess?.user ? { id: sess.user.id } : null);
       if (_event === "SIGNED_OUT") {
+        setCurrentCompany(null, null);
         setSession(null);
         setLoading(false);
         clearTimeout(safetyTimeout);
         return;
       }
 
+      if (sess?.user && (_event === "SIGNED_IN" || _event === "INITIAL_SESSION" || _event === "USER_UPDATED")) void loadCurrentCompany();
       setSession(sess);
       setLoading(false);
       clearTimeout(safetyTimeout);
@@ -37,6 +40,7 @@ export function useAuth() {
     // Initial session check (non-blocking, sem validações extras)
     supabase.auth.getSession()
       .then(({ data: { session: sess } }) => {
+        if (sess?.user) void loadCurrentCompany();
         setSession(sess);
         setLoading(false);
         clearTimeout(safetyTimeout);

@@ -1626,7 +1626,7 @@ export default function AbastecimentoHome() {
                 value={cargaObservacao}
                 onChange={e => setCargaObservacao(e.target.value)}
                 className="h-11 rounded-xl"
-                placeholder="Ex.: Equipe base Fremix, turno manhã"
+                placeholder="Ex.: Equipe base, turno manhã"
               />
             </div>
 

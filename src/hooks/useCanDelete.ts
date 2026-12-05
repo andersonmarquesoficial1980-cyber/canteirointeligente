@@ -4,6 +4,7 @@
  * Gerente → false (admin sem permissão de excluir)
  * Outros → false
  */
+import { isPlatformOwnerEmail } from "@/config/company";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -24,7 +25,7 @@ export function useCanDelete() {
           .maybeSingle();
 
         // Super admin (Anderson) sempre pode
-        if (user.email === "andersonmarquesoficial1980@gmail.com" || user.email === "anderson@fremix.com.br") {
+        if (isPlatformOwnerEmail(user.email)) {
           setCanDelete(true);
         } else {
           setCanDelete(Boolean((data as any)?.can_delete));

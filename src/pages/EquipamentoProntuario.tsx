@@ -1,3 +1,4 @@
+import { currentCompanyShort } from "@/config/company";
 import { StorageLink } from "@/components/StorageMedia";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -237,7 +238,7 @@ export default function EquipamentoProntuario() {
                   ["Marca", equip.marca || equip.tipo_veiculo],
                   ["Série", equip.serie || equip.chassi || equip.patrimonio],
                   ["Ano", equip.ano],
-                  ["Condição", equip.condicao === "TERCEIRO" ? "Terceiro" : "Próprio (Fremix)"],
+                  ["Condição", equip.condicao === "TERCEIRO" ? "Terceiro" : `Próprio (${currentCompanyShort()})`],
                   equip.condicao === "TERCEIRO" ? ["Empresa", equip.empresa_proprietaria] : ["Patrimônio", equip.patrimonio],
                   ["Setor/Equipe", equip.setor],
                   ["Condutor Atual", equip.condutor_atual],

@@ -1,3 +1,4 @@
+import { PLATFORM_OWNER_EMAILS } from "@/config/company";
 import React, { useEffect, useState, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -153,10 +154,7 @@ const QUICK_ADMIN_PROFILES = [
   },
 ] as const;
 
-const OWNER_ONLY_ADMIN_EMAILS = new Set([
-  "andersonmarquesoficial1980@gmail.com",
-  "anderson@fremix.workflux.app",
-]);
+const OWNER_ONLY_ADMIN_EMAILS = new Set(PLATFORM_OWNER_EMAILS);
 
 const userPermKey = (section: string, action: string) => `${section}::${action}`;
 const userPermParse = (key: string) => {
@@ -1484,7 +1482,7 @@ function AssignmentsTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Atribuições por Usuário (Fremix)</h2>
+        <h2 className="text-lg font-semibold">Atribuições por Usuário</h2>
       </div>
 
       <Input
@@ -1797,7 +1795,7 @@ export default function AdminRolesPage() {
         <div className="max-w-md space-y-2">
           <h2 className="text-lg font-semibold">Sem acesso ao Admin Roles</h2>
           <p className="text-sm text-muted-foreground">
-            Esta área é restrita ao administrador owner da Fremix.
+            Esta área é restrita ao administrador dono da plataforma.
           </p>
         </div>
       </div>

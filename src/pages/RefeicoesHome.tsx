@@ -1,3 +1,4 @@
+import { currentCompanyShort } from "@/config/company";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ClipboardCopy, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -126,7 +127,7 @@ export default function RefeicoesHome() {
     return [...groups].sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
   }, [employees, selected]);
   const labelDate = date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}` : "";
-  const message = `Pedido de marmitas — Fremix\nFornecedor: ${order?.supplier || "Luana – Sabor Delícia"}\nData da refeição: ${labelDate} | Turno: ${shift}\n${savedGroups.map(([team, quantity]) => `${team}: ${quantity}`).join("\n")}\nTOTAL: ${people.length} marmitas`;
+  const message = `Pedido de marmitas — ${currentCompanyShort()}\nFornecedor: ${order?.supplier || "Luana – Sabor Delícia"}\nData da refeição: ${labelDate} | Turno: ${shift}\n${savedGroups.map(([team, quantity]) => `${team}: ${quantity}`).join("\n")}\nTOTAL: ${people.length} marmitas`;
 
   function toggle(id: string) {
     setSelected(previous => previous.includes(id) ? previous.filter(x => x !== id) : [...previous, id]);

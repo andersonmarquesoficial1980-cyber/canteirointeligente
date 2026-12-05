@@ -3,6 +3,7 @@
  * Página aberta ao escanear QR Code do caminhão.
  * Detecta se há viagem em aberto (lança chegada) ou não (lança saída).
  */
+import { currentCompanyId } from "@/config/company";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Truck, MapPin, Send, CheckCircle2, Loader2, AlertTriangle } from "lucide-react";
@@ -11,7 +12,6 @@ import { useOgsReference } from "@/hooks/useOgsReference";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { getLegacyModeState, isLegacyFallbackEnabled } from "@/lib/materialsFeatureFlags";
 
-const COMPANY_ID = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
 const GPS_REASON_OPTIONS = [
   { value: "SEM_SINAL_RODOVIA", label: "Sem sinal na rodovia" },
   { value: "GPS_DESATIVADO_APARELHO", label: "GPS desativado no aparelho" },
@@ -203,7 +203,7 @@ export default function CarreteirosQRScan() {
       departure_gps_issue_notes: geoAtSubmit ? null : (gpsIssueReason === "OUTRO" ? gpsIssueNotes.trim() : null),
       status: "EM TRÂNSITO",
       date: localDateISO(),
-      company_id: COMPANY_ID,
+      company_id: currentCompanyId(),
     };
     try {
       const { error: insertError } = await (supabase as any)

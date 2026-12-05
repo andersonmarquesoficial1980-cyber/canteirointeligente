@@ -1,3 +1,4 @@
+import { currentCompanyShort } from "@/config/company";
 // Agregações do relatório de Combustível (WF Relatórios). Funções puras, sem acesso a banco.
 
 export interface SaidaRow {
@@ -139,7 +140,7 @@ export function entradasPorMes(entradas: EntradaRow[], saidas: SaidaRow[]) {
 export function resumoTexto(p: { ini: string; fim: string; porOrigem: Record<string, number>; entradas: ReturnType<typeof resumoEntradas>; saldo: number | null }) {
   const f = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
   const d = (s: string) => s.split("-").reverse().join("/");
-  const linhas = [`⛽ *Combustível Fremix* — ${d(p.ini)} a ${d(p.fim)}`];
+  const linhas = [`⛽ *Combustível ${currentCompanyShort()}* — ${d(p.ini)} a ${d(p.fim)}`];
   linhas.push(`Entradas: ${f(p.entradas.litros)} L${p.entradas.valorTotal ? ` (R$ ${f(p.entradas.valorTotal)})` : ""}`);
   for (const o of ORIGENS) if (p.porOrigem[o]) linhas.push(`Saída ${ORIGEM_LABEL[o]}: ${f(p.porOrigem[o])} L`);
   if (p.saldo != null) linhas.push(`Saldo do tanque: ${f(p.saldo)} L`);

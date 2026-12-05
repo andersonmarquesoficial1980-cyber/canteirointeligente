@@ -1,3 +1,4 @@
+import { currentCompanyShortName, currentCompanyShort } from "@/config/company";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,7 +109,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(18);
       doc.setFont("helvetica", "bold");
-      doc.text("FREMIX — Painel de Controle", 14, 14);
+      doc.text(`${currentCompanyShortName()} — Painel de Controle`, 14, 14);
       doc.setFontSize(10);
       doc.setFont("helvetica", "normal");
       doc.text(`Período: ${periodLabel()}`, 14, 22);
@@ -193,10 +194,10 @@ export default function ExportModule({ counts, total, availability }: ExportModu
         doc.setPage(i);
         doc.setFontSize(7);
         doc.setTextColor(150);
-        doc.text(`FREMIX — Gerado automaticamente pelo PavLog | Página ${i}/${pageCount}`, 14, 200);
+        doc.text(`${currentCompanyShortName()} — Gerado automaticamente pelo Workflux | Página ${i}/${pageCount}`, 14, 200);
       }
 
-      doc.save(`Fremix_Relatorio_${format(new Date(), "yyyyMMdd_HHmm")}.pdf`);
+      doc.save(`${currentCompanyShort()}_Relatorio_${format(new Date(), "yyyyMMdd_HHmm")}.pdf`);
       toast.success("PDF gerado com sucesso!");
     } catch (err) {
       console.error(err);
@@ -259,7 +260,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
       ws3["!cols"] = [{ wch: 25 }, { wch: 15 }];
       XLSX.utils.book_append_sheet(wb, ws3, "Resumo Frota");
 
-      XLSX.writeFile(wb, `Fremix_Dados_${format(new Date(), "yyyyMMdd_HHmm")}.xlsx`);
+      XLSX.writeFile(wb, `${currentCompanyShort()}_Dados_${format(new Date(), "yyyyMMdd_HHmm")}.xlsx`);
       toast.success("Excel gerado com sucesso!");
     } catch (err) {
       console.error(err);
@@ -272,7 +273,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
   // ── WhatsApp ─────────────────────────────────────────────
   const shareWhatsApp = () => {
     const msg = encodeURIComponent(
-      `📊 *FREMIX — Painel de Controle*\n` +
+      `📊 *${currentCompanyShortName()} — Painel de Controle*\n` +
       `📅 ${periodLabel()}\n\n` +
       `🟢 Produzindo: ${counts.em_obra}\n` +
       `🟡 Em Trânsito: ${counts.transporte}\n` +

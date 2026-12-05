@@ -6,6 +6,7 @@
  * Registra quando um equipamento é transportado (carreta própria ou terceirizada).
  * Gera automaticamente o diário de equipamento do dia com work_status "Em Transporte".
  */
+import { currentCompanyId } from "@/config/company";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -21,7 +22,6 @@ import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { sortOgsData } from "@/hooks/useOgsReference";
 import { useEquipamentoTipos } from "@/hooks/useEquipamentoTipos";
 
-const COMPANY_ID = "a1b2c3d4-e5f6-7890-abcd-ef1234567890";
 const CARRETAS_PROPRIAS = ["PR001", "PR007"];
 
 interface Equipamento {
@@ -98,9 +98,9 @@ export default function TransporteEquipamentos() {
   async function carregarDados() {
     setLoading(true);
     const [eqRes, ogsRes, transpRes] = await Promise.all([
-      (supabase as any).from("equipamentos").select("id, frota, tipo, nome").eq("company_id", COMPANY_ID).eq("status", "ativo").order("tipo").order("frota"),
+      (supabase as any).from("equipamentos").select("id, frota, tipo, nome").eq("company_id", currentCompanyId()).eq("status", "ativo").order("tipo").order("frota"),
       (supabase as any).from("ogs_reference").select("ogs_number, client_name, location_address"),
-      (supabase as any).from("equipamento_transportes").select("*").eq("company_id", COMPANY_ID).order("data", { ascending: false }).order("created_at", { ascending: false }).limit(100),
+      (supabase as any).from("equipamento_transportes").select("*").eq("company_id", currentCompanyId()).order("data", { ascending: false }).order("created_at", { ascending: false }).limit(100),
     ]);
     if (eqRes.data) setEquipamentos(eqRes.data);
     if (ogsRes.data) setOgsList(sortOgsData(ogsRes.data));
@@ -183,7 +183,7 @@ export default function TransporteEquipamentos() {
           .from("equipment_diaries")
           .select("meter_final, odometer_final")
           .eq("equipment_fleet", equipSel)
-          .eq("company_id", COMPANY_ID)
+          .eq("company_id", currentCompanyId())
           .order("date", { ascending: false })
           .limit(1)
           .maybeSingle();
@@ -197,7 +197,7 @@ export default function TransporteEquipamentos() {
         .select("id")
         .eq("equipment_fleet", equipSel)
         .eq("date", data)
-        .eq("company_id", COMPANY_ID)
+        .eq("company_id", currentCompanyId())
         .maybeSingle();
 
       let diaryId: string | null = null;
@@ -208,7 +208,7 @@ export default function TransporteEquipamentos() {
         const { data: novoDiario, error: diaryErr } = await (supabase as any)
           .from("equipment_diaries")
           .insert({
-            company_id: COMPANY_ID,
+            company_id: currentCompanyId(),
             date: data,
             equipment_fleet: equipSel,
             equipment_type: equip?.tipo ?? "",
@@ -242,7 +242,7 @@ export default function TransporteEquipamentos() {
       const { error: transpErr } = await (supabase as any)
         .from("equipamento_transportes")
         .insert({
-          company_id: COMPANY_ID,
+          company_id: currentCompanyId(),
           equipment_id: equip?.id ?? null,
           equipment_fleet: equipSel,
           equipment_type: equip?.tipo ?? "",

@@ -4,9 +4,8 @@ import { ArrowLeft, Plus, ClipboardCheck, Calendar, User, CheckCircle, Clock, Al
 import { supabase } from "@/integrations/supabase/client";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 interface Inspecao {
   id: string;
@@ -54,7 +53,7 @@ export default function SSTInspecoes() {
         for (let offset = 0; ; offset += pageSize) {
           const { data, error } = await supabase.from("sst_inspections")
             .select("id,nome_obra,cliente,tecnico_responsavel,data_inspecao,status,created_at")
-            .eq("company_id", COMPANY_ID)
+            .eq("company_id", currentCompanyId())
             .order("data_inspecao", { ascending: false })
             .order("id", { ascending: false })
             .range(offset, offset + pageSize - 1);

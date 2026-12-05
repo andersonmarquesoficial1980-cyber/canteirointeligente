@@ -9,9 +9,8 @@ import { QRCodeSVG } from "qrcode.react";
 import { supabase } from "@/integrations/supabase/client";
 import logoCi from "@/assets/logo-workflux.png";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 const BASE_URL = "https://app.workflux.com.br";
 
 interface TruckReg {
@@ -35,7 +34,7 @@ export default function CarreteirosQRPrint() {
   const printRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    supabase.from("truck_registry").select("*").eq("company_id", COMPANY_ID).order("placa")
+    supabase.from("truck_registry").select("*").eq("company_id", currentCompanyId()).order("placa")
       .then(({ data }) => { if (data) setTrucks(data as any); setLoading(false); });
   }, []);
 

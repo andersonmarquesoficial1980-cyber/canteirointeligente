@@ -28,9 +28,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { useNavigationTrail } from "@/hooks/useNavigationTrail";
 import { NavigationTrail } from "@/components/navigation/NavigationTrail";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId, DEFAULT_COMPANY_ID } from "@/config/company";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 type FonteInfo = "diario_manual" | "diario_auto" | "setor_cadastro" | "sem_info";
 type StatusOperacao = "trabalhando" | "disposicao" | "manutencao" | "transporte" | "folga" | "patio" | "sem_info";
@@ -235,7 +234,7 @@ export default function GestaoFrotasRastreamento() {
     const { data: equips } = await (supabase as any)
       .from("equipamentos")
       .select("id, frota, tipo, setor, status")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .eq("status", "ativo")
       .not("frota", "is", null)
       .order("tipo").order("frota");
@@ -249,7 +248,7 @@ export default function GestaoFrotasRastreamento() {
     const { data: diarios } = await supabase
       .from("equipment_diaries")
       .select("equipment_fleet, date, work_status, location_address, ogs_number, operator_name, is_auto, status")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .in("status", ["enviado", "auto"])
       .in("equipment_fleet", frotas)
       .gte("date", (() => { const d = new Date(); d.setDate(d.getDate() - 90); return d.toISOString().split("T")[0]; })())
@@ -260,13 +259,13 @@ export default function GestaoFrotasRastreamento() {
       .from("equipamento_transportes")
       .select("equipment_fleet, transportador_nome, destino_descricao, destino_ogs, data")
       .eq("data", hoje)
-      .eq("company_id", COMPANY_ID);
+      .eq("company_id", currentCompanyId());
 
     // 4. Diários de hoje sem filtro por frota — para detectar erro de apontamento
     const { data: diariosHojeRaw } = await (supabase as any)
       .from("equipment_diaries")
       .select("equipment_fleet, date, status")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .in("status", ["enviado", "auto"])
       .eq("date", hoje)
       .not("equipment_fleet", "is", null);
@@ -439,7 +438,7 @@ export default function GestaoFrotasRastreamento() {
     if (!dryRun) setAutoRunResult(null);
 
     try {
-      const companyForAuto = COMPANY_ID === "a1b2c3d4-e5f6-7890-abcd-ef1234567890" ? undefined : COMPANY_ID;
+      const companyForAuto = currentCompanyId() === DEFAULT_COMPANY_ID ? undefined : currentCompanyId();
       const { data, error } = await supabase.functions.invoke("auto-patio-diary", {
         body: {
           company_id: companyForAuto,

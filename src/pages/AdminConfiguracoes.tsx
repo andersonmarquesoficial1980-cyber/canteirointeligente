@@ -34,7 +34,7 @@ import { useDesktopWorkspace } from "@/hooks/useDesktopWorkspace";
 import { useNavigationTrail } from "@/hooks/useNavigationTrail";
 import { NavigationTrail } from "@/components/navigation/NavigationTrail";
 import { startImpersonation } from "@/hooks/useImpersonation";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId, PLATFORM_OWNER_EMAILS, currentCompanyShortName, currentCompanyShort } from "@/config/company";
 import UsersManagerExternal from "@/components/admin/UsersManager";
 import FuncionariosManager from "@/components/admin/FuncionariosManager";
 import CentrosCustoManager from "@/components/admin/CentrosCustoManager";
@@ -53,10 +53,7 @@ import { dbStatusToPainel, painelStatusToDb, STATUS_PAINEL_OPTIONS, type StatusP
 const FleetDashboard = lazy(() => import("./FleetDashboard"));
 const UnifiedEquipmentView = lazy(() => import("@/components/admin/UnifiedEquipmentView"));
 
-const OWNER_ONLY_ADMIN_EMAILS = new Set([
-  "andersonmarquesoficial1980@gmail.com",
-  "anderson@fremix.workflux.app",
-]);
+const OWNER_ONLY_ADMIN_EMAILS = new Set(PLATFORM_OWNER_EMAILS);
 
 const VINCULO_OPTIONS = [
   "FRESADORA", "BOBCAT", "VIBRO", "KMA",
@@ -533,7 +530,7 @@ function MaquinasManager() {
   }, []);
   const [categoria, setCategoria] = useState("");
   const [condicao, setCondicao] = useState("PROPRIO");
-  const [empresa, setEmpresa] = useState("FREMIX");
+  const [empresa, setEmpresa] = useState(currentCompanyShortName());
   const [vinculos, setVinculos] = useState<string[]>(["TODOS"]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editFrota, setEditFrota] = useState("");
@@ -624,7 +621,7 @@ function MaquinasManager() {
       setStatusPainel("OPERACIONAL");
       setCategoria("");
       setCondicao("PROPRIO");
-      setEmpresa("FREMIX");
+      setEmpresa(currentCompanyShortName());
       setVinculos(["TODOS"]);
     }
   };
@@ -769,10 +766,10 @@ function MaquinasManager() {
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
             <Label className="text-xs text-muted-foreground">Condição</Label>
-            <Select value={condicao} onValueChange={v => { setCondicao(v); setEmpresa(v === "PROPRIO" ? "FREMIX" : ""); }}>
+            <Select value={condicao} onValueChange={v => { setCondicao(v); setEmpresa(v === "PROPRIO" ? currentCompanyShortName() : ""); }}>
               <SelectTrigger className="h-11 bg-secondary border-border"><SelectValue placeholder="Selecione" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="PROPRIO">Próprio (Fremix)</SelectItem>
+                <SelectItem value="PROPRIO">Próprio ({currentCompanyShort()})</SelectItem>
                 <SelectItem value="TERCEIRO">Terceiro (Locado/Alugado)</SelectItem>
               </SelectContent>
             </Select>
@@ -913,10 +910,10 @@ function MaquinasManager() {
                   </div>
                   <div className="space-y-1">
                     <Label className="text-xs text-muted-foreground">Condição</Label>
-                    <Select value={editCondicao} onValueChange={v => { setEditCondicao(v); if (v === "PROPRIO") setEditEmpresa("FREMIX"); }}>
+                    <Select value={editCondicao} onValueChange={v => { setEditCondicao(v); if (v === "PROPRIO") setEditEmpresa(currentCompanyShortName()); }}>
                       <SelectTrigger className="h-9 bg-secondary border-border text-sm"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="PROPRIO">Próprio (Fremix)</SelectItem>
+                        <SelectItem value="PROPRIO">Próprio ({currentCompanyShort()})</SelectItem>
                         <SelectItem value="TERCEIRO">Terceiro (Locado/Alugado)</SelectItem>
                       </SelectContent>
                     </Select>
@@ -2324,7 +2321,7 @@ function TruckRegistryManager() {
       placa: String(eq.extracted_placa || "").trim().toUpperCase(),
       modelo: eq.frota || null,
       cor: null,
-      fornecedor: eq.empresa_proprietaria || "FREMIX",
+      fornecedor: eq.empresa_proprietaria || currentCompanyShortName(),
       company_id: eq.company_id || userCompanyId,
       // A tabela permite default 0; após importar, o admin ajusta com a capacidade real de cada caminhão.
       capacidade_m3: 0,
@@ -4546,7 +4543,6 @@ function LixeiraManager() {
 }
 
 // ─── SST Responsáveis Manager ──────────────────────────────────────────────────────────────────
-const COMPANY_ID_ADMIN = DEFAULT_COMPANY_ID;
 const CARGOS = [
   { key: "engenheiro", label: "Engenheiro da Obra" },
   { key: "encarregado", label: "Encarregado da Obra" },
@@ -4736,7 +4732,7 @@ function SSTResponsaveisManager() {
 
   async function load() {
     setLoading(true);
-    const { data } = await supabase.from("sst_responsaveis" as any).select("*").eq("company_id", COMPANY_ID_ADMIN).order("cargo").order("nome");
+    const { data } = await supabase.from("sst_responsaveis" as any).select("*").eq("company_id", currentCompanyId()).order("cargo").order("nome");
     if (data) setLista(data as any);
     setLoading(false);
   }
@@ -4746,7 +4742,7 @@ function SSTResponsaveisManager() {
   async function adicionar() {
     if (!novoNome.trim()) return;
     setSalvando(true);
-    const { error } = await supabase.from("sst_responsaveis" as any).insert({ company_id: COMPANY_ID_ADMIN, nome: novoNome.trim().toUpperCase(), cargo: novoCargo });
+    const { error } = await supabase.from("sst_responsaveis" as any).insert({ company_id: currentCompanyId(), nome: novoNome.trim().toUpperCase(), cargo: novoCargo });
     if (!error) { setNovoNome(""); toast({ title: "Adicionado!" }); await load(); }
     else toast({ title: "Erro", description: error.message, variant: "destructive" });
     setSalvando(false);

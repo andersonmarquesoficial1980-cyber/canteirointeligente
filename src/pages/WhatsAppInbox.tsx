@@ -6,10 +6,9 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 import { useSmartBack } from "@/hooks/useSmartBack";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 const SUPABASE_FUNCTIONS_URL = import.meta.env.VITE_SUPABASE_FUNCTIONS_URL || "https://ucgcqexunnsrffzrfhqu.supabase.co/functions/v1";
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 const INSTANCE = "fremix-rh";
@@ -79,7 +78,7 @@ export default function WhatsAppInbox() {
     const { data } = await supabase
       .from("wha_conversations")
       .select("*, employees(name, matricula)")
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .order("last_message_at", { ascending: false })
       .limit(100);
     if (data) setConversations(data as any);

@@ -5,9 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import ProgramacoesDoDia from "@/components/ProgramacoesDoDia";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { DEFAULT_COMPANY_ID } from "@/config/company";
+import { currentCompanyId } from "@/config/company";
 
-const COMPANY_ID = DEFAULT_COMPANY_ID;
 
 const HUB_ITEMS = [
   {
@@ -38,7 +37,7 @@ export default function SSTHome() {
     (supabase as any)
       .from("sst_inspections")
       .select("id", { count: "exact", head: true })
-      .eq("company_id", COMPANY_ID)
+      .eq("company_id", currentCompanyId())
       .then(({ count }: any) => { if (count !== null) setTotalInspecoes(count); });
   }, []);
 
