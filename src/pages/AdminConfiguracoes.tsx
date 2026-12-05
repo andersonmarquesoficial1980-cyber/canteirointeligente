@@ -18,6 +18,7 @@ import {
   Wrench, Factory, Hammer, Mail, ShieldCheck, LogOut, UserMinus, UserCheck, X, Unlock, Bell,
   Target, ClipboardList, Search, Eye, EyeOff, Shield, FileSpreadsheet, Bus, Receipt, Loader2, HardHat, FileText, Settings, LogIn,
   Briefcase, Building2, Fuel, DollarSign,
+  Activity,
 } from "lucide-react";
 import { useFuncoes } from "@/hooks/useFuncoes";
 import { useEmpresasParceiras } from "@/hooks/useEmpresasParceiras";
@@ -40,6 +41,7 @@ import FuncionariosManager from "@/components/admin/FuncionariosManager";
 import CentrosCustoManager from "@/components/admin/CentrosCustoManager";
 import EquipesManager from "@/components/admin/EquipesManager";
 import LaboratoriosManager from "@/components/admin/LaboratoriosManager";
+import UsoSistemaManager from "@/components/admin/UsoSistemaManager";
 import EncarregadosManager from "@/components/admin/EncarregadosManager";
 import EngenheirosManager from "@/components/admin/EngenheirosManager";
 
@@ -4071,6 +4073,7 @@ const MENU_SECTIONS = [
   { key: "tarifas_vt", label: "Tarifas de VT", icon: Bus },
   { key: "lixeira", label: "Lixeira (30 dias)", icon: Trash2 },
   { key: "auditoria", label: "Log de Auditoria", icon: Shield },
+  { key: "uso", label: "Uso do sistema", icon: Activity },
   { key: "operadores_habilitados", label: "Cadastros do Sistema", icon: ShieldCheck },
   { key: "roles", label: "Admin Roles", icon: ShieldCheck },
   { key: "engenheiros_ogs", label: "Engenheiros por OGS", icon: HardHat },
@@ -5263,6 +5266,7 @@ export default function AdminConfiguracoes() {
     return baseSections.filter((item) =>
       (item.key !== "permissoes" || isOwnerAdmin || canManagePermissions)
       && (item.key !== "roles" || isOwnerAdmin)
+      && (item.key !== "uso" || isOwnerAdmin)
       && (item.key !== "visao_equipamentos" || isDesktop)
     );
   }, [isSuperAdmin, permissions?.is_admin, allowedSections, isOwnerAdmin, canManagePermissions, isDesktop]);
@@ -5316,6 +5320,7 @@ export default function AdminConfiguracoes() {
       case "funcionarios": return <FuncionariosManager />;
       case "equipes": return <EquipesManager />;
       case "laboratorios": return <LaboratoriosManager />;
+      case "uso": return isOwnerAdmin ? <UsoSistemaManager /> : null;
       case "centros_custo": return <CentrosCustoManager />;
       case "encarregados": return <EncarregadosManager />;
       case "engenheiros": return <EngenheirosManager />;

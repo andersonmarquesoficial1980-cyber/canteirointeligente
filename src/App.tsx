@@ -1,5 +1,6 @@
 // CRITICAL CORE: DO NOT ALTER MODULE ARRAY, VERTICAL LAYOUT OR USER CREATION FLOW.
 // @UI-LOCK: MANDATORY MODULES AND VERTICAL LAYOUT. DO NOT REMOVE.
+import { UsageTracker } from "@/components/UsageTracker";
 import { useDashboardsAcesso } from "@/hooks/useDashboardsAcesso";
 import React, { useState, useEffect, Suspense } from "react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
@@ -663,6 +664,7 @@ const App = () => {
         <Sonner />
         <BrowserRouter>
           <ImpersonationBanner />
+          <UsageTracker />
           <OfflineIndicator
             isOnline={isOnline}
             pendingCount={pendingCount}
