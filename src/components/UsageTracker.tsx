@@ -23,8 +23,11 @@ export function UsageTracker() {
     const rota = normalizarRota(pathname);
     if (rota === "/" || rota.startsWith("/login") || rota.startsWith("/auth")) return;
     const agora = Date.now();
-    if (ultimo.current && ultimo.current.rota === rota && agora - ultimo.current.em < 60_000) return;
+    let anterior = ultimo.current;
+    try { anterior = anterior || JSON.parse(sessionStorage.getItem("wf_uso_ultimo") || "null"); } catch { /* ignora */ }
+    if (anterior && anterior.rota === rota && agora - anterior.em < 60_000) return;
     ultimo.current = { rota, em: agora };
+    try { sessionStorage.setItem("wf_uso_ultimo", JSON.stringify(ultimo.current)); } catch { /* ignora */ }
 
     const timer = window.setTimeout(async () => {
       try {
