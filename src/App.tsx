@@ -642,8 +642,8 @@ function AppRoutes() {
         <Route path="/relatorios/checklist" element={<RequireModule moduleId="relatorios"><RelatorioChecklist /></RequireModule>} />
         <Route path="/relatorios/combustivel" element={<RequireModule moduleId="relatorios"><RelatorioCombustivel /></RequireModule>} />
         <Route path="/relatorios/controle-lancamentos" element={<RequireModule moduleId="relatorios"><RelatorioControleLancamentos /></RequireModule>} />
-        <Route path="/relatorios/controle-rdo" element={<RequireModule moduleId="relatorios"><RelatorioControleRdo /></RequireModule>} />
-        <Route path="/relatorios/divergencias-rdo-diarios" element={<RequireModule moduleId="relatorios"><RelatorioDivergenciasRdoDiarios /></RequireModule>} />
+        <Route path="/relatorios/controle-rdo" element={<Navigate to="/dashboards/central-operacoes?aba=cobertura" replace />} />
+        <Route path="/relatorios/divergencias-rdo-diarios" element={<Navigate to="/dashboards/central-operacoes?aba=divergencias" replace />} />
 
         <Route path="*" element={<NotFound />} />
       </Routes>

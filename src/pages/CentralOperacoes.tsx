@@ -4,7 +4,7 @@
  * Regras de cálculo: src/lib/centralOperacoes.ts (fonte única; não recalcular aqui).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Download, Maximize2, Minimize2, Pause, Play, RefreshCw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { addDaysLocalISO, toSaoPauloISODate } from "@/lib/date-local";
-import { AbaCruzamento, AbaDivergencias, AbaMedidores } from "@/components/relatorios/CentralOperacoesAbas";
+import { AbaCruzamento, AbaMedidores } from "@/components/relatorios/CentralOperacoesAbas";
+import RelatorioDivergenciasRdoDiarios from "@/pages/RelatorioDivergenciasRdoDiarios";
+import RelatorioControleRdo from "@/pages/RelatorioControleRdo";
 import {
   agruparPorLocal, FONTE_LABEL, norm, ogsKey, resumoCentral, situacaoEquipamentos, situacaoObras, situacaoPessoas,
   type DiarioLite, type EmployeeBase, type EquipamentoBase, type EquipamentoSituacao, type OgsLite,
@@ -23,6 +25,7 @@ const JANELA_DIAS = 30;
 const TABS = [
   { id: "hoje", label: "Hoje" }, { id: "equipamentos", label: "Equipamentos" },
   { id: "pessoas", label: "Pessoas" }, { id: "obras", label: "Obras" },
+  { id: "cobertura", label: "Cobertura RDO" },
   { id: "divergencias", label: "Divergências RDO × Diário" }, { id: "medidores", label: "Horímetro / Odômetro" }, { id: "cruzamento", label: "Cruzamento de lançamentos" },
 ] as const;
 const ABAS_TV: TabId[] = ["hoje", "equipamentos", "pessoas", "obras"]; // abas sob demanda não entram na rotação da TV
@@ -105,7 +108,9 @@ export default function CentralOperacoes() {
   const [carregando, setCarregando] = useState(false);
   const [atualizado, setAtualizado] = useState("");
   const [hoje, setHoje] = useState(toSaoPauloISODate());
-  const [aba, setAba] = useState<TabId>("hoje");
+  const [searchParams] = useSearchParams();
+  const abaUrl = searchParams.get("aba");
+  const [aba, setAba] = useState<TabId>(TABS.some((t) => t.id === abaUrl) ? (abaUrl as TabId) : "hoje");
   const [limiteEq, setLimiteEq] = useState(2);
   const [limitePe, setLimitePe] = useState(4);
   const [busca, setBusca] = useState("");
@@ -433,7 +438,8 @@ export default function CentralOperacoes() {
           )}
         </>}
 
-        {aba === "divergencias" && profile?.company_id && <AbaDivergencias companyId={profile.company_id} />}
+        {aba === "divergencias" && profile?.company_id && <RelatorioDivergenciasRdoDiarios embedded />}
+        {aba === "cobertura" && profile?.company_id && <RelatorioControleRdo embedded />}
 
         {aba === "medidores" && profile?.company_id && <AbaMedidores companyId={profile.company_id} />}
         {aba === "cruzamento" && profile?.company_id && <AbaCruzamento companyId={profile.company_id} />}

@@ -31,8 +31,6 @@ const TIPOS_RELATORIO = [
   { id: "producao_infra", label: "Produção de Infra (RDO)", icon: Building2, desc: "Produção de infraestrutura por período, OGS e apontador" },
   { id: "producao_pavimentacao", label: "Produção de Pavimentação (RDO)", icon: Route, desc: "Produção de pavimentação por período, OGS e apontador" },
   { id: "controle_lancamentos", label: "Controle de Lançamentos", icon: ListChecks, desc: "Visão gerencial dos diários por usuário e por equipamento" },
-  { id: "controle_rdo", label: "Controle de RDO", icon: ListChecks, desc: "Quais equipamentos e funcionários cadastrados não aparecem nos RDOs, dia a dia" },
-  { id: "divergencias_rdo_diarios", label: "Divergências RDO × Diários", icon: ScanSearch, desc: "Conferir equipamentos e operadores por data ou período" },
 ];
 
 function fmtDate(d: string) {
@@ -412,8 +410,6 @@ export default function RelatoriosHome() {
                   if (t.id === "producao_infra") { navigate(withReturnTo(`/relatorios/producao-infra${origemQueryPrefix}`)); return; }
                   if (t.id === "producao_pavimentacao") { navigate(withReturnTo(`/relatorios/producao-pavimentacao${origemQueryPrefix}`)); return; }
                   if (t.id === "controle_lancamentos") { navigate(withReturnTo(`/relatorios/controle-lancamentos${origemQueryPrefix}`)); return; }
-                  if (t.id === "controle_rdo") { navigate(withReturnTo(`/relatorios/controle-rdo${origemQueryPrefix}`)); return; }
-                  if (t.id === "divergencias_rdo_diarios") { navigate(withReturnTo(`/relatorios/divergencias-rdo-diarios${origemQueryPrefix}`)); return; }
                   if (t.id === "abastecimento") {
                     const hoje = toLocalISODate();
                     const now = new Date();

@@ -73,7 +73,7 @@ function Matriz({ dias, cells, onCell }: { dias: string[]; cells: DayCell[]; onC
   );
 }
 
-export default function RelatorioControleRdo() {
+export default function RelatorioControleRdo({ embedded = false }: { embedded?: boolean } = {}) {
   const goBack = useSmartBack("/relatorios");
   const { profile } = useUserProfile();
   const companyId = profile?.company_id;
@@ -237,10 +237,10 @@ export default function RelatorioControleRdo() {
   return (
     <>
       <style>{`@media print { .no-print { display: none !important; } body { background: white !important; } }`}</style>
-      <div className="min-h-screen bg-gray-50">
+      <div className={embedded ? "bg-gray-50 rounded-xl overflow-hidden text-gray-900" : "min-h-screen bg-gray-50"}>
         <div className="bg-gradient-to-r from-slate-800 to-slate-700 text-white shadow-lg no-print">
           <div className="w-full px-4 2xl:px-8 py-4 flex items-center gap-3">
-            <button onClick={goBack} className="p-2 hover:bg-white/10 rounded-lg" aria-label="Voltar"><ArrowLeft size={20} /></button>
+            {!embedded && <button onClick={goBack} className="p-2 hover:bg-white/10 rounded-lg" aria-label="Voltar"><ArrowLeft size={20} /></button>}
             <div className="flex-1">
               <h1 className="text-xl font-bold">Controle de RDO</h1>
               <p className="text-slate-300 text-sm">Quem e o quê não apareceu nos RDOs — equipamentos e funcionários cadastrados</p>

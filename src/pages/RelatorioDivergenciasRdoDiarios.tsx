@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Download, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -41,12 +41,13 @@ async function readChildren(table: string, fields: string, ids: string[]) {
   return result;
 }
 
-export default function RelatorioDivergenciasRdoDiarios() {
+export default function RelatorioDivergenciasRdoDiarios({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
   const goBack = useSmartBack("/relatorios");
   const { profile } = useUserProfile();
-  const [start, setStart] = useState(toLocalISODate());
-  const [end, setEnd] = useState(toLocalISODate());
+  const ontem = toLocalISODate(new Date(Date.now() - 86400000));
+  const [start, setStart] = useState(embedded ? ontem : toLocalISODate());
+  const [end, setEnd] = useState(embedded ? ontem : toLocalISODate());
   const [loaded, setLoaded] = useState<{ start: string; end: string } | null>(null);
   const [rows, setRows] = useState<DiaryDivergence[]>([]);
   const [totals, setTotals] = useState({ rdos: 0, diarios: 0 });
@@ -56,6 +57,9 @@ export default function RelatorioDivergenciasRdoDiarios() {
   const [search, setSearch] = useState("");
   const visible = rows.filter(row => (kind === "todos" || row.kind === kind) &&
     (!search.trim() || [row.frota, row.ogs, row.operator, row.encarregado].join(" ").toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
+
+  // Na Central de Operações a aba já abre consultando (ontem).
+  useEffect(() => { if (embedded && profile?.company_id && !loaded && !busy) void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [embedded, profile?.company_id]);
 
   async function load() {
     if (!profile?.company_id || !start || !end || start > end) {
@@ -96,9 +100,9 @@ export default function RelatorioDivergenciasRdoDiarios() {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
   }
 
-  return <div className="max-w-7xl mx-auto p-4 space-y-5">
+  return <div className={embedded ? "space-y-5" : "max-w-7xl mx-auto p-4 space-y-5"}>
     <header className="flex gap-3 items-start">
-      <Button variant="outline" size="icon" aria-label="Voltar" onClick={() => goBack()}><ArrowLeft className="w-4 h-4" /></Button>
+      {!embedded && <Button variant="outline" size="icon" aria-label="Voltar" onClick={() => goBack()}><ArrowLeft className="w-4 h-4" /></Button>}
       <div><h1 className="text-xl font-bold">Divergências RDO × Diários de Equipamento</h1>
         <p className="text-sm text-muted-foreground">Conferência operacional; divergências são indícios, não faltas comprovadas. Nenhum lançamento é alterado aqui.</p></div>
     </header>
