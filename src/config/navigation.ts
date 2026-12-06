@@ -1,6 +1,5 @@
-// @UI-LOCK: MANDATORY MODULES AND VERTICAL LAYOUT. DO NOT ALTER THIS STRUCTURE.
-// STATIC_UI_LOCK: MANDATORY MODULES — NEVER remove items or alter order.
-// This file is the single source of truth for HUB navigation.
+// Fonte única da navegação do HUB (Home e barra lateral).
+// Menu organizado por áreas (decisão do Anderson, 05/12/2026). Cada usuário continua vendo só os módulos liberados.
 // It is intentionally decoupled from any database or Edge Function logic.
 
 import { ClipboardList, Cog, Truck, Users, ShieldCheck, ListChecks, CalendarClock, FileCheck, Wrench, Fuel, BarChart3, LayoutDashboard, Car, UserCheck, Receipt, HardHat, FolderOpen, Calculator, LineChart, UtensilsCrossed, ClipboardCheck } from "lucide-react";
@@ -31,3 +30,27 @@ export const HUB_MODULES = [
   { id: "refeicoes", label: "WF Refeições", subtitle: "Pedidos e entregas de marmitas", icon: UtensilsCrossed, route: "/refeicoes", adminOnly: false },
   { id: "admin", label: "Painel de Controle", subtitle: "Gestão e configurações", icon: ShieldCheck, route: "/admin/configuracoes", adminOnly: true },
 ] as const;
+
+/** Áreas do menu, na ordem em que aparecem. Módulo fora de qualquer área cai em "Outros" (nada some). */
+export const MENU_AREAS: { id: string; label: string; modulos: string[] }[] = [
+  { id: "obras", label: "Obras", modulos: ["obras", "engenharia", "encarregado"] },
+  { id: "equipamentos", label: "Equipamentos", modulos: ["equipamentos", "checklist", "manutencao", "gestao-frotas", "medicoes"] },
+  { id: "abastecimento", label: "Central de Abastecimento", modulos: ["abastecimento"] },
+  { id: "logistica", label: "Logística", modulos: ["carreteiros", "programador", "demandas", "suprimentos"] },
+  { id: "pessoas", label: "Pessoas", modulos: ["gestao-pessoas", "sst", "refeicoes"] },
+  { id: "gestao", label: "Gestão", modulos: ["relatorios", "dashboards", "orcamentos", "planejamento"] },
+  { id: "admin", label: "Administração", modulos: ["admin"] },
+];
+
+/** Agrupa os módulos liberados por área, mantendo a ordem das áreas e omitindo áreas vazias. */
+export function agruparPorArea<T extends { id: string }>(modules: readonly T[]): { id: string; label: string; modules: T[] }[] {
+  const usados = new Set<string>();
+  const grupos = MENU_AREAS.map((a) => {
+    const lista = a.modulos.map((id) => modules.find((m) => m.id === id)).filter(Boolean) as T[];
+    lista.forEach((m) => usados.add(m.id));
+    return { id: a.id, label: a.label, modules: lista };
+  }).filter((g) => g.modules.length > 0);
+  const resto = modules.filter((m) => !usados.has(m.id));
+  if (resto.length) grupos.push({ id: "outros", label: "Outros", modules: resto });
+  return grupos;
+}

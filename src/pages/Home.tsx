@@ -9,6 +9,7 @@ import { DiaryDeadlineBanner } from "@/components/DiaryDeadlineAlerts";
 import logoCi from "@/assets/logo-workflux.png";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { supabase } from "@/integrations/supabase/client";
+import { agruparPorArea } from "@/config/navigation";
 import { useHubAccess } from "@/hooks/useHubAccess";
 import { useDesktopWorkspace } from "@/hooks/useDesktopWorkspace";
 import { DesktopHome } from "@/components/workspace/DesktopHome";
@@ -119,26 +120,30 @@ export default function Home() {
             ))}
           </div>
         )}
-        {!loading && modules
-          .map(mod => {
+        {!loading && agruparPorArea(modules).map(grupo => (
+          <section key={grupo.id} aria-label={grupo.label} className="space-y-3">
+            {modules.length > 3 && <h2 className="px-1 pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{grupo.label}</h2>}
+            {grupo.modules.map(mod => {
             const Icon = mod.icon;
-            return (
-              <button
-                key={mod.id}
-                onClick={() => navigate(mod.route)}
-                className="group relative flex items-center gap-4 rounded-xl border border-border bg-card text-card-foreground p-4 min-h-20 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
-              >
-                <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-accent shrink-0">
-                  <Icon className="w-6 h-6 text-primary" />
-                </div>
-                <div className="text-left">
-                  <span className="block text-base leading-snug font-display font-semibold tracking-tight">{mod.label}</span>
-                  <span className="block text-sm text-muted-foreground mt-1">{mod.subtitle}</span>
-                </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground ml-auto shrink-0" />
-              </button>
-            );
-          })}
+              return (
+                <button
+                  key={mod.id}
+                  onClick={() => navigate(mod.route)}
+                  className="group relative flex items-center gap-4 rounded-xl border border-border bg-card text-card-foreground p-4 min-h-20 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
+                >
+                  <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-accent shrink-0">
+                    <Icon className="w-6 h-6 text-primary" />
+                  </div>
+                  <div className="text-left">
+                    <span className="block text-base leading-snug font-display font-semibold tracking-tight">{mod.label}</span>
+                    <span className="block text-sm text-muted-foreground mt-1">{mod.subtitle}</span>
+                  </div>
+                  <ChevronRight className="w-5 h-5 text-muted-foreground ml-auto shrink-0" />
+                </button>
+              );
+            })}
+          </section>
+        ))}
 
         {isSuperAdmin && (
           <button

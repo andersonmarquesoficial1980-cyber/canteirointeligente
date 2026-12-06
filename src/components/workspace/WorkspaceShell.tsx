@@ -1,3 +1,4 @@
+import { agruparPorArea } from "@/config/navigation";
 import type { MouseEvent, ReactNode } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Crown, LayoutDashboard, User } from "lucide-react";
@@ -20,8 +21,10 @@ export function WorkspaceShell({ access, children }: { access: HubAccess; childr
       </div>
       <nav aria-label="Módulos" className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4 space-y-1">
         <NavLink to="/" end onClick={e => preserveCurrent(e, "/")} className={linkStyle}><LayoutDashboard className="w-4 h-4 shrink-0" aria-hidden="true" />Início</NavLink>
-        <p className="px-3 pt-5 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-300">Módulos</p>
-        {access.loading ? <p role="status" className="px-3 py-4 text-sm text-slate-300">Carregando acessos…</p> : access.modules.map(mod => <NavLink key={mod.id} to={mod.route} onClick={e => preserveCurrent(e, mod.route)} className={linkStyle}><mod.icon className="w-4 h-4 shrink-0" aria-hidden="true" /><span className="leading-snug">{mod.label}</span></NavLink>)}
+        {access.loading ? <p role="status" className="px-3 py-4 text-sm text-slate-300">Carregando acessos…</p> : agruparPorArea(access.modules).map(grupo => <div key={grupo.id} role="group" aria-label={grupo.label} className="space-y-1">
+          <p className="px-3 pt-5 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-300">{grupo.label}</p>
+          {grupo.modules.map(mod => <NavLink key={mod.id} to={mod.route} onClick={e => preserveCurrent(e, mod.route)} className={linkStyle}><mod.icon className="w-4 h-4 shrink-0" aria-hidden="true" /><span className="leading-snug">{mod.label}</span></NavLink>)}
+        </div>)}
         {access.isSuperAdmin && !access.loading && <NavLink to="/super-admin" className={linkStyle}><Crown className="w-4 h-4 shrink-0" aria-hidden="true" />Super Admin</NavLink>}
       </nav>
       <div className="border-t border-white/10 px-3 py-3 shrink-0"><NavLink to="/perfil" className={linkStyle}><User className="w-4 h-4" aria-hidden="true" />Meu perfil</NavLink></div>
