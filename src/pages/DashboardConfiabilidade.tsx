@@ -4,6 +4,7 @@
  * e Produção × Disponibilidade (vibroacabadora em t, fresadora em m).
  * Layout TV: KPIs no cabeçalho, filtros e gráfico à esquerda, tabela fixa à direita.
  */
+import { ManutencaoAbas } from "@/components/dashboards/ManutencaoAbas";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toSaoPauloISODate } from "@/lib/date-local";
 import { useSearchParams } from "react-router-dom";
@@ -101,6 +102,7 @@ export default function DashboardConfiabilidade() {
               <h1 className="text-lg font-black leading-none text-white">Dashboards Obras · Disponibilidade e Confiabilidade</h1>
               <p className="mt-0.5 text-xs text-slate-400">Equipamentos · {de.split("-").reverse().join("/")} a {ate.split("-").reverse().join("/")}</p>
             </div>
+            <ManutencaoAbas />
           </div>
           <div className="flex items-center gap-3 text-xs text-slate-400">
             <span>Atualizado {atualizado || "—"}</span>

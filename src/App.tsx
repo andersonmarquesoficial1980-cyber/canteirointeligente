@@ -38,7 +38,6 @@ const AdminConfiguracoes = lazy(() => import("./pages/AdminConfiguracoes"));
 const AdminLancamentos = lazy(() => import("./pages/AdminLancamentos"));
 const BuscaEquipamentos = lazy(() => import("./pages/BuscaEquipamentos"));
 const BuscaRdo = lazy(() => import("./pages/BuscaRdo"));
-const DashboardAdmin = lazy(() => import("./pages/DashboardAdmin"));
 const DemandasHome = lazy(() => import("./pages/DemandasHome"));
 const DetalhesDemanda = lazy(() => import("./pages/DetalhesDemanda"));
 const Diretorio = lazy(() => import("./pages/Diretorio"));
@@ -488,12 +487,12 @@ function AppRoutes() {
         <Route path="/relatorio-equipamento/:fleet" element={<RedirectEquipamento />} />
         {/* Alias para compatibilidade */}
         <Route path="/relatorios/equipamento/:fleet" element={<RelatorioEquipamento />} />
-        <Route path="/dashboard" element={<RequireAdminOrSuperAdmin><DashboardAdmin /></RequireAdminOrSuperAdmin>} />
+        <Route path="/dashboard" element={<Navigate to="/dashboards" replace />} />
         {/* WF Dashboards — rotas canônicas. Ver /dashboards/* */}
         <Route path="/dashboards" element={<RequireModule moduleId="dashboards"><DashboardsHome /></RequireModule>} />
         <Route path="/dashboards/obras" element={<RequireModule moduleId="dashboards"><RequireDashboard id="obras"><DashboardObras /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/manutencao" element={<RequireModule moduleId="dashboards"><RequireDashboard id="manutencao"><DashboardManutencao /></RequireDashboard></RequireModule>} />
-        <Route path="/dashboards/confiabilidade" element={<RequireModule moduleId="dashboards"><RequireDashboard id="confiabilidade"><DashboardConfiabilidade /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/confiabilidade" element={<RequireModule moduleId="dashboards"><RequireDashboard id="manutencao"><DashboardConfiabilidade /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/frota" element={<RequireModule moduleId="dashboards"><RequireDashboard id="frota"><DashboardFrota /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/rdo-tecnico" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico"><RelatorioRdoTecnicoDashboard /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/rdo-tecnico-controle" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico-controle"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireDashboard></RequireModule>} />

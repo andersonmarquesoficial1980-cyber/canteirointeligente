@@ -3,6 +3,7 @@
  * Foco: OS abertas, documentos vencendo, equipamentos em manutenção.
  * Design: Dark theme elegante para TV.
  */
+import { ManutencaoAbas } from "@/components/dashboards/ManutencaoAbas";
 import { useEffect, useState, useCallback } from "react";
 import { toSaoPauloISODate } from "@/lib/date-local";
 import { useNavigate } from "react-router-dom";
@@ -158,6 +159,7 @@ export default function DashboardManutencao() {
             <h1 className="text-white font-black text-lg leading-none">Dashboards Obras · Manutenção</h1>
             <p className="text-slate-400 text-xs mt-0.5">Engenharia operacional · OS e documentos em tempo real</p>
           </div>
+          <ManutencaoAbas />
         </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2 text-slate-400 text-xs">
