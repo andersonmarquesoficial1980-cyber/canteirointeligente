@@ -490,17 +490,24 @@ export default function RelatorioFuncionario() {
           if (!data || data.length < 1000) break;
         }
         const STATUS: Record<string, string> = { ativo: "Sem RDO no período", ferias: "Férias (sem RDO)", afastado: "Afastado (sem RDO)", demitido: "Demitido (sem RDO)" };
-        const semRdo: ResultRow[] = cad
+        // Uma linha por pessoa e por dia do período (datas em UTC, sem deslocamento de fuso)
+        const dias: string[] = [];
+        for (let t = Date.parse(dataIni + "T00:00:00Z"); t <= Date.parse(dataFim + "T00:00:00Z"); t += 86400000) dias.push(new Date(t).toISOString().slice(0, 10));
+        const semRdoPessoas = cad
           .filter(e => e.name && (incluirDemitidos || e.status !== "demitido"))
-          .filter(e => !comRdoIds.has(e.id) && !comRdoNomes.has(norm(e.name)) && !(e.matricula && comRdoMats.has(norm(e.matricula))))
-          .map(e => ({
-            nome: e.name, matricula: e.matricula || null, data: "", obra_nome: "", encarregado: null,
-            funcao: e.funcoes?.nome || null, entrada: null, saida: null, turno: null,
-            clima: STATUS[e.status] || "Sem RDO no período", contratante: null, local: null,
-            equipe: e.equipe || null, responsavel: null, preenchido_por: null, tipo_rdo: null,
-            rdo_id: `sem-rdo-${e.id}`, origem_horario: "Sem RDO no período", alertas: [],
-          }));
-        setRows([...result, ...semRdo]);
+          .filter(e => !comRdoIds.has(e.id) && !comRdoNomes.has(norm(e.name)) && !(e.matricula && comRdoMats.has(norm(e.matricula))));
+        const diasUsados = semRdoPessoas.length * dias.length > 30000 ? [dataIni] : dias;
+        if (diasUsados.length === 1 && dias.length > 1) setMessageNoData("");
+        const semRdo: ResultRow[] = semRdoPessoas.flatMap(e => diasUsados.map(d => ({
+          nome: e.name, matricula: e.matricula || null, data: d, obra_nome: "", encarregado: null,
+          funcao: e.funcoes?.nome || null, entrada: null, saida: null, turno: null,
+          clima: STATUS[e.status] || "Sem RDO no período", contratante: null, local: null,
+          equipe: e.equipe || null, responsavel: null, preenchido_por: null, tipo_rdo: null,
+          rdo_id: `sem-rdo-${e.id}-${d}`, origem_horario: "Sem RDO no período",
+          alertas: diasUsados.length === 1 && dias.length > 1 ? ["Período grande: uma linha por pessoa (data = início)"] : [],
+        })));
+        const todas = [...result, ...semRdo].sort((x, y) => y.data.localeCompare(x.data) || x.nome.localeCompare(y.nome));
+        setRows(todas);
         if (result.length === 0 && semRdo.length === 0) setMessageNoData("Nenhum registro encontrado.");
 
       } else {
@@ -861,7 +868,7 @@ export default function RelatorioFuncionario() {
               </div>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground px-1">{rows.length} registro(s) encontrado(s){filterType === "todos" && ` — ${rows.filter(r => r.rdo_id.startsWith("sem-rdo-")).length} pessoa(s) sem RDO no período`}</p>
+                <p className="text-xs text-muted-foreground px-1">{rows.length} registro(s) encontrado(s){filterType === "todos" && ` — ${new Set(rows.filter(r => r.rdo_id.startsWith("sem-rdo-")).map(r => r.rdo_id.split("-").slice(2, 7).join("-").slice(0, 36))).size} pessoa(s) sem RDO no período`}</p>
                 <div
                   ref={topScrollRef}
                   onScroll={e => { if (tableScrollRef.current) tableScrollRef.current.scrollLeft = e.currentTarget.scrollLeft; }}
