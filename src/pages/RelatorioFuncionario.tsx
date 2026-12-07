@@ -36,7 +36,7 @@ interface ResultRow {
   alertas: string[];
 }
 
-type FilterType = "funcionario" | "funcao" | "obra" | "encarregado" | "quadro";
+type FilterType = "funcionario" | "funcao" | "obra" | "encarregado" | "todos" | "quadro";
 
 const hhmm = (t: string | null) => (t ? t.slice(0, 5) : "");
 const norm = (v: string | null | undefined) =>
@@ -130,6 +130,9 @@ export default function RelatorioFuncionario() {
   const [obras, setObras] = useState<string[]>([]);
   const [encarregados, setEncarregados] = useState<string[]>([]);
   const [loadingDropdowns, setLoadingDropdowns] = useState(false);
+
+  // Todos (inclui quem não está em nenhum RDO no período)
+  const [incluirDemitidos, setIncluirDemitidos] = useState(false);
 
   const [dataIni, setDataIni] = useState("");
   const [dataFim, setDataFim] = useState("");
@@ -248,6 +251,7 @@ export default function RelatorioFuncionario() {
     if (filterType === "funcao") return funcao.trim().length > 0;
     if (filterType === "obra") return obra.trim().length > 0;
     if (filterType === "encarregado") return encarregado.trim().length > 0;
+    if (filterType === "todos") return !!dataIni && !!dataFim && dataIni <= dataFim;
     return false;
   };
 
@@ -255,6 +259,7 @@ export default function RelatorioFuncionario() {
     if (filterType === "funcionario") return `Funcionário: ${busca}`;
     if (filterType === "funcao") return `Função: ${funcao}${nome ? ` | ${nome}` : " (todos)"}`;
     if (filterType === "obra") return `Obra: ${obra}`;
+    if (filterType === "todos") return `Todos os funcionários${incluirDemitidos ? " (com demitidos)" : ""}`;
     return `Encarregado: ${encarregado}`;
   };
 
@@ -413,6 +418,91 @@ export default function RelatorioFuncionario() {
         if (result.length === 0) setMessageNoData(`Nenhum funcionário encontrado para "${funcao}"${nome ? ` (${nome})` : ""} no período.`);
         setRows(result);
 
+      } else if (filterType === "todos") {
+        // Todos os lançamentos de RDO do período (paginado: o servidor limita 1000 linhas por resposta)
+        const raw: any[] = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await (supabase as any)
+            .from("rdo_efetivo")
+            .select("id, nome, funcao, entrada, saida, matricula, employee_id, rdo_id, rdo_diarios!inner(id, data, obra_nome, encarregado, turno, clima, equipe, responsavel, preenchido_por, tipo_rdo, company_id, status_validacao)")
+            .eq("rdo_diarios.company_id", profile.company_id!)
+            .neq("rdo_diarios.status_validacao", "rascunho")
+            .gte("rdo_diarios.data", dataIni)
+            .lte("rdo_diarios.data", dataFim)
+            .order("id")
+            .range(from, from + 999);
+          if (error) throw error;
+          raw.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+
+        let result: ResultRow[] = [];
+        const comRdoNomes = new Set<string>();
+        const comRdoMats = new Set<string>();
+        const comRdoIds = new Set<string>();
+        raw.forEach((r: any) => {
+          const nomes = splitNomes(r.nome);
+          const lista = nomes.length > 0 ? nomes : [""];
+          const matsRow = (r.matricula || "").split("|||").map((m: string) => m.trim());
+          if (r.employee_id) comRdoIds.add(r.employee_id);
+          lista.forEach((n: string, li: number) => {
+            const mat = (nomes.length > 1 ? matsRow[li] : r.matricula) || null;
+            if (n) comRdoNomes.add(norm(n));
+            if (mat) comRdoMats.add(norm(mat));
+            result.push({
+              nome: n,
+              data: r.rdo_diarios?.data || "",
+              obra_nome: r.rdo_diarios?.obra_nome || "",
+              encarregado: r.rdo_diarios?.encarregado || null,
+              funcao: r.funcao || null,
+              entrada: r.entrada || null,
+              saida: r.saida || null,
+              turno: r.rdo_diarios?.turno || null,
+              clima: r.rdo_diarios?.clima || null,
+              contratante: null,
+              local: null,
+              matricula: mat,
+              equipe: r.rdo_diarios?.equipe || null,
+              responsavel: r.rdo_diarios?.responsavel || null,
+              preenchido_por: r.rdo_diarios?.preenchido_por || null,
+              tipo_rdo: r.rdo_diarios?.tipo_rdo || null,
+              rdo_id: r.rdo_id,
+              origem_horario: "",
+              alertas: [],
+            });
+          });
+        });
+
+        result = await finalizar(result, profile.company_id!);
+        result.sort((a, b) => b.data.localeCompare(a.data) || a.nome.localeCompare(b.nome));
+
+        // Cadastro completo: quem não aparece em nenhum RDO do período entra com uma linha "Sem RDO no período"
+        const cad: any[] = [];
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await (supabase as any)
+            .from("employees")
+            .select("id, name, matricula, equipe, status, funcoes(nome)")
+            .eq("company_id", profile.company_id!)
+            .order("name")
+            .range(from, from + 999);
+          if (error) throw error;
+          cad.push(...(data || []));
+          if (!data || data.length < 1000) break;
+        }
+        const STATUS: Record<string, string> = { ativo: "Sem RDO no período", ferias: "Férias (sem RDO)", afastado: "Afastado (sem RDO)", demitido: "Demitido (sem RDO)" };
+        const semRdo: ResultRow[] = cad
+          .filter(e => e.name && (incluirDemitidos || e.status !== "demitido"))
+          .filter(e => !comRdoIds.has(e.id) && !comRdoNomes.has(norm(e.name)) && !(e.matricula && comRdoMats.has(norm(e.matricula))))
+          .map(e => ({
+            nome: e.name, matricula: e.matricula || null, data: "", obra_nome: "", encarregado: null,
+            funcao: e.funcoes?.nome || null, entrada: null, saida: null, turno: null,
+            clima: STATUS[e.status] || "Sem RDO no período", contratante: null, local: null,
+            equipe: e.equipe || null, responsavel: null, preenchido_por: null, tipo_rdo: null,
+            rdo_id: `sem-rdo-${e.id}`, origem_horario: "Sem RDO no período", alertas: [],
+          }));
+        setRows([...result, ...semRdo]);
+        if (result.length === 0 && semRdo.length === 0) setMessageNoData("Nenhum registro encontrado.");
+
       } else {
         // Para obra e encarregado: buscar RDOs primeiro, depois efetivo
         let rdoQuery = supabase
@@ -499,11 +589,11 @@ export default function RelatorioFuncionario() {
 
     // Horários de todos do mesmo RDO → saber se o horário é "padrão do RDO" ou individual
     const horariosPorRdo: Record<string, Set<string>> = {};
-    for (let i = 0; i < rdoIds.length; i += 150) {
+    for (let i = 0; i < rdoIds.length; i += 40) {
       const { data } = await (supabase as any)
         .from("rdo_efetivo")
         .select("rdo_id, entrada, saida")
-        .in("rdo_id", rdoIds.slice(i, i + 150));
+        .in("rdo_id", rdoIds.slice(i, i + 40));
       (data || []).forEach((h: any) => {
         (horariosPorRdo[h.rdo_id] ||= new Set()).add(`${hhmm(h.entrada)}-${hhmm(h.saida)}`);
       });
@@ -620,6 +710,9 @@ export default function RelatorioFuncionario() {
             <Button variant={filterType === "encarregado" ? "default" : "outline"} onClick={() => resetFilters("encarregado")} className="flex-1">
               Por Encarregado
             </Button>
+            <Button variant={filterType === "todos" ? "default" : "outline"} onClick={() => resetFilters("todos")} className="flex-1">
+              Todos
+            </Button>
             <Button variant={filterType === "quadro" ? "default" : "outline"} onClick={() => resetFilters("quadro")} className="flex-1">
               Quadro de Hoje
             </Button>
@@ -718,6 +811,17 @@ export default function RelatorioFuncionario() {
             </div>
           )}
 
+          {/* Todos */}
+          {filterType === "todos" && (
+            <div className="space-y-2">
+              <p className="text-[11px] text-muted-foreground">Lista todos os lançamentos de RDO do período e, ao final, as pessoas do cadastro que não aparecem em nenhum RDO nele. Informe Data Início e Data Fim.</p>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={incluirDemitidos} onChange={e => setIncluirDemitidos(e.target.checked)} />
+                Incluir demitidos sem RDO
+              </label>
+            </div>
+          )}
+
           {/* Período */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
@@ -757,7 +861,7 @@ export default function RelatorioFuncionario() {
               </div>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground px-1">{rows.length} registro(s) encontrado(s)</p>
+                <p className="text-xs text-muted-foreground px-1">{rows.length} registro(s) encontrado(s){filterType === "todos" && ` — ${rows.filter(r => r.rdo_id.startsWith("sem-rdo-")).length} pessoa(s) sem RDO no período`}</p>
                 <div
                   ref={topScrollRef}
                   onScroll={e => { if (tableScrollRef.current) tableScrollRef.current.scrollLeft = e.currentTarget.scrollLeft; }}
@@ -814,6 +918,7 @@ export default function RelatorioFuncionario() {
       <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
         r.clima === "Cancelou" ? "bg-red-100 text-red-700" :
         r.clima === "Folga" ? "bg-yellow-100 text-yellow-700" :
+        r.tipo_rdo === null && r.rdo_id.startsWith("sem-rdo-") ? "bg-slate-200 text-slate-700" :
         "bg-green-100 text-green-700"
       }`}>{r.clima || "Trabalhou"}</span>
     </td>
