@@ -4,14 +4,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { LogIn, Mail, Lock, ArrowLeft, User, Eye, EyeOff, Building2, ChevronDown } from "lucide-react";
+import { LogIn, Mail, Lock, ArrowLeft, User, Eye, EyeOff } from "lucide-react";
 import logoCi from "@/assets/logo-workflux.png";
 
 // Fallback por host: garante login curto mesmo se a lista de empresas falhar/carregar tarde.
 const HOST_LOGIN_DOMAIN_FALLBACK: Record<string, string> = {
   "app.workflux.com.br": "@fremix.workflux.app",
 };
-const LOGIN_DOMAIN_DEFAULT = "@workflux.app";
+// Endereços não mapeados (ex.: *.vercel.app) mantêm o comportamento anterior, em que o login curto caía na Fremix.
+const LOGIN_DOMAIN_DEFAULT = "@fremix.workflux.app";
 
 // Em recuperação de senha, nunca apontar para localhost em produção.
 // Se o app estiver aberto localmente por engano, força callback para domínio oficial.
@@ -43,20 +44,8 @@ export default function Login() {
   const [blockedUntil, setBlockedUntil] = useState<Date | null>(null);
   const [now, setNow] = useState(Date.now());
 
-  // Multi-empresa
-  const [companies, setCompanies] = useState<CompanyOption[]>([]);
-  const [selectedCompanyId, setSelectedCompanyId] = useState<string>("");
-  const [showCompanyDropdown, setShowCompanyDropdown] = useState(false);
-  const [loadingCompanies, setLoadingCompanies] = useState(true);
-
-  // Domínio ativo baseado na empresa selecionada.
-  // Se só há 1 empresa (caso Fremix), usa ela direto mesmo sem seleção explícita.
-  // Sem fallback global: se não resolver domínio, login curto não deve ser enviado.
-  const activeDomain = useMemo(() => {
-    const c = companies.find(c => c.id === selectedCompanyId) || (companies.length === 1 ? companies[0] : null);
-    return c?.login_domain ? `@${c.login_domain}` : null;
-  }, [companies, selectedCompanyId]);
-
+  // Login curto (sem @) completa com o domínio do endereço acessado. Lista de empresas NÃO é exibida:
+  // nenhuma empresa pode saber quais outras existem. Quem usa outro endereço digita o e-mail completo.
   const loginDomainFallback = useMemo(() => {
     if (typeof window !== "undefined") {
       return HOST_LOGIN_DOMAIN_FALLBACK[window.location.hostname] || LOGIN_DOMAIN_DEFAULT;
@@ -64,35 +53,12 @@ export default function Login() {
     return LOGIN_DOMAIN_DEFAULT;
   }, []);
 
-  const selectedCompany = useMemo(() => companies.find(c => c.id === selectedCompanyId), [companies, selectedCompanyId]);
-
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     // Limpar localStorage legado
     localStorage.removeItem(LOGIN_ATTEMPTS_KEY);
     localStorage.removeItem(LOGIN_BLOCKED_UNTIL_KEY);
     return () => window.clearInterval(interval);
-  }, []);
-
-  // Carregar empresas ativas
-  useEffect(() => {
-    const load = async () => {
-      const { data } = await supabase
-        .from("companies")
-        .select("id, name, login_domain")
-        .eq("status", "ativo")
-        .order("name");
-      const list: CompanyOption[] = (data || []).map((c: any) => ({
-        id: c.id,
-        name: c.name,
-        login_domain: c.login_domain || "workflux.app",
-      }));
-      setCompanies(list);
-      // Se só houver uma empresa, seleciona automaticamente
-      if (list.length === 1) setSelectedCompanyId(list[0].id);
-      setLoadingCompanies(false);
-    };
-    load();
   }, []);
 
   const isBlocked = blockedUntil !== null && blockedUntil.getTime() > now;
@@ -111,7 +77,7 @@ export default function Login() {
       let authEmail = input;
 
       if (!input.includes("@")) {
-        authEmail = `${input}${activeDomain || loginDomainFallback}`;
+        authEmail = `${input}${loginDomainFallback}`;
       }
 
       // Verificar bloqueio server-side antes de tentar
@@ -169,12 +135,18 @@ export default function Login() {
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
+    const alvo = resetEmail.trim().toLowerCase();
+    // Contas internas (@<empresa>.workflux.app) não têm caixa de correio: o e-mail nunca chegaria.
+    if (!alvo.includes("@") || alvo.endsWith(".workflux.app") || alvo.endsWith("@workflux.app")) {
+      toast({ title: "Recuperação por administrador", description: "Seu acesso não recebe e-mail. Peça ao administrador da sua empresa para redefinir sua senha.", variant: "destructive" });
+      return;
+    }
     setResetLoading(true);
     try {
       const isLocalHost = ["localhost", "127.0.0.1"].includes(window.location.hostname);
       const resetOrigin = isLocalHost ? PASSWORD_RESET_FALLBACK_ORIGIN : window.location.origin;
       const redirectTo = `${resetOrigin}/update-password`;
-      const { error } = await supabase.auth.resetPasswordForEmail(resetEmail, { redirectTo });
+      const { error } = await supabase.auth.resetPasswordForEmail(alvo, { redirectTo });
       if (error) throw error;
       setResetSent(true);
       toast({ title: "E-mail enviado!", description: "Verifique sua caixa de entrada." });
@@ -215,7 +187,7 @@ export default function Login() {
       ) : (
         <form onSubmit={handleResetPassword} className="space-y-5">
           <p className="text-sm text-muted-foreground">
-            Digite o e-mail cadastrado e enviaremos um link para redefinir sua senha.
+            Digite o e-mail cadastrado e enviaremos um link. Se o seu acesso for interno da empresa (termina em .workflux.app), peça ao administrador para redefinir a senha.
           </p>
           <div className="space-y-2">
             <Label htmlFor="reset-email" className="flex items-center gap-1.5 text-sm font-bold text-foreground">
@@ -223,7 +195,7 @@ export default function Login() {
             </Label>
             <Input
               id="reset-email"
-              type="email"
+              type="text"
               placeholder="seu@email.com"
               value={resetEmail}
               onChange={(e) => setResetEmail(e.target.value)}
@@ -257,44 +229,6 @@ export default function Login() {
       </div>
 
       <form onSubmit={handleAuth} className="space-y-5">
-
-        {/* Seletor de Empresa — exibe quando há mais de uma empresa */}
-        {!loadingCompanies && companies.length > 1 && (
-          <div className="space-y-2">
-            <Label className="flex items-center gap-1.5 text-sm font-bold text-foreground">
-              <Building2 className="w-4 h-4 text-primary" /> Empresa
-            </Label>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => setShowCompanyDropdown(v => !v)}
-                className="w-full h-12 bg-secondary border border-border rounded-xl px-3 flex items-center justify-between text-sm font-medium text-foreground"
-              >
-                <span className={selectedCompany ? "text-foreground" : "text-muted-foreground"}>
-                  {selectedCompany ? selectedCompany.name : "Selecione sua empresa..."}
-                </span>
-                <ChevronDown className="w-4 h-4 text-muted-foreground" />
-              </button>
-              {showCompanyDropdown && (
-                <div className="absolute z-50 w-full mt-1 bg-white rounded-xl border border-border shadow-lg overflow-hidden">
-                  {companies.map(c => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => { setSelectedCompanyId(c.id); setShowCompanyDropdown(false); }}
-                      className={`w-full px-4 py-3 text-left text-sm font-medium hover:bg-muted/50 border-b border-border last:border-0 ${
-                        selectedCompanyId === c.id ? "text-primary font-bold bg-primary/5" : "text-foreground"
-                      }`}
-                    >
-                      {c.name}
-                      <span className="block text-[10px] text-muted-foreground font-normal">@{c.login_domain}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
 
         <div className="space-y-2">
           <Label htmlFor="login" className="flex items-center gap-1.5 text-sm font-bold text-foreground">
