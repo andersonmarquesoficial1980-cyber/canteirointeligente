@@ -25,7 +25,6 @@ const VEHICLE_PREFIXES = ["CM", "CC", "CP", "CE", "CB", "VT", "MCO", "BUS"];
 const MACARICO_TYPE_VALUE = "MACARICO";
 const GALAO_TYPE_VALUE = "GALAO";
 const VEICULOS_TYPE_VALUE = "VEICULOS";
-const MACARICO_FLEETS = ["CE01", "CE02", "CE03", "CE04", "CE16"];
 const COMBOIO_GRU_DESTINO = "COMBOIO GRU";
 const GALAO_LIMPEZA_DESTINO = "GALÃO LIMPEZA";
 
@@ -51,15 +50,6 @@ function isGalaoType(tipo: string) {
 
 function isVeiculosType(tipo: string) {
   return normalizeTypeValue(tipo) === VEICULOS_TYPE_VALUE;
-}
-
-function buildMacaricoFleetOptions() {
-  return MACARICO_FLEETS.map((frota) => ({
-    id: `macarico-${frota}`,
-    frota: `${frota} - MAÇARICO`,
-    nome: "MAÇARICO",
-    categoria_rdo: "VEÍCULOS",
-  }));
 }
 
 function buildExtraVehicleDestinations() {
@@ -462,7 +452,8 @@ export default function AbastecimentoHome() {
     const categoria = categorias.find((c) => c.key === tipo);
     if (!categoria) return [] as Array<{ value: string; label: string }>;
 
-    return categoria.tipos.map((t) => ({ value: t.tipoValor, label: t.label }));
+    // Maçarico tem entrada própria no topo da lista (mantém o tipo MACARICO no histórico)
+    return categoria.tipos.filter((t) => !isMacaricoType(t.tipoValor)).map((t) => ({ value: t.tipoValor, label: t.label }));
   }
   const fornecedoresList = abastConfig.fornecedores_diesel.length > 0 ? abastConfig.fornecedores_diesel : ["Posto Fremix", "Shell", "Rimacris", "Petrobrás"];
   const listMotoristas = motoristas;
@@ -591,10 +582,10 @@ export default function AbastecimentoHome() {
   function getEquipsByTipo(tipo: string, subtipo: string) {
     if (!tipo || !subtipo) return [];
 
-    if (isMacaricoType(tipo)) return buildMacaricoFleetOptions();
     if (isGalaoType(tipo)) return buildGalaoDestinations();
 
-    const subtipoNorm = normalizeTypeValue(subtipo);
+    // Maçarico é equipamento cadastrado (tipo MAÇARICO) e gerenciado como os demais da frota.
+    const subtipoNorm = isMacaricoType(tipo) ? MACARICO_TYPE_VALUE : normalizeTypeValue(subtipo);
 
     const baseOptions = (equipamentos as any[])
       .filter((e: any) => normalizeTypeValue(e?.tipo || "") === subtipoNorm)
