@@ -6,7 +6,7 @@
  *  - Hoje: diários em tempo real, operador, abastecimento.
  */
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Columns3, Presentation, Activity } from "lucide-react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { supabase } from "@/integrations/supabase/client";
@@ -54,6 +54,7 @@ function QuadroAba() {
 
 export default function DashboardFrotaAbas() {
   const goBack = useSmartBack("/dashboards");
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const pedida = params.get("aba") as Aba | null;
   const aba: Aba = ABAS.some((a) => a.id === pedida) ? (pedida as Aba) : "quadro";
@@ -81,7 +82,14 @@ export default function DashboardFrotaAbas() {
       <Suspense fallback={<div className="p-10 text-center text-sm text-muted-foreground">Carregando…</div>}>
         {aba === "quadro" && <QuadroAba />}
         {aba === "reuniao" && <GestaoFrotasDashboard embedded />}
-        {aba === "hoje" && <div className="p-3"><DashboardFrota embedded /></div>}
+        {aba === "hoje" && <div className="p-3 space-y-2">
+          <div className="flex justify-end">
+            <button type="button" onClick={() => navigate("/dashboards/central-operacoes")} className="rounded-lg border px-3 py-1.5 text-sm font-semibold hover:bg-muted">
+              Abrir Central de Operações (equipamentos, pessoas e obras) →
+            </button>
+          </div>
+          <DashboardFrota embedded />
+        </div>}
       </Suspense>
     </div>
   );
