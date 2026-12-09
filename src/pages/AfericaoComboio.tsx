@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { fmtNum } from "@/lib/fmt";
+import { erroBomba, TOLERANCIA_AFERICAO_PCT } from "@/lib/afericaoBomba";
 import { loadFuelEquipment } from "@/lib/abastecimentoCatalog";
 import { parseLitros } from "@/lib/tanqueAbastecimento";
 
@@ -27,6 +28,7 @@ export default function AfericaoComboio() {
   const [data, setData] = useState(hojeSP());
   const [hora, setHora] = useState(horaSP());
   const [medido, setMedido] = useState("");
+  const [leitura, setLeitura] = useState("");
   const [obs, setObs] = useState("");
   const [recentes, setRecentes] = useState<any[]>([]);
   const [salvando, setSalvando] = useState(false);
@@ -62,20 +64,22 @@ export default function AfericaoComboio() {
   useEffect(() => { void carregar(); }, [carregar, reload]);
 
   const m = parseLitros(medido);
-  const diferenca = saldo != null && m != null && !Number.isNaN(m) ? saldo - m : null;
+  const lb = parseLitros(leitura);
+  const erro = lb != null && m != null && !Number.isNaN(lb) && !Number.isNaN(m) ? erroBomba(lb, m) : null;
 
   async function salvar() {
     if (!companyId || !userId || !frota) { toast.error("Selecione o comboio."); return; }
     if (!data) { toast.error("Informe a data."); return; }
-    if (m == null || Number.isNaN(m) || m < 0) { toast.error("Informe o valor aferido em litros."); return; }
+    if (lb == null || Number.isNaN(lb) || lb <= 0) { toast.error("Informe quanto a bomba marcou (litros)."); return; }
+    if (m == null || Number.isNaN(m) || m <= 0) { toast.error("Informe a quantidade real medida no balde (litros)."); return; }
     setSalvando(true);
     const { error } = await (supabase as any).from("abastecimento_comboio_afericoes").insert({
-      company_id: companyId, comboio_fleet: frota, data, hora: hora || null, litros_medido: m, observacao: obs || null, created_by: userId,
+      company_id: companyId, comboio_fleet: frota, data, hora: hora || null, litros_medido: m, leitura_bomba: lb, litros_balde: m, observacao: obs || null, created_by: userId,
     });
     setSalvando(false);
     if (error) { toast.error(`Não foi possível salvar: ${error.message}`); return; }
     toast.success("Aferição registrada.");
-    setMedido(""); setObs(""); setData(hojeSP()); setHora(horaSP());
+    setMedido(""); setLeitura(""); setObs(""); setData(hojeSP()); setHora(horaSP());
     setReload((n) => n + 1);
   }
 
@@ -93,7 +97,7 @@ export default function AfericaoComboio() {
         <button onClick={goBack} aria-label="Voltar" className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg"><ArrowLeft className="w-5 h-5" /></button>
         <div className="flex-1 min-w-0">
           <p className="font-display font-extrabold text-sm text-primary-foreground">WF Abastecimento — Aferição do Comboio</p>
-          <p className="text-[11px] text-primary-foreground/80">Medição física do reservatório x saldo do sistema</p>
+          <p className="text-[11px] text-primary-foreground/80">Bomba x balde medidor — não altera o saldo</p>
         </div>
       </header>
       <div className="max-w-3xl mx-auto px-4 py-4 space-y-4">
@@ -109,13 +113,15 @@ export default function AfericaoComboio() {
             <div className="space-y-1.5"><span className="rdo-label">Data *</span><Input type="date" value={data} onChange={(e) => setData(e.target.value)} className="h-11 rounded-xl" /></div>
             <div className="space-y-1.5"><span className="rdo-label">Hora</span><Input type="time" value={hora} onChange={(e) => setHora(e.target.value)} className="h-11 rounded-xl" /></div>
           </div>
-          <div className="space-y-1.5"><span className="rdo-label">Saldo do sistema (L)</span>
-            <Input readOnly value={saldo == null ? "" : fmtNum(saldo, 2)} className="h-11 rounded-xl bg-muted" /></div>
-          <div className="space-y-1.5"><span className="rdo-label">Aferição — litros medidos no reservatório *</span>
-            <Input inputMode="decimal" value={medido} onChange={(e) => setMedido(e.target.value)} placeholder="Ex.: 3500,5" className="h-11 rounded-xl" />
+          <p className="text-[11px] rounded-lg bg-blue-50 text-blue-800 px-3 py-2">O diesel do balde volta ao comboio: a aferição só confere a bomba e <b>não altera o saldo</b>.</p>
+          <div className="space-y-1.5"><span className="rdo-label">Bomba marcou (L) *</span>
+            <Input inputMode="decimal" value={leitura} onChange={(e) => setLeitura(e.target.value)} placeholder="Ex.: 20,5" className="h-11 rounded-xl" /></div>
+          <div className="space-y-1.5"><span className="rdo-label">Balde medidor — quantidade real (L) *</span>
+            <Input inputMode="decimal" value={medido} onChange={(e) => setMedido(e.target.value)} placeholder="Ex.: 20,2" className="h-11 rounded-xl" />
             <p className="text-[11px] text-muted-foreground">Use vírgula para decimais.</p></div>
-          <div className="space-y-1.5"><span className="rdo-label">Diferença (L)</span>
-            <Input readOnly value={diferenca == null ? "" : fmtNum(diferenca, 2)} className="h-11 rounded-xl bg-muted" /></div>
+          <div className="space-y-1.5"><span className="rdo-label">Diferença (bomba − balde)</span>
+            <Input readOnly value={erro ? `${fmtNum(erro.dif, 2)} L (${fmtNum(erro.pct, 2)}%) — ${erro.ok ? "dentro da tolerância" : `FORA da tolerância de ${TOLERANCIA_AFERICAO_PCT}%`}` : ""}
+              className={`h-11 rounded-xl ${erro ? (erro.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700 font-semibold") : "bg-muted"}`} /></div>
           <div className="space-y-1.5"><span className="rdo-label">Observação</span><Input value={obs} onChange={(e) => setObs(e.target.value)} className="h-11 rounded-xl" /></div>
           <Button onClick={salvar} disabled={salvando || !frota} className="w-full h-11">{salvando ? "Salvando…" : "Registrar aferição"}</Button>
         </div>
@@ -126,8 +132,11 @@ export default function AfericaoComboio() {
           {recentes.map((r) => (
             <div key={r.id} className="flex items-center gap-2 border rounded-xl px-3 py-2 text-xs">
               <div className="flex-1 min-w-0">
-                <p className="font-semibold">{!frota && <span className="mr-1 rounded bg-muted px-1.5 py-0.5">{r.comboio_fleet}</span>}{fmtData(r.data)}{r.hora ? ` · ${r.hora}` : ""} — aferido {fmtNum(Number(r.litros_medido), 2)} L (dif. {fmtNum(Number(r.diferenca), 2)} L)</p>
-                <p className="text-muted-foreground truncate">saldo do sistema {fmtNum(Number(r.saldo_sistema), 2)} L{r.observacao ? ` · ${r.observacao}` : ""}</p>
+                {(() => { const e = erroBomba(r.leitura_bomba, r.litros_balde); return (<>
+                  <p className="font-semibold">{!frota && <span className="mr-1 rounded bg-muted px-1.5 py-0.5">{r.comboio_fleet}</span>}{fmtData(r.data)}{r.hora ? ` · ${r.hora}` : ""}</p>
+                  {e ? <p className={e.ok ? "text-emerald-700" : "text-red-600 font-semibold"}>bomba {fmtNum(Number(r.leitura_bomba), 2)} L · balde {fmtNum(Number(r.litros_balde), 2)} L — dif. {fmtNum(e.dif, 2)} L ({fmtNum(e.pct, 2)}%){e.ok ? "" : " · FORA da tolerância"}{r.observacao ? ` · ${r.observacao}` : ""}</p>
+                    : <p className="text-muted-foreground">formato antigo (sem leitura da bomba) — não vale como aferição{r.observacao ? ` · ${r.observacao}` : ""}</p>}
+                </>); })()}
               </div>
               {r.created_by === userId && <button onClick={() => excluir(r)} aria-label="Excluir aferição" className="p-2 rounded-lg hover:bg-red-50 text-red-500"><Trash2 className="w-4 h-4" /></button>}
             </div>

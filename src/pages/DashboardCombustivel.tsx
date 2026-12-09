@@ -3,6 +3,7 @@
  * Resumo do período: entradas, saídas por origem, saldo do tanque, aferição, consumo por equipamento/OGS e fornecedores.
  * Rota: /dashboards/combustivel. Os lançamentos, extrato do comboio e valores pendentes ficam em WF Relatórios → Combustível.
  */
+import { erroBomba } from "@/lib/afericaoBomba";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Copy, Loader2 } from "lucide-react";
@@ -49,6 +50,7 @@ export default function DashboardCombustivel() {
   const terceiros = useMemo(() => terceirosPorPlaca(saidas), [saidas]);
   const variacoes = useMemo(() => variacoesPreco(entradas), [entradas]);
   const serieAfericoes = useMemo(() => afericoesSerie(afericoes), [afericoes]);
+  const ultimaAfer = useMemo(() => { const a = afericoes.find((x) => x.leitura_bomba != null); const e = a ? erroBomba(a.leitura_bomba, a.litros_balde) : null; return a && e ? { ...e, data: a.data } : null; }, [afericoes]);
   const serieValor = useMemo(() => evolucaoValorUnitario(entradas), [entradas]);
   const origensComDado = ORIGENS.filter((o) => porOrigem[o]);
   const soma = (v: number[]) => Math.round(v.reduce((a, b) => a + b, 0) * 100) / 100;
@@ -98,7 +100,7 @@ export default function DashboardCombustivel() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Kpi titulo="🏷️ Preço médio (R$/L)" valor={brl(resEnt.precoMedio)} />
           <Kpi titulo="💰 Valor total das entradas" valor={brl(resEnt.valorTotal)} sub={resEnt.pendentes ? `${resEnt.pendentes} entrada(s) sem valor` : undefined} />
-          <Kpi titulo="📏 Última aferição · diferença (L)" valor={afericoes[0] ? fmtNum(afericoes[0].diferenca, 2) : "—"} sub={afericoes[0] ? `${fmtData(afericoes[0].data)} · saldo do sistema − medido` : undefined} />
+          <Kpi titulo="📏 Última aferição da bomba · erro" valor={ultimaAfer ? `${fmtNum(ultimaAfer.pct, 2)}%` : "—"} sub={ultimaAfer ? `${fmtData(ultimaAfer.data)} · bomba − balde = ${fmtNum(ultimaAfer.dif, 2)} L · ${ultimaAfer.ok ? "dentro" : "FORA"} da tolerância` : "sem aferição no formato novo"} />
         </div>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
           {ORIGENS.filter((o) => o !== "shelbox" && o !== "manual").map((o) => <Kpi key={o} titulo={`Saída — ${ORIGEM_LABEL[o]} (L)`} valor={fmtNum(porOrigem[o] || 0, 2)} />)}
@@ -128,7 +130,7 @@ export default function DashboardCombustivel() {
           <Grafico titulo="Consumo por equipamento (L)"><BarrasHorizontais dados={topPor(saidas.filter((r) => origemOf(r) !== "terceiros"), (r) => r.equipment_fleet || "—", (r) => Number(r.litros) || 0)} /></Grafico>
           <Grafico titulo="Consumo por OGS (L)"><BarrasHorizontais dados={topPor(saidas, (r) => ogsNum(r.ogs), (r) => Number(r.litros) || 0)} /></Grafico>
           <Grafico titulo="Fornecedores de combustível (L comprados)"><BarrasHorizontais dados={topPor(entradas, (e) => e.fornecedor || "Sem fornecedor", (e) => e.litros)} /></Grafico>
-          <Grafico titulo="Aferições · diferença (L)">
+          <Grafico titulo="Aferições da bomba · bomba − balde (L)">
             {serieAfericoes.length === 0 ? <p className="text-xs text-muted-foreground">Sem aferições no período.</p> : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={serieAfericoes}>

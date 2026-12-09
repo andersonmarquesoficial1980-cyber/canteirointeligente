@@ -1,3 +1,4 @@
+import { erroBomba } from "@/lib/afericaoBomba";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Download, Loader2 } from "lucide-react";
@@ -85,7 +86,7 @@ export default function RelatorioCombustivel() {
     const q = busca.trim().toLowerCase();
     const casa = (...c: (string | null | undefined)[]) => !q || c.some((x) => (x || "").toLowerCase().includes(q));
     if (tipo === "entradas") return { cols: ["Data/Hora", "Fornecedor", "NFe", "Quantidade (L)", "Valor unit.", "Total"], rows: entradas.filter((e) => casa(e.fornecedor, e.nfe)).map((e) => [`${fmtData(e.data)} ${e.hora || ""}`, e.fornecedor || "—", e.nfe || "—", fmtNum(e.litros, 2), brl(e.valor_unitario), brl(e.valor_total)]) };
-    if (tipo === "afericoes") return { cols: ["Data/Hora", "Saldo do sistema (L)", "Aferido (L)", "Diferença (L)"], rows: afericoes.map((a) => [`${fmtData(a.data)} ${a.hora || ""}`, fmtNum(a.saldo_sistema, 2), fmtNum(a.litros_medido, 2), fmtNum(a.diferenca, 2)]) };
+    if (tipo === "afericoes") return { cols: ["Data/Hora", "Bomba marcou (L)", "Balde (L)", "Diferença (L)", "Erro (%)", "Situação"], rows: afericoes.map((a) => { const e = a.leitura_bomba != null ? erroBomba(a.leitura_bomba, a.litros_balde) : null; return [`${fmtData(a.data)} ${a.hora || ""}`, e ? fmtNum(Number(a.leitura_bomba), 2) : "—", e ? fmtNum(Number(a.litros_balde), 2) : "—", e ? fmtNum(e.dif, 2) : "—", e ? fmtNum(e.pct, 2) : "—", e ? (e.ok ? "Dentro da tolerância" : "FORA da tolerância") : "Formato antigo (ignorar)"]; }) };
     if (tipo === "chk_area" || tipo === "chk_comboio") {
       const lista = tipo === "chk_area" ? chkArea : chkComboio;
       return { cols: ["Data", "Turno", "Referência", "Responsável", "Resultado"], rows: lista.filter((c) => casa(c.ref, c.resp)).map((c) => [fmtData(c.data), c.turno, c.ref, c.resp, c.naoConforme ? "NÃO CONFORME" : "CONFORME"]) };

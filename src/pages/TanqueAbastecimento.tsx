@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { fmtNum } from "@/lib/fmt";
+import { erroBomba, TOLERANCIA_AFERICAO_PCT } from "@/lib/afericaoBomba";
 import { loadIsFuelGestor } from "@/lib/fuelGestor";
 import { loadFuelEquipment, loadFuelOperatorNames } from "@/lib/abastecimentoCatalog";
 import {
@@ -84,6 +85,7 @@ export default function TanqueAbastecimento() {
   const [fornecedor, setFornecedor] = useState("");
   const [nfe, setNfe] = useState("");
   const [medido, setMedido] = useState("");
+  const [leitura, setLeitura] = useState("");
 
   const [gestor, setGestor] = useState<boolean | null>(null);
   useEffect(() => {
@@ -141,7 +143,7 @@ export default function TanqueAbastecimento() {
   const medidorLabel = aba === "terceiros" ? "Odômetro (km)" : equipFrota ? (isVehicleFleet(equipFrota) ? "Odômetro (km)" : "Horímetro (h)") : "Horímetro / Odômetro";
   const total = totalNota(parseLitros(litros), parseLitros(valorUnit));
 
-  const limpar = () => { setEquipFrota(""); setPlaca(""); setModelo(""); setEmpresaTerc(""); setMedidor(""); setOgs(""); setLitros(""); setLubrificador(""); setEncarregado(""); setObs(""); setValorUnit(""); setFornecedor(""); setNfe(""); setMedido(""); setData(hojeSP()); setHora(horaSP()); };
+  const limpar = () => { setEquipFrota(""); setPlaca(""); setModelo(""); setEmpresaTerc(""); setMedidor(""); setOgs(""); setLitros(""); setLubrificador(""); setEncarregado(""); setObs(""); setValorUnit(""); setFornecedor(""); setNfe(""); setMedido(""); setLeitura(""); setData(hojeSP()); setHora(horaSP()); };
 
   async function criarTanque() {
     if (!companyId || !userId) return;
@@ -187,9 +189,11 @@ export default function TanqueAbastecimento() {
         if (error) throw error;
       } else {
         const m = parseLitros(medido);
-        if (m == null || Number.isNaN(m)) { toast.error("Informe o valor aferido em litros."); return; }
+        const lb = parseLitros(leitura);
+        if (lb == null || Number.isNaN(lb) || lb <= 0) { toast.error("Informe quanto a bomba marcou (litros)."); return; }
+        if (m == null || Number.isNaN(m) || m <= 0) { toast.error("Informe a quantidade real medida no balde (litros)."); return; }
         const { error } = await sb.from("abastecimento_tanque_afericoes").insert({
-          company_id: companyId, tanque_id: saldo.tanque_id, data, hora: hora || null, litros_medido: m, observacao: obs || null, created_by: userId,
+          company_id: companyId, tanque_id: saldo.tanque_id, data, hora: hora || null, litros_medido: m, leitura_bomba: lb, litros_balde: m, observacao: obs || null, created_by: userId,
         });
         if (error) throw error;
       }
@@ -344,12 +348,13 @@ export default function TanqueAbastecimento() {
 
               {aba === "afericao" && (
                 <>
-                  <Campo label="Saldo do sistema (L)"><Input readOnly value={fmtNum(saldo.saldo_atual, 2)} className="h-11 rounded-xl bg-muted" /></Campo>
-                  <Campo label="Aferição — litros medidos no tanque *" dica="Use vírgula para decimais.">
-                    <Input inputMode="decimal" value={medido} onChange={(e) => setMedido(e.target.value)} placeholder="Ex.: 12500,5" className="h-11 rounded-xl" />
+                  <p className="text-[11px] rounded-lg bg-blue-50 text-blue-800 px-3 py-2">O diesel do balde volta ao tanque: a aferição só confere a bomba e <b>não altera o saldo</b>.</p>
+                  <Campo label="Bomba marcou (L) *"><Input inputMode="decimal" value={leitura} onChange={(e) => setLeitura(e.target.value)} placeholder="Ex.: 20,5" className="h-11 rounded-xl" /></Campo>
+                  <Campo label="Balde medidor — quantidade real (L) *" dica="Use vírgula para decimais.">
+                    <Input inputMode="decimal" value={medido} onChange={(e) => setMedido(e.target.value)} placeholder="Ex.: 20,2" className="h-11 rounded-xl" />
                   </Campo>
-                  <Campo label="Diferença (L)">
-                    <Input readOnly className="h-11 rounded-xl bg-muted" value={(() => { const m = parseLitros(medido); return m == null || Number.isNaN(m) ? "" : fmtNum(saldo.saldo_atual - m, 2); })()} />
+                  <Campo label="Diferença (bomba − balde)">
+                    {(() => { const e = erroBomba(parseLitros(leitura), parseLitros(medido)); return <Input readOnly className={`h-11 rounded-xl ${e ? (e.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-700 font-semibold") : "bg-muted"}`} value={e ? `${fmtNum(e.dif, 2)} L (${fmtNum(e.pct, 2)}%) — ${e.ok ? "dentro da tolerância" : `FORA da tolerância de ${TOLERANCIA_AFERICAO_PCT}%`}` : ""} />; })()}
                   </Campo>
                 </>
               )}
@@ -364,12 +369,12 @@ export default function TanqueAbastecimento() {
               {recentes.map((r) => (
                 <div key={r.id} className="flex items-center gap-2 border rounded-xl px-3 py-2 text-xs">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold">{fmtData(r.data)}{r.hora ? ` · ${r.hora}` : ""} — {aba === "afericao" ? `aferido ${fmtNum(Number(r.litros_medido), 2)} L (dif. ${fmtNum(Number(r.diferenca), 2)} L)` : `${fmtNum(Number(r.litros), 2)} L`}</p>
+                    <p className="font-semibold">{fmtData(r.data)}{r.hora ? ` · ${r.hora}` : ""} — {aba === "afericao" ? (r.leitura_bomba != null ? `bomba ${fmtNum(Number(r.leitura_bomba), 2)} L · balde ${fmtNum(Number(r.litros_balde), 2)} L (dif. ${fmtNum(Number(r.diferenca), 2)} L)` : "formato antigo — não vale como aferição") : `${fmtNum(Number(r.litros), 2)} L`}</p>
                     <p className="text-muted-foreground truncate">
                       {aba === "saida" && `${r.equipment_fleet} · OGS ${String(r.ogs || "—").split("|")[0].trim()} · ${r.autorizado_por || "—"}`}
                       {aba === "terceiros" && `${r.terceiro_empresa ? r.terceiro_empresa + " · " : ""}${r.terceiro_placa || r.equipment_fleet} · ${r.terceiro_modelo || "—"} · OGS ${String(r.ogs || "—").split("|")[0].trim()}`}
                       {aba === "entrada" && `${r.fornecedor || "—"} · NFe ${r.nfe || "—"} · ${r.valor_unitario == null ? "sem valor unitário" : `${brl(Number(r.valor_unitario))}/L · total ${brl(Number(r.valor_total))}`}`}
-                      {aba === "afericao" && `saldo do sistema ${fmtNum(Number(r.saldo_sistema), 2)} L`}
+                      {aba === "afericao" && (r.leitura_bomba != null ? (erroBomba(r.leitura_bomba, r.litros_balde)?.ok ? "dentro da tolerância" : "FORA da tolerância") : "comparava com o saldo; ignorar")}
                     </p>
                   </div>
                   {r.created_by === userId && (

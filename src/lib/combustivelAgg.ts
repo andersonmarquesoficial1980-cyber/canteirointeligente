@@ -12,7 +12,7 @@ export interface EntradaRow {
   id: string; data: string; hora?: string | null; litros: number; valor_unitario: number | null; valor_total: number | null;
   fornecedor?: string | null; nfe?: string | null;
 }
-export interface AfericaoRow { id: string; data: string; hora?: string | null; saldo_sistema: number; litros_medido: number; diferenca: number }
+export interface AfericaoRow { id: string; data: string; hora?: string | null; saldo_sistema: number; litros_medido: number; diferenca: number; leitura_bomba?: number | null; litros_balde?: number | null }
 export interface ChecklistResumo { id: string; data: string; ref: string; naoConforme: boolean }
 
 const n = (v: number | null | undefined) => Number(v) || 0;
@@ -112,6 +112,7 @@ export function variacoesPreco(entradas: EntradaRow[]) {
 /** Série cronológica das aferições do tanque (diferença = saldo do sistema − litros aferidos). */
 export function afericoesSerie(afericoes: AfericaoRow[]) {
   return [...afericoes]
+    .filter((a) => a.leitura_bomba !== null) // formato antigo (comparava com saldo) não entra no gráfico
     .sort((a, b) => `${a.data} ${a.hora || ""}`.localeCompare(`${b.data} ${b.hora || ""}`))
     .map((a) => ({ data: a.data, rotulo: `${a.data.slice(8, 10)}/${a.data.slice(5, 7)}`, diferenca: r2(n(a.diferenca)) }));
 }
