@@ -1,4 +1,4 @@
-import { currentCompanyShortName, currentCompanyShort, currentCompanyName } from "@/config/company";
+import { currentCompanyShortName, currentCompanyShort, currentCompanyName, currentCompanyId } from "@/config/company";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { loadEquipesOcultas, equipeVisivel } from "@/lib/equipesOcultas";
 import { useNavigate } from "react-router-dom";
@@ -202,6 +202,31 @@ function isPequenoPorteEquip(e: Equip) {
   });
 }
 
+/** Último apontamento por frota (RPC equipamentos_ultimo_apontamento): diário manual enviado + RDO. */
+interface Apontamento {
+  frota: string;
+  diario_data: string | null; diario_status: string | null; diario_local: string | null; diario_operador: string | null;
+  rdo_data: string | null; rdo_obra: string | null; rdo_encarregado: string | null; rdo_cancelamento: string | null;
+}
+const APONT_RECENTE_DIAS = 2;   // verde até aqui
+const APONT_ALERTA_DIAS = 15;   // acima disso: vermelho (intervalo da reunião de eficiência)
+
+function chaveFrota(f: string | null | undefined) { return (f || "").trim().toUpperCase(); }
+function hojeLocalIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function fmtDiaMes(d: string) { const [y, m, dd] = d.split("-"); return y === String(new Date().getFullYear()) ? `${dd}/${m}` : `${dd}/${m}/${y.slice(2)}`; }
+
+/** Escolhe o apontamento mais recente (diário ou RDO; empate = diário) e monta o texto. */
+function resumoApontamento(a?: Apontamento) {
+  const dd = a?.diario_data || null, rd = a?.rdo_data || null;
+  if (!dd && !rd) return { data: null as string | null, dias: null as number | null, fonte: "", detalhe: "" };
+  const usaDiario = !!dd && (!rd || dd >= rd);
+  const data = (usaDiario ? dd : rd) as string;
+  const detalhe = usaDiario
+    ? [a?.diario_status, a?.diario_local, a?.diario_operador].filter(Boolean).join(" · ")
+    : [a?.rdo_cancelamento, a?.rdo_obra, a?.rdo_encarregado ? `enc. ${a.rdo_encarregado}` : ""].filter(Boolean).join(" · ");
+  return { data, dias: diasDesde(data), fonte: usaDiario ? "Diário" : "RDO", detalhe };
+}
+
 const STATUS_BADGE: Record<string, { bg: string; cor: string; label: string; dot: string }> = {
   operacional: { bg: "#dcfce7", cor: "#166534", label: "Operacional", dot: "#16a34a" },
   manutencao:  { bg: "#fef3c7", cor: "#92400e", label: "Manutenção",  dot: "#f59e0b" },
@@ -328,7 +353,9 @@ function TabelaEquipamentos({
   onInlineUpdate,
   inlineSavingId,
   inlineSavedId,
+  apontamentos = null,
 }: {
+  apontamentos?: Map<string, Apontamento> | null;
   items: Equip[];
   workshopMode: boolean;
   presentationMode?: boolean;
@@ -360,7 +387,10 @@ function TabelaEquipamentos({
 
   if (!items.length) return <div style={{ textAlign: "center", padding: "60px 0", color: "#9ca3af", fontSize: 15 }}>Nenhum equipamento encontrado.</div>;
 
-  const colBase = presentationMode ? "170px 170px 220px 130px 130px 170px 95px 110px" : "160px 160px 190px 120px 110px 200px 100px 110px";
+  const colApont = apontamentos ? (presentationMode ? "minmax(230px, 1.4fr) " : "minmax(190px, 1.3fr) ") : "";
+  const colBase = presentationMode
+    ? `150px 165px 215px 125px 145px 92px 110px ${colApont}minmax(160px, 1fr)`
+    : `120px 130px 160px 105px 115px 75px 90px ${colApont}minmax(130px, 1fr)`;
   const cols = workshopMode ? `40px ${colBase}` : colBase;
   const allSelected = sorted.length > 0 && sorted.every((e) => selectedIds.includes(e.id));
 
@@ -377,14 +407,14 @@ function TabelaEquipamentos({
   }
 
   return (
-    <div style={{ background: "white", borderRadius: 14, overflow: presentationMode ? "auto" : "hidden", maxHeight: presentationMode ? "calc(100vh - 210px)" : undefined, boxShadow: "0 2px 12px rgba(0,0,0,0.07)" }}>
+    <div style={{ background: "white", borderRadius: 14, overflow: "auto", maxHeight: presentationMode ? "calc(100vh - 210px)" : undefined, boxShadow: "0 2px 12px rgba(0,0,0,0.07)" }}>
       <div style={{ display: "grid", gridTemplateColumns: cols, background: "#f1f5f9", borderBottom: "2px solid #e2e8f0", padding: presentationMode ? "6px 10px" : "9px 16px", gap: presentationMode ? 6 : 8, position: "sticky", top: 0, zIndex: 6 }}>
         {workshopMode && (
           <span style={{ display: "flex", alignItems: "center", justifyContent: "center", position: presentationMode ? "sticky" : "static", left: presentationMode ? 0 : undefined, background: "#f1f5f9", zIndex: presentationMode ? 8 : undefined }}>
             <input type="checkbox" checked={allSelected} onChange={onToggleAllFiltered} />
           </span>
         )}
-        {["Frota", "Tipo", "Equipe", "Empresa", "Status", "Observação", "Situação", "Valor/mês"].map((h, idx) => {
+        {["Frota", "Tipo", "Equipe", "Empresa", "Status", "Situação", "Valor/mês", ...(apontamentos ? ["Último apontamento"] : []), "Observação"].map((h, idx) => {
           const stickyFrota = presentationMode && idx === 0;
           const stickyStatus = false;
           return (
@@ -410,6 +440,12 @@ function TabelaEquipamentos({
         const st = getStatusNorm(e), badge = STATUS_BADGE[st], terceiro = isTerceiro(e), isManut = st === "manutencao", foraSp = isForaSP(e);
         const empresa = e.empresa_proprietaria || e.locadora || (terceiro ? "Terceiro" : "—");
         const isChecked = selectedIds.includes(e.id);
+        const ap = apontamentos?.get(chaveFrota(e.frota));
+        const apont = apontamentos ? resumoApontamento(ap) : null;
+        let alertaStatus = "";
+        if (isManut && ap?.diario_data && /^trabalh/i.test(ap.diario_status || "")) alertaStatus = `Diário de ${fmtDiaMes(ap.diario_data)} diz ${ap.diario_status} — conferir`;
+        if (st === "devolvido" && apont?.dias != null && apont.dias <= APONT_ALERTA_DIAS) alertaStatus = `Apontado há ${apont.dias} dia${apont.dias === 1 ? "" : "s"} — conferir`;
+        const fsLinha = presentationMode ? (presentationTvMode ? 12 : 11) : 10;
         const rowBg = isChecked
           ? "#dbeafe"
           : isManut
@@ -508,47 +544,11 @@ function TabelaEquipamentos({
               {inlineSavingId === e.id && <p style={{ fontSize: 10, color: "#6b7280", marginTop: 4 }}>Salvando...</p>}
               {inlineSavingId !== e.id && inlineSavedId === e.id && <p style={{ fontSize: 10, color: "#166534", marginTop: 4 }}>Salvo</p>}
               {foraSp && !isManut && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 12 : 11) : 10, color: "#6d28d9", marginTop: 2, fontWeight: 700 }}>📍 Fora de SP</p>}
-              {isManut && e.motivo_manutencao && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 12 : 11) : 10, color: "#92400e", marginTop: 3 }}>⚠️ {e.motivo_manutencao}</p>}
-              {isManut && e.previsao_liberacao && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 12 : 11) : 10, color: "#1d4ed8", marginTop: 1 }}>📅 {fmtDate(e.previsao_liberacao)}</p>}
-            </div>
-            <div style={{ alignSelf: "center" }}>
-              {podeEditarInline && editingObsId === e.id ? (
-                <input
-                  value={draftObs}
-                  onChange={(ev) => setDraftObs(ev.target.value)}
-                  onKeyDown={async (ev) => {
-                    if (ev.key === "Enter") {
-                      const ok = await onInlineUpdate(e.id, { observacoes: draftObs });
-                      if (ok) setEditingObsId(null);
-                    }
-                    if (ev.key === "Escape") {
-                      setEditingObsId(null);
-                    }
-                  }}
-                  onBlur={async () => {
-                    if (inlineSavingId === e.id) return;
-                    const ok = await onInlineUpdate(e.id, { observacoes: draftObs });
-                    if (ok) setEditingObsId(null);
-                  }}
-                  placeholder="Observação"
-                  disabled={inlineSavingId === e.id}
-                  style={{ width: "100%", height: 30, borderRadius: 8, border: "1px solid #d1d5db", padding: "0 8px", fontSize: 12 }}
-                />
-              ) : (
-                <button
-                  onClick={() => {
-                    if (!podeEditarInline) return;
-                    setEditingObsId(e.id);
-                    setDraftObs(e.observacoes || "");
-                  }}
-                  disabled={!podeEditarInline || inlineSavingId === e.id}
-                  style={{ border: "none", background: "transparent", padding: 0, cursor: podeEditarInline ? "pointer" : "default", width: "100%", textAlign: "left" }}
-                >
-                  <span style={{ fontSize: presentationMode ? (presentationTvMode ? 14 : 13) : 11, color: (e.observacoes || "").trim() ? "#334155" : "#9ca3af", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>
-                    {(e.observacoes || "").trim() || "—"}
-                  </span>
-                </button>
-              )}
+              {isManut && e.previsao_liberacao && (() => {
+                const vencida = e.previsao_liberacao.slice(0, 10) < hojeLocalIso();
+                return <p style={{ fontSize: fsLinha, color: vencida ? "#b91c1c" : "#1d4ed8", fontWeight: vencida ? 700 : 400, marginTop: 2 }}>📅 {fmtDate(e.previsao_liberacao.slice(0, 10))}{vencida ? " · vencida" : ""}</p>;
+              })()}
+              {alertaStatus && <p style={{ fontSize: fsLinha, color: "#b45309", fontWeight: 700, marginTop: 2, lineHeight: 1.25 }}>⚠️ {alertaStatus}</p>}
             </div>
             <span style={{ fontSize: presentationMode ? (presentationTvMode ? 12 : 11) : 11, fontWeight: 700, alignSelf: "center", color: terceiro ? "#1d4ed8" : "#166534", background: terceiro ? "#eff6ff" : "#f0fdf4", padding: presentationMode && presentationTvMode ? "3px 9px" : "2px 8px", borderRadius: 16, display: "inline-block", textAlign: "center" }}>{terceiro ? "Terceiro" : "Próprio"}</span>
             <div style={{ alignSelf: "center" }}>
@@ -582,6 +582,63 @@ function TabelaEquipamentos({
                 </button>
               )}
             </div>
+            {apont && (() => {
+              const cor = apont.dias == null ? "#b91c1c" : apont.dias < 0 ? "#b45309" : apont.dias <= APONT_RECENTE_DIAS ? "#166534" : apont.dias <= APONT_ALERTA_DIAS ? "#b45309" : "#b91c1c";
+              const titulo = apont.dias == null ? "Nunca apontado em RDO/diário"
+                : apont.dias < 0 ? "Data futura — conferir"
+                : apont.dias > APONT_ALERTA_DIAS ? `Sem RDO/diário há ${apont.dias} dias`
+                : apont.dias === 0 ? "Hoje" : `Há ${apont.dias} dia${apont.dias === 1 ? "" : "s"}`;
+              const linha2 = apont.data ? `${apont.fonte} ${fmtDiaMes(apont.data)}${apont.detalhe ? ` · ${apont.detalhe}` : ""}` : "";
+              return (
+                <div style={{ alignSelf: "center", overflow: "hidden" }} title={linha2 ? `${titulo} — ${linha2}` : titulo}>
+                  <p style={{ margin: 0, fontSize: presentationMode ? (presentationTvMode ? 14 : 13) : 11, fontWeight: 700, color: cor, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{titulo}</p>
+                  {linha2 && <p style={{ margin: 0, fontSize: fsLinha, color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{linha2}</p>}
+                </div>
+              );
+            })()}
+            <div style={{ alignSelf: "center", overflow: "hidden" }}>
+              {podeEditarInline && editingObsId === e.id ? (
+                <input
+                  value={draftObs}
+                  onChange={(ev) => setDraftObs(ev.target.value)}
+                  onKeyDown={async (ev) => {
+                    if (ev.key === "Enter") {
+                      const ok = await onInlineUpdate(e.id, { observacoes: draftObs });
+                      if (ok) setEditingObsId(null);
+                    }
+                    if (ev.key === "Escape") {
+                      setEditingObsId(null);
+                    }
+                  }}
+                  onBlur={async () => {
+                    if (inlineSavingId === e.id) return;
+                    const ok = await onInlineUpdate(e.id, { observacoes: draftObs });
+                    if (ok) setEditingObsId(null);
+                  }}
+                  placeholder="Observação"
+                  disabled={inlineSavingId === e.id}
+                  style={{ width: "100%", height: 30, borderRadius: 8, border: "1px solid #d1d5db", padding: "0 8px", fontSize: 12 }}
+                />
+              ) : (
+                <button
+                  onClick={() => {
+                    if (!podeEditarInline) return;
+                    setEditingObsId(e.id);
+                    setDraftObs(e.observacoes || "");
+                  }}
+                  disabled={!podeEditarInline || inlineSavingId === e.id}
+                  style={{ border: "none", background: "transparent", padding: 0, cursor: podeEditarInline ? "pointer" : "default", width: "100%", textAlign: "left" }}
+                >
+                  {((e.observacoes || "").trim() || !(isManut && e.motivo_manutencao)) && (
+                    <span style={{ fontSize: presentationMode ? (presentationTvMode ? 14 : 13) : 11, color: (e.observacoes || "").trim() ? "#334155" : "#9ca3af", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block" }}>
+                      {(e.observacoes || "").trim() || "—"}
+                    </span>
+                  )}
+                  {isManut && e.motivo_manutencao && <span style={{ fontSize: fsLinha, color: "#92400e", display: "block", lineHeight: 1.25 }}>🔧 {e.motivo_manutencao}</span>}
+                </button>
+              )}
+              {editingObsId === e.id && isManut && e.motivo_manutencao && <p style={{ fontSize: fsLinha, color: "#92400e", marginTop: 2 }}>🔧 {e.motivo_manutencao}</p>}
+            </div>
           </div>
         );
       })}
@@ -600,6 +657,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
   const goBack = useSmartBack("/dashboards");
   const { trail, goTo } = useNavigationTrail({ label: "Dashboard de Frotas" });
   const [todos, setTodos]           = useState<Equip[]>([]);
+  const [apontamentos, setApontamentos] = useState<Map<string, Apontamento> | null>(null);
   const [equipesCadastro, setEquipesCadastro] = useState<string[]>([]);
   const [equipesRows, setEquipesRows] = useState<any[]>([]);
   const [loading, setLoading]       = useState(true);
@@ -763,10 +821,21 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
 
   async function carregarDadosBase() {
     setLoading(true);
-    const [equipRes, equipesRes] = await Promise.all([
+    const [equipRes, equipesRes, apontRes] = await Promise.all([
       (supabase as any).from("equipamentos").select("*").order("tipo,frota"),
       (supabase as any).from("ci_equipes").select("*").eq("ativa", true).order("nome"),
+      // Último RDO/diário de cada frota. Se a função não existir ou falhar, a coluna simplesmente não aparece.
+      Promise.resolve((supabase as any).rpc("equipamentos_ultimo_apontamento", { p_company_id: currentCompanyId() }))
+        .catch(() => ({ data: null, error: "falha" })),
     ]);
+
+    if (apontRes && !apontRes.error && Array.isArray(apontRes.data)) {
+      const mapa = new Map<string, Apontamento>();
+      for (const r of apontRes.data as Apontamento[]) if (r?.frota) mapa.set(chaveFrota(r.frota), r);
+      setApontamentos(mapa);
+    } else {
+      setApontamentos(null);
+    }
 
     if (equipRes?.data) {
       const equipRows = equipRes.data as Equip[];
@@ -2580,6 +2649,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
             onInlineUpdate={salvarEdicaoIndividual}
             inlineSavingId={inlineSavingId}
             inlineSavedId={inlineSavedId}
+            apontamentos={apontamentos}
           />
         )}
         {!presentationClean && !loading && kpiSel.custo > 0 && filtroStatus !== "operacional" && (

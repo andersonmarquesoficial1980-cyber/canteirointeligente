@@ -25,6 +25,7 @@ import {
   ChevronDown, ChevronUp, Search, Filter, CalendarDays
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { lerTudo } from "@/lib/combustivelDados";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { useNavigationTrail } from "@/hooks/useNavigationTrail";
 import { NavigationTrail } from "@/components/navigation/NavigationTrail";
@@ -243,16 +244,19 @@ export default function GestaoFrotasRastreamento() {
 
     const frotas = equips.map((e: any) => e.frota!);
 
-    // 2. Último diário de cada equipamento (qualquer data, manual ou auto)
-    //    Buscamos os últimos 10 dias de diários para pegar o mais recente de cada frota
-    const { data: diarios } = await supabase
+    // 2. Último diário de cada equipamento (qualquer data, manual ou auto) nos últimos 90 dias.
+    //    Paginado: o Supabase devolve no máximo 1.000 linhas por consulta (antes só ~16 dias chegavam).
+    const inicio90 = (() => { const d = new Date(); d.setDate(d.getDate() - 90); return d.toISOString().split("T")[0]; })();
+    const diarios = await lerTudo<any>((de, ate) => supabase
       .from("equipment_diaries")
       .select("equipment_fleet, date, work_status, location_address, ogs_number, operator_name, is_auto, status")
       .eq("company_id", currentCompanyId())
       .in("status", ["enviado", "auto"])
       .in("equipment_fleet", frotas)
-      .gte("date", (() => { const d = new Date(); d.setDate(d.getDate() - 90); return d.toISOString().split("T")[0]; })())
-      .order("date", { ascending: false });
+      .gte("date", inicio90)
+      .order("date", { ascending: false })
+      .order("id", { ascending: true })
+      .range(de, ate)).catch(() => [] as any[]);
 
     // 3. Transportes de hoje (equipamento sendo carregado por carreta)
     const { data: transportes } = await (supabase as any)
