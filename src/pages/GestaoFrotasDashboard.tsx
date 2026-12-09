@@ -208,11 +208,13 @@ interface Apontamento {
   frota: string;
   diario_data: string | null; diario_status: string | null; diario_local: string | null; diario_operador: string | null;
   rdo_data: string | null; rdo_obra: string | null; rdo_encarregado: string | null; rdo_cancelamento: string | null;
+  rdo_equipes?: string[] | null; // equipe(s) dos RDOs do último dia em que a frota apareceu
 }
 const APONT_RECENTE_DIAS = 2;   // verde até aqui
 const APONT_ALERTA_DIAS = 15;   // acima disso: vermelho (intervalo da reunião de eficiência)
 
 function chaveFrota(f: string | null | undefined) { return (f || "").trim().toUpperCase(); }
+function normEquipe(s: string) { return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase(); }
 function hojeLocalIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function fmtDiaMes(d: string) { const [y, m, dd] = d.split("-"); return y === String(new Date().getFullYear()) ? `${dd}/${m}` : `${dd}/${m}/${y.slice(2)}`; }
 
@@ -447,6 +449,11 @@ function TabelaEquipamentos({
         if (isManut && ap?.diario_data && /^trabalh/i.test(ap.diario_status || "")) alertaStatus = `Diário de ${fmtDiaMes(ap.diario_data)} diz ${ap.diario_status} — conferir`;
         if (st === "devolvido" && apont?.dias != null && apont.dias <= APONT_ALERTA_DIAS) alertaStatus = `Apontado há ${apont.dias} dia${apont.dias === 1 ? "" : "s"} — conferir`;
         const fsLinha = presentationMode ? (presentationTvMode ? 12 : 11) : 10;
+        // Compara a Equipe manual (cadastro) com a equipe do último RDO. Só avisa; não altera a Equipe.
+        const equipeManual = (e.setor || "").trim();
+        const equipesRdo = (ap?.rdo_equipes || []).filter(Boolean);
+        const rdoOutraEquipe = !!(equipeManual && ap?.rdo_data && equipesRdo.length > 0
+          && !equipesRdo.some((x) => normEquipe(x) === normEquipe(equipeManual)));
         const rowBg = isChecked
           ? "#dbeafe"
           : isManut
@@ -501,6 +508,11 @@ function TabelaEquipamentos({
                   </button>
                   {e.condutor_atual && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 14 : 13) : 11, color: "#9ca3af" }}>👤 {e.condutor_atual}</p>}
                   {getLocalizacaoLabel(e) && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 13 : 12) : 10, color: "#64748b", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>📍 {getLocalizacaoLabel(e)}</p>}
+                  {rdoOutraEquipe && (
+                    <p title={`Sua equipe: ${equipeManual} · último RDO (${fmtDiaMes(ap!.rdo_data!)}): ${equipesRdo.join(" / ")}`} style={{ fontSize: fsLinha, color: "#b45309", fontWeight: 700, marginTop: 2, lineHeight: 1.25, whiteSpace: "normal" }}>
+                      ⚠ último RDO em outra equipe: {equipesRdo.join(" / ")} ({fmtDiaMes(ap!.rdo_data!)})
+                    </p>
+                  )}
                 </>
               )}
             </div>

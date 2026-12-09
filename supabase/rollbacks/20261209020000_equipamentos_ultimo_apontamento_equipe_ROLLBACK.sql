@@ -1,0 +1,47 @@
+-- ROLLBACK: volta a função para a versão de 20261209010000 (sem rdo_equipes). Somente leitura.
+begin;
+drop function if exists public.equipamentos_ultimo_apontamento(uuid);
+-- Último apontamento de cada equipamento (diário manual enviado + RDO), para o dashboard da reunião de eficiência.
+-- Somente leitura. SECURITY INVOKER: respeita a RLS de quem chama (só vê a própria empresa).
+create or replace function public.equipamentos_ultimo_apontamento(p_company_id uuid)
+returns table (
+  frota text,
+  diario_data date, diario_status text, diario_local text, diario_operador text,
+  rdo_data date, rdo_obra text, rdo_encarregado text, rdo_cancelamento text
+)
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  with d as (
+    select distinct on (upper(trim(ed.equipment_fleet)))
+      upper(trim(ed.equipment_fleet)) as f, ed.date, ed.work_status, ed.location_address,
+      coalesce(nullif(trim(ed.operator_name), ''), nullif(trim(ed.operator_solo), '')) as operador
+    from public.equipment_diaries ed
+    where ed.company_id = p_company_id
+      and ed.status = 'enviado'
+      and coalesce(ed.is_auto, false) = false
+      and nullif(trim(ed.equipment_fleet), '') is not null
+    order by upper(trim(ed.equipment_fleet)), ed.date desc, ed.created_at desc
+  ),
+  r as (
+    select distinct on (upper(trim(re.frota)))
+      upper(trim(re.frota)) as f, rd.data,
+      coalesce(nullif(trim(rd.obra_nome), ''), nullif(trim(rd.local), '')) as obra,
+      rd.encarregado, nullif(trim(rd.motivo_cancelamento), '') as cancelamento
+    from public.rdo_equipamentos re
+    join public.rdo_diarios rd on rd.id = re.rdo_id
+    where rd.company_id = p_company_id
+      and coalesce(lower(rd.status_validacao), '') <> 'rascunho'
+      and nullif(trim(re.frota), '') is not null
+    order by upper(trim(re.frota)), rd.data desc, rd.created_at desc
+  )
+  select coalesce(d.f, r.f), d.date, d.work_status, d.location_address, d.operador,
+         r.data, r.obra, r.encarregado, r.cancelamento
+  from d full join r on r.f = d.f;
+$$;
+
+revoke all on function public.equipamentos_ultimo_apontamento(uuid) from public, anon;
+grant execute on function public.equipamentos_ultimo_apontamento(uuid) to authenticated;
+commit;
