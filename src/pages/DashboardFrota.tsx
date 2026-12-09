@@ -46,11 +46,13 @@ function KpiCard({ icon: Icon, label, value, sub, color }: {
   );
 }
 
-export default function DashboardFrota() {
+export default function DashboardFrota({ embedded = false }: { embedded?: boolean }) {
   const navigate = useNavigate();
   const goBack = useSmartBack("/dashboards");
   const [diarios, setDiarios] = useState<any[]>([]);
   const [abast, setAbast] = useState<any[]>([]);
+  const [ultAbast, setUltAbast] = useState<Record<string, { data: string; litros: number }>>({});
+  const [filtroTabela, setFiltroTabela] = useState<string>("todos");
   const [maiUsados, setMaisUsados] = useState<{ frota: string; dias: number }[]>([]);
   const [lastUpdate, setLastUpdate] = useState(now());
   const [loading, setLoading] = useState(true);
@@ -63,6 +65,7 @@ export default function DashboardFrota() {
       { data: diariosHoje },
       { data: abastHoje },
       { data: usos30 },
+      { data: abast60 },
     ] = await Promise.all([
       (supabase as any).from("equipment_diaries")
         .select("equipment_fleet, equipment_type, work_status, operator_name, ogs_number, fuel_liters")
@@ -75,7 +78,14 @@ export default function DashboardFrota() {
         .select("equipment_fleet")
         .or("status.is.null,status.neq.rascunho")
         .gte("date", trinta).eq("work_status", "Trabalhando"),
+      (supabase as any).from("abastecimentos")
+        .select("equipment_fleet, data, litros")
+        .gte("data", toSaoPauloISODate(new Date(Date.now() - 60 * 86400000)))
+        .order("data", { ascending: false }).limit(5000),
     ]);
+    const ult: Record<string, { data: string; litros: number }> = {};
+    for (const a of abast60 || []) { if (a.equipment_fleet && !ult[a.equipment_fleet]) ult[a.equipment_fleet] = { data: a.data, litros: Number(a.litros) || 0 }; }
+    setUltAbast(ult);
 
     setDiarios(diariosHoje || []);
     setAbast(abastHoje || []);
@@ -138,9 +148,9 @@ export default function DashboardFrota() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "#0f172a" }}>
+    <div className={embedded ? "flex flex-col rounded-xl overflow-hidden" : "min-h-screen flex flex-col"} style={{ background: "#0f172a" }}>
       {/* Header */}
-      <header className="flex items-center justify-between px-8 py-4 border-b border-white/10"
+      {!embedded && <header className="flex items-center justify-between px-8 py-4 border-b border-white/10"
         style={{ background: "rgba(15,23,42,0.95)" }}>
         <div className="flex items-center gap-4">
           <button onClick={goBack}
@@ -166,7 +176,7 @@ export default function DashboardFrota() {
             <Maximize2 className="w-4 h-4" />
           </button>
         </div>
-      </header>
+      </header>}
 
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
@@ -300,6 +310,44 @@ export default function DashboardFrota() {
                   ))}
                 </div>
               </div>
+            </div>
+          </div>
+          {/* Quem está onde: operador, status, OGS e último abastecimento por equipamento */}
+          <div className="rounded-2xl border border-white/10 p-5" style={{ background: "rgba(255,255,255,0.03)" }}>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="text-white font-bold text-sm uppercase tracking-wider flex items-center gap-2">
+                <Truck className="w-4 h-4 text-sky-400" /> Equipamentos com diário hoje — operador e último abastecimento
+              </h2>
+              <div className="flex gap-1.5">
+                {["todos", ...Object.keys(statusCount)].map((st) => (
+                  <button key={st} onClick={() => setFiltroTabela(st)}
+                    className={`text-[11px] px-2.5 py-1 rounded-full border ${filtroTabela === st ? "bg-sky-500 text-white border-sky-400" : "text-slate-300 border-white/15 hover:bg-white/10"}`}>
+                    {st === "todos" ? `Todos (${diarios.length})` : `${STATUS_META[st]?.label || st} (${statusCount[st]})`}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="overflow-auto max-h-96">
+              <table className="w-full text-xs">
+                <thead className="text-slate-400 text-left sticky top-0" style={{ background: "#0f172a" }}>
+                  <tr><th className="py-1.5 pr-3">Frota</th><th className="pr-3">Tipo</th><th className="pr-3">Status</th><th className="pr-3">Operador / Motorista</th><th className="pr-3">OGS</th><th className="pr-3">Último abastecimento</th></tr>
+                </thead>
+                <tbody>
+                  {diarios.filter((d) => filtroTabela === "todos" || d.work_status === filtroTabela).map((d, i) => {
+                    const ab = ultAbast[d.equipment_fleet];
+                    return (
+                      <tr key={i} className="border-t border-white/5 text-slate-200">
+                        <td className="py-1.5 pr-3 font-bold text-white">{d.equipment_fleet}</td>
+                        <td className="pr-3">{d.equipment_type || "—"}</td>
+                        <td className="pr-3"><span style={{ color: STATUS_META[d.work_status]?.color || "#94a3b8" }}>{STATUS_META[d.work_status]?.label || d.work_status || "—"}</span></td>
+                        <td className="pr-3">{d.operator_name || "—"}</td>
+                        <td className="pr-3">{d.ogs_number || "—"}</td>
+                        <td className="pr-3">{ab ? `${ab.data.split("-").reverse().join("/")} · ${ab.litros.toFixed(0)} L` : "sem abastecimento em 60 dias"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         </main>

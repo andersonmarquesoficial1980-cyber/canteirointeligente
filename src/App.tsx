@@ -53,7 +53,6 @@ const ExportarProtheus = lazy(() => import("./pages/ExportarProtheus"));
 const FichaFuncionario = lazy(() => import("./pages/FichaFuncionario"));
 const FilaManutencao = lazy(() => import("./pages/FilaManutencao"));
 const FrotaNovo = lazy(() => import("./pages/FrotaNovo"));
-const GestaoFrotasDashboard = lazy(() => import("./pages/GestaoFrotasDashboard"));
 const GestaoFrotasDashboardRdo = lazy(() => import("./pages/GestaoFrotasDashboardRdo"));
 const GestaoFrotasHome = lazy(() => import("./pages/GestaoFrotasHome"));
 const GestaoFrotasRastreamento = lazy(() => import("./pages/GestaoFrotasRastreamento"));
@@ -154,7 +153,7 @@ const DashboardChecklists = lazy(() => import("./pages/DashboardChecklists"));
 const DashboardObras = lazy(() => import("./pages/DashboardObras"));
 const CentralOperacoes = lazy(() => import("./pages/CentralOperacoes"));
 const DashboardManutencao = lazy(() => import("./pages/DashboardManutencao"));
-const DashboardFrota = lazy(() => import("./pages/DashboardFrota"));
+const DashboardFrota = lazy(() => import("./pages/DashboardFrotaAbas"));
 const OrcamentosHome = lazy(() => import("./pages/OrcamentosHome"));
 const PlanejamentoHome = lazy(() => import("./pages/PlanejamentoHome"));
 
@@ -497,7 +496,7 @@ function AppRoutes() {
         <Route path="/dashboards/rdo-tecnico" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico"><RelatorioRdoTecnicoDashboard /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/rdo-tecnico-controle" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico-controle"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/central-operacoes" element={<RequireModule moduleId="dashboards"><RequireDashboard id="central-operacoes"><CentralOperacoes /></RequireDashboard></RequireModule>} />
-        <Route path="/dashboards/gestao-frotas" element={<RequireModule moduleId="dashboards"><RequireDashboard id="gestao-frotas"><GestaoFrotasDashboard /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/gestao-frotas" element={<Navigate to="/dashboards/frota?aba=reuniao" replace />} />
         <Route path="/dashboards/checklists" element={<RequireModule moduleId="dashboards"><RequireDashboard id="checklists"><DashboardChecklists /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/combustivel" element={<RequireModule moduleId="dashboards"><RequireDashboard id="combustivel"><DashboardCombustivel /></RequireDashboard></RequireModule>} />
 
@@ -507,7 +506,7 @@ function AppRoutes() {
         <Route path="/relatorios/central-operacoes" element={<RedirectPreservandoQuery to="/dashboards/central-operacoes" />} />
         <Route path="/relatorios/rdo-tecnico-dashboard" element={<RedirectPreservandoQuery to="/dashboards/rdo-tecnico" />} />
         <Route path="/relatorios/rdo-tecnico-controle" element={<RedirectPreservandoQuery to="/dashboards/rdo-tecnico-controle" />} />
-        <Route path="/gestao-frotas/dashboard" element={<RedirectPreservandoQuery to="/dashboards/gestao-frotas" />} />
+        <Route path="/gestao-frotas/dashboard" element={<Navigate to="/dashboards/frota?aba=reuniao" replace />} />
         <Route path="/gestao-frotas/dashboard-rdo" element={<RequireModule moduleId="gestao-frotas"><GestaoFrotasDashboardRdo /></RequireModule>} />
         <Route path="/wf-dashboards" element={<RedirectPreservandoQuery to="/dashboards" />} />
         <Route path="/wf-dashboards/:slug" element={<RedirectDashboardLegado />} />

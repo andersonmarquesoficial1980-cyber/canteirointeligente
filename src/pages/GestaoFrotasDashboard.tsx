@@ -595,7 +595,7 @@ const TOOLBAR_H = 50;
 const HEADER_H  = 38;
 const SIDEBAR_W = 190;
 
-export default function GestaoFrotasDashboard() {
+export default function GestaoFrotasDashboard({ embedded = false }: { embedded?: boolean } = {}) {
   const navigate = useNavigate();
   const goBack = useSmartBack("/dashboards");
   const { trail, goTo } = useNavigationTrail({ label: "Dashboard de Frotas" });
@@ -2895,13 +2895,13 @@ export default function GestaoFrotasDashboard() {
   // ── MODO NORMAL ───────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f0f4f8", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: embedded ? undefined : "100vh", height: embedded ? "calc(100vh - 150px)" : undefined, background: "#f0f4f8", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column" }}>
       <header className="flex items-center gap-3 px-4 py-2.5 bg-header-gradient shadow-md" style={{ flexShrink: 0 }}>
-        <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-1.5 rounded-lg">
+        {!embedded && <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-1.5 rounded-lg">
           <ArrowLeft className="w-5 h-5" />
-        </button>
+        </button>}
         <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 24 }}>
-          <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>Dashboard de Frotas — Reunião Semanal</span>
+          <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>{embedded ? "Reunião de eficiência" : "Dashboard de Frotas — Reunião Semanal"}</span>
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
             {[{ v: kpis.total, l: "total", c: "#93c5fd" }, { v: kpis.proprios, l: "próprios", c: "#86efac" }, { v: kpis.terceiros, l: "terceiros", c: "#fcd34d" }, { v: kpis.manutencao, l: "manutenção", c: "#fb923c" }].map(k => (
               <div key={k.l} style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
@@ -2920,9 +2920,9 @@ export default function GestaoFrotasDashboard() {
           <Maximize2 size={14} /> Apresentação
         </button>
       </header>
-      <div className="px-4 pb-2 bg-header-gradient">
+      {!embedded && <div className="px-4 pb-2 bg-header-gradient">
         <NavigationTrail trail={trail} onSelect={goTo} />
-      </div>
+      </div>}
       <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
         {renderSidebar()}
         <div style={{ flex: 1, overflowY: "auto" }}>

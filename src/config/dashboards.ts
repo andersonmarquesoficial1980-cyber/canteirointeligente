@@ -2,7 +2,7 @@
  * Catálogo único dos dashboards do WF Dashboards.
  * Fonte para o hub, para o guard de rotas e para a tela de permissões (dashboards_permitidos).
  */
-import { HardHat, Wrench, Truck, Fuel, ClipboardList, ListChecks, Radar, Car, ClipboardCheck } from "lucide-react";
+import { HardHat, Wrench, Truck, Fuel, ClipboardList, ListChecks, Radar, ClipboardCheck } from "lucide-react";
 
 export interface DashOption {
   id: string;
@@ -31,9 +31,8 @@ export const DASHBOARD_GROUPS: DashGroup[] = [
     id: "frota",
     label: "Frota e Equipamentos",
     items: [
-      { id: "frota", route: "/dashboards/frota", title: "Frota & Equipamentos", description: "Status em tempo real, equipamentos mais utilizados, diários lançados e abastecimento do dia.", icon: Truck, color: "#10b981", tv: true },
+      { id: "frota", route: "/dashboards/frota", title: "Frota & Equipamentos", description: "Quadro de equipes (mover equipamentos), reunião de eficiência (status, terceiros, valores, exportação) e operação de hoje.", icon: Truck, color: "#10b981", tv: true },
       { id: "manutencao", route: "/dashboards/manutencao", title: "Manutenção", description: "Duas abas: OS e documentos (OS em aberto, críticas, documentos vencendo, inoperantes) e Disponibilidade e confiabilidade (MTBF, MTTR, falhas, tempo parado).", icon: Wrench, color: "#f97316", tv: true, badge: "Operacional" },
-      { id: "gestao-frotas", route: "/dashboards/gestao-frotas", title: "Gestão de Frotas — Equipe / Tipo", description: "Frota consolidada por equipe e por tipo de equipamento.", icon: Car, color: "#3b82f6" },
     ],
   },
   {
