@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lerTudo } from "@/lib/combustivelDados";
+import { ehMacarico } from "@/lib/macarico";
 import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { useNavigationTrail } from "@/hooks/useNavigationTrail";
 import { NavigationTrail } from "@/components/navigation/NavigationTrail";
@@ -232,13 +233,15 @@ export default function GestaoFrotasRastreamento() {
     const hoje = new Date().toISOString().split("T")[0];
 
     // 1. Todos equipamentos ativos
-    const { data: equips } = await (supabase as any)
+    const { data: equipsRaw } = await (supabase as any)
       .from("equipamentos")
       .select("id, frota, tipo, setor, status")
       .eq("company_id", currentCompanyId())
       .eq("status", "ativo")
       .not("frota", "is", null)
       .order("tipo").order("frota");
+    // Maçarico acompanha o caminhão espargidor (cadastro só para diesel): não aparece como equipamento separado.
+    const equips = ((equipsRaw || []) as any[]).filter((e) => !ehMacarico(e));
 
     if (!equips?.length) { setLista([]); setLoading(false); return; }
 
