@@ -212,6 +212,10 @@ const APONT_RECENTE_DIAS = 2;   // verde até aqui
 const APONT_ALERTA_DIAS = 15;   // acima disso: vermelho (intervalo da reunião de eficiência)
 
 function chaveFrota(f: string | null | undefined) { return (f || "").trim().toUpperCase(); }
+/** Maçarico acompanha o caminhão espargidor; o cadastro existe só para o controle de diesel. Fica fora da reunião. */
+function ehMacarico(e: { tipo?: string | null }) {
+  return (e.tipo || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toUpperCase() === "MACARICO";
+}
 function hojeLocalIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function fmtDiaMes(d: string) { const [y, m, dd] = d.split("-"); return y === String(new Date().getFullYear()) ? `${dd}/${m}` : `${dd}/${m}/${y.slice(2)}`; }
 
@@ -838,7 +842,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
     }
 
     if (equipRes?.data) {
-      const equipRows = equipRes.data as Equip[];
+      const equipRows = (equipRes.data as Equip[]).filter((e) => !ehMacarico(e));
       setTodos(equipRows);
       await carregarResumoObservabilidade(equipRows);
     }
