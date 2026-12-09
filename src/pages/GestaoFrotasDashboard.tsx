@@ -1214,7 +1214,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
 
     let txt = "";
     txt += sep2 + "\n";
-    txt += "  ATA DE REUNIÃO SEMANAL — GESTÃO DE FROTAS\n";
+    txt += "  ATA DA REUNIÃO DE EFICIÊNCIA (A CADA 15 DIAS) — GESTÃO DE FROTAS\n";
     txt += `  Workflux · ${currentCompanyName()}\n`;
     txt += sep2 + "\n\n";
 
