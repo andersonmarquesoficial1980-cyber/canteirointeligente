@@ -1,5 +1,6 @@
 import { currentCompanyShortName, currentCompanyShort, currentCompanyName, currentCompanyId } from "@/config/company";
 import { ehMacarico } from "@/lib/macarico";
+import { placaParaExibir } from "@/lib/placa";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { loadEquipesOcultas, equipeVisivel } from "@/lib/equipesOcultas";
 import { useNavigate } from "react-router-dom";
@@ -392,8 +393,8 @@ function TabelaEquipamentos({
 
   const colApont = apontamentos ? (presentationMode ? "minmax(230px, 1.4fr) " : "minmax(190px, 1.3fr) ") : "";
   const colBase = presentationMode
-    ? `150px 165px 215px 125px 145px 92px 110px ${colApont}minmax(160px, 1fr)`
-    : `120px 130px 160px 105px 115px 75px 90px ${colApont}minmax(130px, 1fr)`;
+    ? `175px 165px 215px 125px 145px 92px 110px ${colApont}minmax(160px, 1fr)`
+    : `140px 130px 160px 105px 115px 75px 90px ${colApont}minmax(130px, 1fr)`;
   const cols = workshopMode ? `40px ${colBase}` : colBase;
   const allSelected = sorted.length > 0 && sorted.every((e) => selectedIds.includes(e.id));
 
@@ -450,6 +451,7 @@ function TabelaEquipamentos({
         if (st === "devolvido" && apont?.dias != null && apont.dias <= APONT_ALERTA_DIAS) alertaStatus = `Apontado há ${apont.dias} dia${apont.dias === 1 ? "" : "s"} — conferir`;
         const fsLinha = presentationMode ? (presentationTvMode ? 12 : 11) : 10;
         // Compara a Equipe manual (cadastro) com a equipe do último RDO. Só avisa; não altera a Equipe.
+        const placaExib = placaParaExibir(e);
         const equipeManual = (e.setor || "").trim();
         const equipesRdo = (ap?.rdo_equipes || []).filter(Boolean);
         const rdoOutraEquipe = !!(equipeManual && ap?.rdo_data && equipesRdo.length > 0
@@ -469,7 +471,12 @@ function TabelaEquipamentos({
               </div>
             )}
             <div style={{ position: presentationMode ? "sticky" : "static", left: presentationMode ? (workshopMode ? 48 : 0) : undefined, zIndex: presentationMode ? 5 : undefined, background: presentationMode ? rowBg : undefined, paddingRight: 6 }}>
-              <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: presentationMode ? (presentationTvMode ? 17 : 16) : 12, color: "#0A0F2C", wordBreak: "break-word", lineHeight: 1.2, display: "block" }}>{e.centro_custo || e.frota || e.placa || "—"}</span>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
+                <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: presentationMode ? (presentationTvMode ? 17 : 16) : 12, color: "#0A0F2C", wordBreak: "break-word", lineHeight: 1.2, display: "block" }}>{e.centro_custo || e.frota || e.placa || "—"}</span>
+                {placaExib && (
+                  <span title="Placa" style={{ display: "inline-block", padding: "0 5px", borderRadius: 4, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#0f172a", fontWeight: 700, letterSpacing: 0.5, whiteSpace: "nowrap", lineHeight: 1.5, fontSize: presentationMode ? (presentationTvMode ? 13 : 12) : 10 }}>{placaExib}</span>
+                )}
+              </div>
             </div>
             <span style={{ fontSize: presentationMode ? (presentationTvMode ? 15 : 14) : 11, color: "#374151", fontWeight: 600, alignSelf: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{getTipoLabelExecutivo(e.tipo || e.nome || "")}</span>
             <div style={{ alignSelf: "center", overflow: "hidden" }}>
