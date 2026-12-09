@@ -89,6 +89,15 @@ export function buildSaidaTerceirosRow(i: SaidaInput, t: { placa: string; modelo
   };
 }
 
+/** Terceiros abastecido pelo COMBOIO: sai do saldo do comboio (não tem tanque_id, então não mexe no saldo do tanque). */
+export function buildSaidaTerceirosComboioRow(
+  i: Omit<SaidaInput, "tanqueId">,
+  t: { placa: string; modelo: string; empresa?: string; comboioFleet: string; motorista?: string | null },
+) {
+  const { tanque_id: _t, ...row } = buildSaidaTerceirosRow({ ...i, tanqueId: "" }, t) as any;
+  return { ...row, comboio_fleet: t.comboioFleet, motorista_comboio: t.motorista || null };
+}
+
 /** Total da nota = litros × valor unitário (null se faltar valor). */
 export function totalNota(litros: number | null, valorUnit: number | null): number | null {
   if (litros == null || valorUnit == null || !Number.isFinite(litros) || !Number.isFinite(valorUnit)) return null;

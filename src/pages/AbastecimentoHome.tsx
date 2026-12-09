@@ -1,3 +1,4 @@
+import { buildSaidaTerceirosComboioRow } from "@/lib/tanqueAbastecimento";
 import { useState, useEffect, useMemo } from "react";
 import { fmtNum } from "@/lib/fmt";
 import { loadIsFuelGestor } from "@/lib/fuelGestor";
@@ -287,7 +288,7 @@ export default function AbastecimentoHome() {
   const [abastConfig, setAbastConfig] = useState<{ motoristas: string[]; lubrificadores: string[]; fornecedores_diesel: string[] }>({ motoristas: [], lubrificadores: [], fornecedores_diesel: [] });
 
   // ── Estado do formulário de lançamento ──
-  const [fonte, setFonte] = useState<"comboio" | "posto" | "shelbox" | "manual">("comboio");
+  const [fonte, setFonte] = useState<"comboio" | "terceiros" | "posto" | "shelbox" | "manual">("comboio");
   const [data, setData] = useState(new Date().toISOString().split("T")[0]);
   const [motoristaComboio, setMotoristaComboio] = useState("");
   const [lubrificador, setLubrificador] = useState("");
@@ -302,6 +303,16 @@ export default function AbastecimentoHome() {
   const [fornecedor, setFornecedor] = useState("");
   const [observacao, setObservacao] = useState("");
   const [entradas, setEntradas] = useState<EntradaAbastecimento[]>([novaEntrada()]);
+  // Terceiros abastecido pelo comboio
+  const [tercEmpresa, setTercEmpresa] = useState(""); const [tercPlaca, setTercPlaca] = useState(""); const [tercModelo, setTercModelo] = useState("");
+  const [tercLitros, setTercLitros] = useState(""); const [tercKm, setTercKm] = useState(""); const [tercOgs, setTercOgs] = useState("");
+  const [tercEncarregado, setTercEncarregado] = useState(""); const [tercHora, setTercHora] = useState("");
+  const [encarregadosTerc, setEncarregadosTerc] = useState<string[]>([]);
+  useEffect(() => {
+    if (!companyId) return;
+    (supabase as any).from("employees").select("name").eq("company_id", companyId).eq("is_encarregado", true).order("name")
+      .then(({ data }: any) => setEncarregadosTerc((data || []).map((e: any) => e.name).filter(Boolean)));
+  }, [companyId]);
 
   // ── Estado do modal Controle de Carga (reservatório) ──
   const [cargaData, setCargaData] = useState(new Date().toISOString().split("T")[0]);
@@ -616,8 +627,10 @@ export default function AbastecimentoHome() {
   }
 
   const totalAbastecido = useMemo(
-    () => entradas.reduce((s, e) => s + (Number(e.litros) || 0), 0),
-    [entradas]
+    () => fonte === "terceiros"
+      ? (parseFloat(String(tercLitros).replace(",", ".")) || 0)
+      : entradas.reduce((s, e) => s + (Number(e.litros) || 0), 0),
+    [entradas, fonte, tercLitros]
   );
   // Saldo projetado durante o lançamento de abastecimento
   const saldoAtualCalculado = saldoComboio - totalAbastecido;
@@ -709,7 +722,7 @@ export default function AbastecimentoHome() {
       if (updateError) throw updateError;
 
       // Se editar uma saída de comboio, ajustar saldo do reservatório pela diferença de litros.
-      if (editingRow.fonte === "comboio" && editingRow.comboio_fleet) {
+      if ((editingRow.fonte === "comboio" || editingRow.fonte === "terceiros") && editingRow.comboio_fleet) {
         const litrosAnterior = Number(editingRow.litros || 0);
         const deltaSaldo = litrosAnterior - litrosAplicado;
         if (deltaSaldo !== 0) {
@@ -769,7 +782,7 @@ export default function AbastecimentoHome() {
     }
 
     // Se excluir uma saída de comboio, devolver os litros ao saldo do reservatório.
-    if (row?.fonte === "comboio" && row.comboio_fleet) {
+    if ((row?.fonte === "comboio" || row?.fonte === "terceiros") && row.comboio_fleet) {
       await ajustarSaldoComboio(row.comboio_fleet, Number(row.litros || 0));
     }
 
@@ -791,6 +804,7 @@ export default function AbastecimentoHome() {
     if (frotasComboio.length === 1) setComboioFrota(frotasComboio[0].frota);
     setSaldoComboio(0); setFornecedor(""); setObservacao("");
     setEntradas([novaEntrada()]);
+    setTercEmpresa(""); setTercPlaca(""); setTercModelo(""); setTercLitros(""); setTercKm(""); setTercOgs(""); setTercEncarregado(""); setTercHora("");
     setSimpFrota(""); setSimpTipoEquip(""); setSimpSubtipoEquip(""); setSimpHora(""); setSimpLitros("");
     setSimpMedicao(""); setSimpOgs(""); setSimpFornecedor("");
     setSimpLubrificado(false); setSimpAutorizadoPor("");
@@ -932,6 +946,23 @@ export default function AbastecimentoHome() {
 
         const { error: saldoError } = await (supabase as any).from("comboio_saldo").upsert(
           { company_id: companyId, comboio_fleet: comboioFrota, saldo_atual: novoSaldo, updated_by: currentUserId, updated_at: new Date().toISOString() },
+          { onConflict: "company_id,comboio_fleet" }
+        );
+        if (saldoError) throw saldoError;
+      } else if (fonte === "terceiros") {
+        const litrosT = parseFloat(String(tercLitros).replace(",", "."));
+        if (!comboioFrota) { alert("Selecione a frota do comboio."); return; }
+        if (!tercEmpresa.trim() || !tercPlaca.trim() || !tercOgs || !tercEncarregado || !Number.isFinite(litrosT) || litrosT <= 0) {
+          alert("Preencha Empresa, Placa, Litros, OGS e Encarregado."); return;
+        }
+        if (litrosT > saldoComboio && !window.confirm(`A saída (${fmtNum(litrosT)} L) é maior que o saldo do comboio (${fmtNum(saldoComboio)} L). Lançar mesmo assim?`)) return;
+        const { error: insertError } = await (supabase as any).from("abastecimentos").insert(buildSaidaTerceirosComboioRow(
+          { companyId, userId: user?.id || "", data, hora: tercHora, litros: litrosT, medidor: tercKm ? parseFloat(String(tercKm).replace(",", ".")) : null, ogs: tercOgs, lubrificador: lubrificador, encarregado: tercEncarregado, observacao },
+          { placa: tercPlaca, modelo: tercModelo, empresa: tercEmpresa, comboioFleet: comboioFrota, motorista: motoristaComboio },
+        ));
+        if (insertError) throw insertError;
+        const { error: saldoError } = await (supabase as any).from("comboio_saldo").upsert(
+          { company_id: companyId, comboio_fleet: comboioFrota, saldo_atual: saldoAtualCalculado, updated_by: user?.id, updated_at: new Date().toISOString() },
           { onConflict: "company_id,comboio_fleet" }
         );
         if (saldoError) throw saldoError;
@@ -1282,7 +1313,7 @@ export default function AbastecimentoHome() {
                   <button
                     key={f}
                     type="button"
-                    onClick={() => { if (f === "terceiros") { setModal(false); navigate("/abastecimento/tanque?aba=terceiros"); return; } setFonte(f); }}
+                    onClick={() => setFonte(f)}
                     className={`py-2 px-3 rounded-xl text-sm font-semibold border transition-colors ${fonte === f ? "bg-primary text-white border-primary" : "bg-secondary border-border text-foreground hover:border-primary/50"}`}
                   >
                     {FONTE_CONFIG[f].emoji} {FONTE_CONFIG[f].label}
@@ -1298,7 +1329,7 @@ export default function AbastecimentoHome() {
             </div>
 
             {/* ══ COMBOIO ══ */}
-            {fonte === "comboio" && (
+            {(fonte === "comboio" || fonte === "terceiros") && (
               <>
                 {/* Frota do Comboio */}
                 <div className="space-y-1.5">
@@ -1373,7 +1404,35 @@ export default function AbastecimentoHome() {
                   )}
                 </div>
 
+                {fonte === "terceiros" && (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-display font-extrabold text-muted-foreground uppercase tracking-wide flex items-center gap-2"><Truck className="w-4 h-4 text-primary" /> EQUIPAMENTO DE TERCEIROS</h3>
+                    <div className="bg-card border border-border rounded-2xl p-3 space-y-2">
+                      <Input value={tercEmpresa} onChange={e => setTercEmpresa(e.target.value)} placeholder="Empresa do equipamento *" className="h-9 rounded-lg text-xs" />
+                      <div className="grid grid-cols-2 gap-2">
+                        <Input value={tercPlaca} onChange={e => setTercPlaca(e.target.value.toUpperCase())} placeholder="Placa *" className="h-9 rounded-lg text-xs" />
+                        <Input value={tercModelo} onChange={e => setTercModelo(e.target.value)} placeholder="Modelo" className="h-9 rounded-lg text-xs" />
+                      </div>
+                      <div className="grid grid-cols-3 gap-2">
+                        <Input type="time" value={tercHora} onChange={e => setTercHora(e.target.value)} className="h-9 rounded-lg text-xs" />
+                        <Input inputMode="decimal" value={tercLitros} onChange={e => setTercLitros(e.target.value)} placeholder="Litros *" className="h-9 rounded-lg text-xs" />
+                        <Input inputMode="decimal" value={tercKm} onChange={e => setTercKm(e.target.value)} placeholder="Odômetro (km)" className="h-9 rounded-lg text-xs" />
+                      </div>
+                      <Select value={tercOgs} onValueChange={setTercOgs}>
+                        <SelectTrigger className="h-9 rounded-lg text-xs"><SelectValue placeholder="OGS *" /></SelectTrigger>
+                        <SelectContent>{ogsOptions.map(opt => (<SelectItem key={opt.value} value={opt.value}>{opt.label}</SelectItem>))}</SelectContent>
+                      </Select>
+                      <Select value={tercEncarregado} onValueChange={setTercEncarregado}>
+                        <SelectTrigger className="h-9 rounded-lg text-xs"><SelectValue placeholder="Encarregado *" /></SelectTrigger>
+                        <SelectContent>{encarregadosTerc.map(n => (<SelectItem key={n} value={n}>{n}</SelectItem>))}</SelectContent>
+                      </Select>
+                      <p className="text-[11px] text-muted-foreground">Sai do saldo do comboio selecionado acima; não mexe no tanque.</p>
+                    </div>
+                  </div>
+                )}
+
                 {/* Abastecimentos de Frota */}
+                {fonte === "comboio" && (
                 <div className="space-y-3">
                   <h3 className="text-sm font-display font-extrabold text-muted-foreground uppercase tracking-wide flex items-center gap-2">
                     <Truck className="w-4 h-4 text-primary" /> ABASTECIMENTO DE FROTA
@@ -1446,11 +1505,12 @@ export default function AbastecimentoHome() {
                     <Plus className="w-3 h-3" /> Adicionar Entrada
                   </Button>
                 </div>
+                )}
               </>
             )}
 
             {/* ══ POSTO / SHELBOX / MANUAL ══ */}
-            {fonte !== "comboio" && (
+            {fonte !== "comboio" && fonte !== "terceiros" && (
               <>
                 <div className="grid grid-cols-1 gap-2">
                   <div className="space-y-1.5">
@@ -1524,7 +1584,7 @@ export default function AbastecimentoHome() {
               <Input value={observacao} onChange={e => setObservacao(e.target.value)} className="h-11 rounded-xl" placeholder="Adicione observações..." />
             </div>
 
-            <Button onClick={salvar} disabled={salvando || (fonte === "comboio" && !comboioFrota)} className="w-full h-11 gap-2">
+            <Button onClick={salvar} disabled={salvando || ((fonte === "comboio" || fonte === "terceiros") && !comboioFrota)} className="w-full h-11 gap-2">
               {salvando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
               {salvando ? "Salvando..." : "Salvar Lançamento"}
             </Button>

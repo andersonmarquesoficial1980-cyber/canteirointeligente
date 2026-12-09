@@ -133,7 +133,7 @@ export function entradasPorMes(entradas: EntradaRow[], saidas: SaidaRow[]) {
   const m = new Map<string, { mes: string; entradas: number; saidas: number }>();
   const get = (d: string) => { const k = d.slice(0, 7); const x = m.get(k) || { mes: k, entradas: 0, saidas: 0 }; m.set(k, x); return x; };
   for (const e of entradas) get(e.data).entradas = r2(get(e.data).entradas + n(e.litros));
-  for (const s of saidas) if (["tanque", "terceiros"].includes(origemOf(s))) get(s.data).saidas = r2(get(s.data).saidas + n(s.litros));
+  for (const s of saidas) if (["tanque", "terceiros"].includes(origemOf(s)) && !(origemOf(s) === "terceiros" && s.comboio_fleet)) get(s.data).saidas = r2(get(s.data).saidas + n(s.litros));
   return [...m.values()].sort((a, b) => a.mes.localeCompare(b.mes));
 }
 

@@ -56,10 +56,13 @@ export default function DashboardCombustivel() {
   const soma = (v: number[]) => Math.round(v.reduce((a, b) => a + b, 0) * 100) / 100;
   // Comboio: entra o que é carregado nele; sai o que ele abastece nos equipamentos.
   const entradasComboio = soma(reposicoes.map((r) => r.litros));
-  const saidasComboio = porOrigem.comboio || 0;
+  // Terceiros abastecido pelo comboio sai do comboio; os antigos (lançados no tanque) continuam no tanque.
+  const tercComboio = soma(saidas.filter((r) => origemOf(r) === "terceiros" && r.comboio_fleet).map((r) => Number(r.litros) || 0));
+  const tercTanque = soma([(porOrigem.terceiros || 0) - tercComboio]);
+  const saidasComboio = soma([porOrigem.comboio || 0, tercComboio]);
   // Tanque: entra a compra (NF); sai o que abastece direto + terceiros + o que é carregado no comboio.
   const cargasComboio = soma(reposicoes.filter((r) => r.tanque_id).map((r) => r.litros));
-  const saidasTanque = soma([porOrigem.tanque || 0, porOrigem.terceiros || 0, cargasComboio]);
+  const saidasTanque = soma([porOrigem.tanque || 0, tercTanque, cargasComboio]);
 
   return (
     <div className="min-h-screen bg-[hsl(210_20%_98%)]">
@@ -89,12 +92,12 @@ export default function DashboardCombustivel() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Kpi titulo="🚛 Entradas do comboio (L)" valor={fmtNum(entradasComboio, 2)} sub="Carregado no comboio no período" />
-          <Kpi titulo="⛽ Saídas do comboio (L)" valor={fmtNum(saidasComboio, 2)} sub="Abastecido nos equipamentos" />
+          <Kpi titulo="⛽ Saídas do comboio (L)" valor={fmtNum(saidasComboio, 2)} sub="Abastecido nos equipamentos e terceiros" />
           <Kpi titulo="💧 Saldo do comboio agora (L)" valor={saldoComboio == null ? "—" : fmtNum(saldoComboio, 2)} sub="Saldo atual, não do período" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <Kpi titulo="🛢️ Entradas do tanque (L)" valor={fmtNum(resEnt.litros, 2)} sub="Compras com NF no período" />
-          <Kpi titulo="⛽ Saídas do tanque (L)" valor={fmtNum(saidasTanque, 2)} sub={`Direto ${fmtNum(porOrigem.tanque || 0, 2)} + terceiros ${fmtNum(porOrigem.terceiros || 0, 2)} + cargas ao comboio ${fmtNum(cargasComboio, 2)}`} />
+          <Kpi titulo="⛽ Saídas do tanque (L)" valor={fmtNum(saidasTanque, 2)} sub={`Direto ${fmtNum(porOrigem.tanque || 0, 2)} + terceiros ${fmtNum(tercTanque, 2)} + cargas ao comboio ${fmtNum(cargasComboio, 2)}`} />
           <Kpi titulo="💧 Saldo do tanque agora (L)" valor={saldoTanque == null ? "—" : fmtNum(saldoTanque, 2)} sub="Saldo atual, não do período — confira medindo o tanque" />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOgsOptions, buildSaidaTanqueRow, buildSaidaTerceirosRow, isVehicleFleet, parseLitros, totalNota } from "./tanqueAbastecimento";
+import { buildOgsOptions, buildSaidaTanqueRow, buildSaidaTerceirosRow, buildSaidaTerceirosComboioRow, isVehicleFleet, parseLitros, totalNota } from "./tanqueAbastecimento";
 
 const base = { companyId: "c1", userId: "u1", tanqueId: "t1", data: "2026-12-01", hora: "08:00", litros: 150.5, medidor: 1234, ogs: "2513", lubrificador: "", encarregado: "AELSON" };
 
@@ -57,5 +57,18 @@ describe("buildOgsOptions", () => {
   it("gera uma opção por endereço, no formato 'num | endereço'", () => {
     const o = buildOgsOptions([{ ogs_number: "2513", client_name: "X", location_address: "Rua A; Rua B" }, { ogs_number: "2529", client_name: "Y", location_address: null }]);
     expect(o.map((x) => x.value)).toEqual(["2529", "2513 | Rua A", "2513 | Rua B"]);
+  });
+});
+
+describe("terceiros abastecido pelo comboio", () => {
+  it("sai do comboio e não tem tanque_id", () => {
+    const row: any = buildSaidaTerceirosComboioRow(
+      { companyId: "c", userId: "u", data: "2026-12-09", hora: "10:00", litros: 50, medidor: null, ogs: "1", lubrificador: "", encarregado: "E" },
+      { placa: "abc1d23", modelo: "Scania", empresa: "Loc", comboioFleet: "CO02", motorista: "Zé" },
+    );
+    expect(row.fonte).toBe("terceiros");
+    expect(row.comboio_fleet).toBe("CO02");
+    expect("tanque_id" in row).toBe(false);
+    expect(row.terceiro_placa).toBe("ABC1D23");
   });
 });

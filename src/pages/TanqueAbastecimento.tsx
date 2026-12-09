@@ -19,7 +19,6 @@ import {
 type Aba = "saida" | "terceiros" | "entrada" | "afericao";
 const ABAS: { id: Aba; label: string }[] = [
   { id: "saida", label: "⛽ Saída Tanque" },
-  { id: "terceiros", label: "🤝 Terceiros" },
   { id: "entrada", label: "🛢️ Entrada" },
   { id: "afericao", label: "📏 Aferição" },
 ];
