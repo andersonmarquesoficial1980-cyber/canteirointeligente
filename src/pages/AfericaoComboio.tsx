@@ -43,8 +43,14 @@ export default function AfericaoComboio() {
   }, [companyId]);
 
   const carregar = useCallback(async () => {
-    if (!companyId || !frota) { setSaldo(null); setRecentes([]); return; }
     const sb = supabase as any;
+    // Sem comboio escolhido: mostra as últimas aferições de todos os comboios (visão de quem acompanha)
+    if (companyId && !frota) {
+      const { data: todas } = await sb.from("abastecimento_comboio_afericoes").select("*").eq("company_id", companyId)
+        .order("data", { ascending: false }).order("created_at", { ascending: false }).limit(30);
+      setSaldo(null); setRecentes(todas || []); return;
+    }
+    if (!companyId || !frota) { setSaldo(null); setRecentes([]); return; }
     const [s, r] = await Promise.all([
       sb.from("comboio_saldo").select("saldo_atual").eq("company_id", companyId).eq("comboio_fleet", frota).maybeSingle(),
       sb.from("abastecimento_comboio_afericoes").select("*").eq("company_id", companyId).eq("comboio_fleet", frota)
@@ -114,13 +120,13 @@ export default function AfericaoComboio() {
           <Button onClick={salvar} disabled={salvando || !frota} className="w-full h-11">{salvando ? "Salvando…" : "Registrar aferição"}</Button>
         </div>
         <div className="bg-card border rounded-2xl p-4 space-y-2">
-          <p className="text-xs font-bold uppercase text-muted-foreground">Últimas aferições {frota && `— ${frota}`}</p>
-          {!frota && <p className="text-xs text-muted-foreground">Selecione o comboio.</p>}
+          <p className="text-xs font-bold uppercase text-muted-foreground">Últimas aferições {frota ? `— ${frota}` : "— todos os comboios"}</p>
+          {!frota && recentes.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma aferição ainda.</p>}
           {frota && recentes.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma aferição ainda.</p>}
           {recentes.map((r) => (
             <div key={r.id} className="flex items-center gap-2 border rounded-xl px-3 py-2 text-xs">
               <div className="flex-1 min-w-0">
-                <p className="font-semibold">{fmtData(r.data)}{r.hora ? ` · ${r.hora}` : ""} — aferido {fmtNum(Number(r.litros_medido), 2)} L (dif. {fmtNum(Number(r.diferenca), 2)} L)</p>
+                <p className="font-semibold">{!frota && <span className="mr-1 rounded bg-muted px-1.5 py-0.5">{r.comboio_fleet}</span>}{fmtData(r.data)}{r.hora ? ` · ${r.hora}` : ""} — aferido {fmtNum(Number(r.litros_medido), 2)} L (dif. {fmtNum(Number(r.diferenca), 2)} L)</p>
                 <p className="text-muted-foreground truncate">saldo do sistema {fmtNum(Number(r.saldo_sistema), 2)} L{r.observacao ? ` · ${r.observacao}` : ""}</p>
               </div>
               {r.created_by === userId && <button onClick={() => excluir(r)} aria-label="Excluir aferição" className="p-2 rounded-lg hover:bg-red-50 text-red-500"><Trash2 className="w-4 h-4" /></button>}
