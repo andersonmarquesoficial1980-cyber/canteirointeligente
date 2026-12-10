@@ -1601,7 +1601,8 @@ export default function RdoForm() {
   };
 
   const handleSubmitInternal = async (showNavigate = true) => {
-    const normalizedTurno = header.turno.trim().toLowerCase();
+    // Pátio Central só é lançado no período diurno (regra do Anderson, 10/12/2026)
+    const normalizedTurno = isPatioRdo ? "diurno" : header.turno.trim().toLowerCase();
     const isBlank = (v?: string | null) => !String(v || "").trim();
 
     if (!header.data) {
@@ -2372,7 +2373,7 @@ export default function RdoForm() {
                   </div>
                 )}
                 
-                {!isPatioRdo && !semEquipeCampo && <StepEfetivo
+                {(isPatioRdo || !semEquipeCampo) && <StepEfetivo
                   entries={efetivo}
                   onChange={setEfetivo}
                   globalEntrada={globalEntrada}
