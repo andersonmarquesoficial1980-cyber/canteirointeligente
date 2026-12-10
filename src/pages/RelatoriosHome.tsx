@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, BarChart3, ChevronRight, ChevronLeft, Search, Tractor, ClipboardList, Fuel, Wrench, Truck, ClipboardCheck, MapPin, Users, Receipt, Building2, Route, ListChecks, ScanSearch, LayoutDashboard, Monitor, FileSpreadsheet } from "lucide-react";
+import { ArrowLeft, BarChart3, ChevronRight, ChevronLeft, Search, Tractor, ClipboardList, Fuel, Wrench, Truck, ClipboardCheck, MapPin, Users, Receipt, Building2, Route, Layers, ListChecks, ScanSearch, LayoutDashboard, Monitor, FileSpreadsheet } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useEquipamentoTipos } from "@/hooks/useEquipamentoTipos";
 import AdvancedReports from "@/components/dashboard/AdvancedReports";
@@ -30,6 +30,7 @@ const TIPOS_RELATORIO = [
   { id: "notas_fiscais_concreto", label: "Notas Fiscais de Concreto", icon: Receipt, desc: "NFs de concreto lançadas no RDO de Infra" },
   { id: "producao_infra", label: "Produção de Infra (RDO)", icon: Building2, desc: "Produção de infraestrutura por período, OGS e apontador" },
   { id: "producao_pavimentacao", label: "Produção de Pavimentação (RDO)", icon: Route, desc: "Produção de pavimentação por período, OGS e apontador" },
+  { id: "producao_fresagem", label: "Produção de Fresagem (RDO × Diário)", icon: Layers, desc: "Área fresada no RDO × diário da fresadora, com divergências" },
   { id: "controle_lancamentos", label: "Controle de Lançamentos", icon: ListChecks, desc: "Visão gerencial dos diários por usuário e por equipamento" },
 ];
 
@@ -409,6 +410,7 @@ export default function RelatoriosHome() {
                   if (t.id === "notas_fiscais_concreto") { navigate(withReturnTo(`/relatorios/notas-fiscais-concreto${origemQueryPrefix}`)); return; }
                   if (t.id === "producao_infra") { navigate(withReturnTo(`/relatorios/producao-infra${origemQueryPrefix}`)); return; }
                   if (t.id === "producao_pavimentacao") { navigate(withReturnTo(`/relatorios/producao-pavimentacao${origemQueryPrefix}`)); return; }
+                  if (t.id === "producao_fresagem") { navigate(withReturnTo(`/relatorios/producao-fresagem${origemQueryPrefix}`)); return; }
                   if (t.id === "controle_lancamentos") { navigate(withReturnTo(`/relatorios/controle-lancamentos${origemQueryPrefix}`)); return; }
                   if (t.id === "abastecimento") {
                     const hoje = toLocalISODate();

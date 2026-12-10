@@ -65,6 +65,7 @@ const TIPOS_RELATORIO_PERM = [
   { id: "notas_fiscais_concreto", label: "🏛️ Notas Fiscais de Concreto" },
   { id: "producao_infra", label: "🏗️ Produção de Infra (RDO)" },
   { id: "producao_pavimentacao", label: "🛣️ Produção de Pavimentação (RDO)" },
+  { id: "producao_fresagem", label: "🧱 Produção de Fresagem (RDO × Diário)" },
   { id: "controle_lancamentos", label: "📊 Controle de Lançamentos" },
 ];
 
