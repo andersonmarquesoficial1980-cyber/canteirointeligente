@@ -27,10 +27,11 @@ interface StepEfetivoProps {
   onChangeGlobalSaida: (v: string) => void;
   encarregado?: string; // para auto-match de equipe
   onEquipeCarregada?: (nomeEquipe: string) => void;
+  semCarregarEquipe?: boolean; // RDO Pátio: lança pessoa a pessoa, sem carregar equipe
   titulo?: string; // ex.: "MÃO DE OBRA NO PÁTIO" no RDO Pátio Central
 }
 
-export default function StepEfetivo({ entries, onChange, globalEntrada, globalSaida, onChangeGlobalEntrada, onChangeGlobalSaida, encarregado, onEquipeCarregada, titulo }: StepEfetivoProps) {
+export default function StepEfetivo({ entries, onChange, globalEntrada, globalSaida, onChangeGlobalEntrada, onChangeGlobalSaida, encarregado, onEquipeCarregada, titulo, semCarregarEquipe }: StepEfetivoProps) {
   const { funcionarios, funcoes, loading } = useFuncionarios();
   const { equipes, getMembrosDeEquipe, getMembrosDoResponsavel, loading: loadingEquipes } = useEquipes();
   const addBtnRef = useRef<HTMLButtonElement>(null);
@@ -168,7 +169,7 @@ export default function StepEfetivo({ entries, onChange, globalEntrada, globalSa
       </h2>
 
       {/* Carregar por Equipe */}
-      {!loadingEquipes && equipes.length > 0 && (
+      {!semCarregarEquipe && !loadingEquipes && equipes.length > 0 && (
         <div className="rdo-card space-y-3 border-2 border-primary/20 bg-primary/5">
           <h3 className="text-sm font-display font-bold flex items-center gap-1.5" style={{ color: "hsl(220 70% 20%)" }}>
             <Zap className="w-4 h-4 text-primary" /> Carregar Equipe Automático
