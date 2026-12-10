@@ -2374,6 +2374,7 @@ export default function RdoForm() {
                 )}
                 
                 {(isPatioRdo || !semEquipeCampo) && <StepEfetivo
+                  titulo={isPatioRdo ? "MÃO DE OBRA NO PÁTIO" : undefined}
                   entries={efetivo}
                   onChange={setEfetivo}
                   globalEntrada={globalEntrada}
