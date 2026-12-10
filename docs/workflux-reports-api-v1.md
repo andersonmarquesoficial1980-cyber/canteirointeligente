@@ -146,6 +146,7 @@ Campos da seção `rdo_tecnico.rows` (RDO Técnico, somente status diferente de 
 - `choveu`, `intensidade_chuva`
 - `houve_ocorrencia`, `descricao_ocorrencia`
 - `usina_atendeu`, `usina_nao_atendeu_motivo`
+- `meta_contratual_atingida` (true/false; null = não respondido ou dia sem produção), `meta_contratual_motivo` e `meta_contratual_outro` (só quando `false`; `meta_contratual_outro` traz o texto livre quando o motivo é "Outro")
 - `observacoes`, `created_at`, `updated_at`
 - `secoes.rdo_tecnico.total_sem_producao`: dias sem produção na página atual
 - Filtra por `start_date`/`end_date` e paginação padrão; o filtro `tipo_rdo` não se aplica a esta seção.

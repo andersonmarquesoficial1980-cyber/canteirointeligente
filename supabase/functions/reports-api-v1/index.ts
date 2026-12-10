@@ -523,7 +523,7 @@ async function handleRdoFremix(sb: ReturnType<typeof createClient>, companyId: s
   // RDO Técnico (WF Engenharia): motivo de dias sem produção, clima e ocorrências (somente enviados)
   const tecnicoResp = await sb
     .from("rdo_engenheiro")
-    .select("id,data,engenheiro_id,ogs_id,ogs_number,equipe,status,houve_producao,motivo_sem_producao,outro_motivo_sem_producao,choveu,intensidade_chuva,houve_ocorrencia,descricao_ocorrencia,usina_atendeu,usina_nao_atendeu_motivo,observacoes,created_at,updated_at", { count: "exact" })
+    .select("id,data,engenheiro_id,ogs_id,ogs_number,equipe,status,houve_producao,motivo_sem_producao,outro_motivo_sem_producao,choveu,intensidade_chuva,houve_ocorrencia,descricao_ocorrencia,usina_atendeu,usina_nao_atendeu_motivo,meta_contratual_atingida,meta_contratual_motivo,meta_contratual_outro,observacoes,created_at,updated_at", { count: "exact" })
     .eq("company_id", companyId)
     .gte("data", start)
     .lte("data", end)
@@ -564,6 +564,9 @@ async function handleRdoFremix(sb: ReturnType<typeof createClient>, companyId: s
       descricao_ocorrencia: row.descricao_ocorrencia || null,
       usina_atendeu: row.usina_atendeu,
       usina_nao_atendeu_motivo: row.usina_nao_atendeu_motivo || null,
+      meta_contratual_atingida: row.meta_contratual_atingida ?? null,
+      meta_contratual_motivo: row.meta_contratual_atingida === false ? (row.meta_contratual_motivo || null) : null,
+      meta_contratual_outro: row.meta_contratual_atingida === false ? (row.meta_contratual_outro || null) : null,
       observacoes: row.observacoes || null,
       created_at: row.created_at,
       updated_at: row.updated_at,
