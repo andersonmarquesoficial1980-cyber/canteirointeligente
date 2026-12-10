@@ -210,6 +210,7 @@ interface Apontamento {
   diario_data: string | null; diario_status: string | null; diario_local: string | null; diario_operador: string | null;
   rdo_data: string | null; rdo_obra: string | null; rdo_encarregado: string | null; rdo_cancelamento: string | null;
   rdo_equipes?: string[] | null; // equipe(s) dos RDOs do último dia em que a frota apareceu
+  patio_ultima_data?: string | null; patio_dias_30?: number | null; // RDO de Pátio Central (não conta como apontamento em obra)
 }
 const APONT_RECENTE_DIAS = 2;   // verde até aqui
 const APONT_ALERTA_DIAS = 15;   // acima disso: vermelho (intervalo da reunião de eficiência)
@@ -604,7 +605,7 @@ function TabelaEquipamentos({
             </div>
             {apont && (() => {
               const cor = apont.dias == null ? "#b91c1c" : apont.dias < 0 ? "#b45309" : apont.dias <= APONT_RECENTE_DIAS ? "#166534" : apont.dias <= APONT_ALERTA_DIAS ? "#b45309" : "#b91c1c";
-              const titulo = apont.dias == null ? "Nunca apontado em RDO/diário"
+              const titulo = apont.dias == null ? "Nunca apontado em obra/diário"
                 : apont.dias < 0 ? "Data futura — conferir"
                 : apont.dias > APONT_ALERTA_DIAS ? `Sem RDO/diário há ${apont.dias} dias`
                 : apont.dias === 0 ? "Hoje" : `Há ${apont.dias} dia${apont.dias === 1 ? "" : "s"}`;
@@ -613,6 +614,11 @@ function TabelaEquipamentos({
                 <div style={{ alignSelf: "center", overflow: "hidden" }} title={linha2 ? `${titulo} — ${linha2}` : titulo}>
                   <p style={{ margin: 0, fontSize: presentationMode ? (presentationTvMode ? 14 : 13) : 11, fontWeight: 700, color: cor, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{titulo}</p>
                   {linha2 && <p style={{ margin: 0, fontSize: fsLinha, color: "#64748b", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{linha2}</p>}
+                  {ap?.patio_ultima_data && (
+                    <p style={{ margin: 0, fontSize: fsLinha, color: "#1d4ed8", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                      🏠 Pátio {fmtDiaMes(ap.patio_ultima_data)} · {ap.patio_dias_30 ?? 0} dia{(ap.patio_dias_30 ?? 0) === 1 ? "" : "s"} em 30
+                    </p>
+                  )}
                 </div>
               );
             })()}
