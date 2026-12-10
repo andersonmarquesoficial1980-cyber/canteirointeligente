@@ -3,17 +3,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
-import { useMaquinasFrotaFiltered } from "@/hooks/useFilteredData";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { ehMacarico } from "@/lib/macarico";
+import { placaParaExibir } from "@/lib/placa";
 
-// Categorias disponíveis no Painel de Controle
-const CATEGORIAS = [
-  "FRESAGEM",
-  "PAVIMENTAÇÃO",
-  "VEÍCULOS",
-  "LINHA AMARELA",
-  "PEQUENO PORTE",
-  "USINAGEM",
-];
 
 export interface EquipamentoPatioEntry {
   id: string;
@@ -47,7 +41,25 @@ function emptyEntry(): EquipamentoPatioEntry {
 }
 
 export default function SectionEquipamentosPatio({ entries, onChange }: Props) {
-  const { data: maquinas = [] } = useMaquinasFrotaFiltered("PATIO");
+  // Pátio: equipamentos que ficam na base, inclusive em manutenção (o hook padrão só traz "ativo").
+  // O tipo vem do cadastro (equipamentos.tipo); não existe coluna "categoria" na tabela.
+  const { data: maquinas = [] } = useQuery({
+    queryKey: ["equipamentos_patio"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("equipamentos" as any)
+        .select("*")
+        .in("status", ["ativo", "Operando", "em_manutencao"])
+        .order("frota");
+      if (error) throw error;
+      return ((data as any[]) || []).filter((m) => !ehMacarico({ tipo: m?.tipo }));
+    },
+    retry: 3,
+    staleTime: 5 * 60 * 1000,
+    refetchOnReconnect: true,
+  });
+  const tipos = Array.from(new Set((maquinas as any[]).map((m) => String(m?.tipo || "").trim()).filter(Boolean)))
+    .sort((a, b) => a.localeCompare(b, "pt-BR"));
 
   const update = (id: string, field: keyof EquipamentoPatioEntry, value: string) => {
     onChange(entries.map(e => {
@@ -98,7 +110,7 @@ export default function SectionEquipamentosPatio({ entries, onChange }: Props) {
                 <SelectValue placeholder="Selecione o tipo..." />
               </SelectTrigger>
               <SelectContent>
-                {CATEGORIAS.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                {tipos.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
@@ -117,9 +129,9 @@ export default function SectionEquipamentosPatio({ entries, onChange }: Props) {
                 </SelectTrigger>
                 <SelectContent>
                   {(maquinas as any[])
-                    .filter((m: any) => String(m?.frota || "").trim() !== "" && (!entry.categoria || m.categoria === entry.categoria))
+                    .filter((m: any) => String(m?.frota || "").trim() !== "" && (!entry.categoria || String(m.tipo || "").trim() === entry.categoria))
                     .map((m: any) => (
-                      <SelectItem key={m.id} value={m.frota}>{labelFrota(m)} — {labelModelo(m)}</SelectItem>
+                      <SelectItem key={m.id} value={m.frota}>{labelFrota(m)}{placaParaExibir({ placa: m.placa, frota: m.frota, centro_custo: m.centro_custo }) ? ` (${placaParaExibir({ placa: m.placa, frota: m.frota, centro_custo: m.centro_custo })})` : ""} — {labelModelo(m)}{m.status === "em_manutencao" ? " · em manutenção" : ""}</SelectItem>
                     ))}
                 </SelectContent>
               </Select>
