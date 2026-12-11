@@ -76,7 +76,8 @@ export async function carregarFresagem(
     if (!r) {
       r = {
         rdoId: rd.id, data: rd.data, turno: rd.turno || null, ogs: rd.obra_nome || null, status: rd.status_validacao || null,
-        apontador: rd.preenchido_por || rd.encarregado || null, equipe: rd.equipe || null, trechos: [], frotas: [],
+        apontador: rd.preenchido_por || rd.encarregado || null, equipe: rd.equipe || null, encarregado: rd.encarregado || null,
+        trechos: [], frotas: [],
       };
       rdoMap.set(rd.id, r);
     }
@@ -98,7 +99,7 @@ export async function carregarFresagem(
   // 3) Diários de fresadora do período, com as frentes fresadas
   const dias = await buscarTodasPaginas<any>((de, ate) =>
     sb.from("equipment_diaries")
-      .select("id, date, equipment_fleet, ogs_number, period, work_status, operator_name, operator_solo, meter_initial, meter_final, fuel_liters, equipment_production_areas(length_m, width_m, thickness_cm, m2)", { count: "exact" })
+      .select("id, date, equipment_fleet, ogs_number, client_name, location_address, period, work_status, operator_name, operator_solo, meter_initial, meter_final, fuel_liters, equipment_production_areas(length_m, width_m, thickness_cm, m2)", { count: "exact" })
       .eq("company_id", companyId)
       .ilike("equipment_type", "%fresad%")
       .or("status.is.null,status.neq.rascunho")
@@ -116,6 +117,8 @@ export async function carregarFresagem(
     situacao: d.work_status || null,
     operador: d.operator_name || null,
     operadorSolo: d.operator_solo || null,
+    cliente: d.client_name || null,
+    local: d.location_address || null,
     frentes: (d.equipment_production_areas || []).map((a: any) => ({
       comprimento: num(a.length_m), largura: num(a.width_m), espessura: num(a.thickness_cm), m2: num(a.m2),
     })),

@@ -29,6 +29,8 @@ export type RdoFresagem = {
   status: string | null;
   apontador: string | null;
   equipe: string | null;
+  /** Encarregado do RDO (usado para dar nome à equipe quando o campo equipe está vazio). */
+  encarregado?: string | null;
   trechos: TrechoRdo[];
   frotas: string[]; // fresadoras listadas nos equipamentos do RDO
 };
@@ -49,6 +51,9 @@ export type DiarioFresadora = {
   situacao: string | null; // work_status do diário (Trabalhando, Disposição, Folga...)
   operador: string | null;
   operadorSolo: string | null;
+  /** Cliente e local do diário (título e leitura executiva do Dashboard de Fresagem). */
+  cliente?: string | null;
+  local?: string | null;
   frentes: FrenteDiario[];
 };
 
