@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { agruparMaquinasPorRdo, classificarEquipamentoRdo, frotasDoServico, maquinaDoServico } from "./maquinaProducao";
+import { agruparMaquinasPorRdo, classificarEquipamentoRdo, frotasDoServico, maquinaDoServico, maquinaNaoInformada } from "./maquinaProducao";
 
 describe("maquinaDoServico", () => {
-  it("FRESAGEM é fresadora; todo o resto é vibroacabadora", () => {
+  it("FRESAGEM é fresadora; BGS e Rachão sem máquina; o resto é vibroacabadora", () => {
     expect(maquinaDoServico("FRESAGEM")).toBe("FRESADORA");
     expect(maquinaDoServico(" fresagem ")).toBe("FRESADORA");
     expect(maquinaDoServico("APLICAÇÃO DE EGL")).toBe("VIBROACABADORA");
     expect(maquinaDoServico("APLICAÇÃO DE FX II - BINDER")).toBe("VIBROACABADORA");
-    expect(maquinaDoServico("APLICAÇÃO DE BGS")).toBe("VIBROACABADORA");
-    expect(maquinaDoServico("APLICAÇÃO DE RACHÃO")).toBe("VIBROACABADORA");
+    expect(maquinaDoServico("APLICAÇÃO DE BGS")).toBeNull();
+    expect(maquinaDoServico("APLICAÇÃO DE RACHÃO")).toBeNull();
+    expect(maquinaDoServico("aplicacao de rachao")).toBeNull();
+    expect(maquinaDoServico("APLICAÇÃO DE BGTC")).toBe("VIBROACABADORA");
     expect(maquinaDoServico(null)).toBe("VIBROACABADORA");
   });
 });
@@ -47,5 +49,14 @@ describe("agruparMaquinasPorRdo / frotasDoServico", () => {
   it("sem a máquina no RDO → lista vazia (Não informada)", () => {
     expect(frotasDoServico("APLICAÇÃO DE EGL", mapa.get("r2"))).toEqual([]);
     expect(frotasDoServico("FRESAGEM", undefined)).toEqual([]);
+    expect(maquinaNaoInformada("APLICAÇÃO DE EGL", [])).toBe(true);
+    expect(maquinaNaoInformada("APLICAÇÃO DE EGL", ["VA3"])).toBe(false);
+  });
+
+  it("BGS e Rachão não mostram máquina nem contam como Não informada, mesmo com vibro no RDO", () => {
+    expect(frotasDoServico("APLICAÇÃO DE BGS", mapa.get("r1"))).toEqual([]);
+    expect(frotasDoServico("APLICAÇÃO DE RACHÃO", mapa.get("r1"))).toEqual([]);
+    expect(maquinaNaoInformada("APLICAÇÃO DE BGS", [])).toBe(false);
+    expect(maquinaNaoInformada("APLICAÇÃO DE RACHÃO", [])).toBe(false);
   });
 });

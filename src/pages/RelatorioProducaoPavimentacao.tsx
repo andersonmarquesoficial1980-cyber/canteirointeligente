@@ -6,7 +6,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Construction, FileSpreadsheet, Printer, Search } from "lucide-react";
-import { agruparMaquinasPorRdo, frotasDoServico, maquinaDoServico, type MaquinaServico } from "@/lib/maquinaProducao";
+import { agruparMaquinasPorRdo, frotasDoServico, maquinaDoServico, maquinaNaoInformada, type MaquinaServico } from "@/lib/maquinaProducao";
 import { buscarPorIds, buscarTodasPaginas } from "@/lib/supabaseLotes";
 
 function fmtDate(d: string) {
@@ -48,8 +48,9 @@ interface InfraRow {
   area_m2: number | null;
   espessura_cm: number | null;
   volume_m3: number | null;
-  /** Fresadora (serviço FRESAGEM) ou vibroacabadora (demais serviços) lançada no RDO; vazio = não informada. */
-  maquina_tipo: MaquinaServico;
+  /** Fresadora (serviço FRESAGEM) ou vibroacabadora (demais serviços) lançada no RDO; vazio = não informada.
+   *  null = serviço sem máquina na coluna (BGS e Rachão, regra do Anderson 11/12/2026). */
+  maquina_tipo: MaquinaServico | null;
   maquinas: string[];
 }
 
@@ -79,6 +80,7 @@ function splitSentidoFaixa(r: InfraRow) {
 }
 
 function textoMaquina(r: InfraRow): string {
+  if (r.maquina_tipo === null) return "—";
   return r.maquinas.length ? r.maquinas.join(" + ") : "Não informada";
 }
 
@@ -180,7 +182,7 @@ function exportarPdf(dataIni: string, dataFim: string, rows: InfraRow[], filtros
       <td>${r.obra_nome || "-"}</td>
       <td>${r.local || "-"}</td>
       <td>${r.tipo_servico || "-"}</td>
-      <td${r.maquinas.length ? "" : ' class="nao-informada"'}>${textoMaquina(r)}</td>
+      <td${maquinaNaoInformada(r.tipo_servico, r.maquinas) ? ' class="nao-informada"' : ""}>${textoMaquina(r)}</td>
       <td>${sentido}</td>
       <td>${faixa}</td>
       <td>${getEstacaInicial(r)}</td>
@@ -253,7 +255,7 @@ export default function RelatorioProducaoPavimentacao() {
   const [erro, setErro] = useState<string | null>(null);
 
   const totalArea = rows.reduce((s, r) => s + (getArea(r) ?? 0), 0);
-  const semMaquina = useMemo(() => rows.filter((r) => !r.maquinas.length).length, [rows]);
+  const semMaquina = useMemo(() => rows.filter((r) => maquinaNaoInformada(r.tipo_servico, r.maquinas)).length, [rows]);
 
   const buscar = async () => {
     if (!dataIni || !dataFim || !profile?.company_id) return;
@@ -522,12 +524,14 @@ export default function RelatorioProducaoPavimentacao() {
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground max-w-[160px] truncate" title={r.local || ""}>{r.local || "-"}</td>
                               <td className="px-3 py-2 border-b border-border/50 font-medium">{r.tipo_servico || "-"}</td>
                               <td
-                                className={`px-3 py-2 border-b border-border/50 whitespace-nowrap font-semibold ${r.maquinas.length ? "" : "bg-amber-50 text-amber-800"}`}
-                                title={r.maquinas.length
-                                  ? (r.maquina_tipo === "FRESADORA" ? "Fresadora lançada no RDO" : "Vibroacabadora lançada no RDO")
-                                  : (r.maquina_tipo === "FRESADORA" ? "Nenhuma fresadora lançada nos equipamentos do RDO" : "Nenhuma vibroacabadora lançada nos equipamentos do RDO")}
+                                className={`px-3 py-2 border-b border-border/50 whitespace-nowrap font-semibold ${maquinaNaoInformada(r.tipo_servico, r.maquinas) ? "bg-amber-50 text-amber-800" : r.maquina_tipo === null ? "text-muted-foreground" : ""}`}
+                                title={r.maquina_tipo === null
+                                  ? "BGS e Rachão: sem máquina nesta coluna"
+                                  : r.maquinas.length
+                                    ? (r.maquina_tipo === "FRESADORA" ? "Fresadora lançada no RDO" : "Vibroacabadora lançada no RDO")
+                                    : (r.maquina_tipo === "FRESADORA" ? "Nenhuma fresadora lançada nos equipamentos do RDO" : "Nenhuma vibroacabadora lançada nos equipamentos do RDO")}
                               >
-                                {r.maquinas.length ? textoMaquina(r) : "⚠ Não informada"}
+                                {maquinaNaoInformada(r.tipo_servico, r.maquinas) ? "⚠ Não informada" : textoMaquina(r)}
                               </td>
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground">{sentido}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground">{faixa}</td>
