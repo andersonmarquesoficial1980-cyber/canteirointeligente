@@ -2,14 +2,20 @@
  * Quadro executivo do Dashboard de Fresagem (WF Dashboards → Obras), no modelo do controle do pessoal de frotas
  * ("FRESAGEM MOTIVA | PRODUÇÃO DAS FRESADORAS"): KPIs, área por dia e fresadora, produção por fresadora,
  * destaque de produtividade e leitura executiva.
- * - Produção (área, volume, espessura, dias) vem do diário da fresadora (decisão do Anderson); o RDO entra só
- *   como comparação de área e volume.
- * - Dias com fresagem = dias com área lançada no diário; m²/dia = área ÷ dias com fresagem da própria fresadora.
- * - Equipe = equipe do RDO em que a fresadora foi lançada ("CBUQ03 - GIVANILDO" → "Givanildo"); RDO sem equipe usa
- *   a equipe que o mesmo encarregado tem nos outros RDOs.
+ * - Produção (área, volume, espessura, dias) vem do RDO, como no controle de frotas (decisão do Anderson, 11/12/2026).
+ *   O diário do operador entra só para comparar (KPIs) e nos Detalhes da tela.
+ * - RDO com uma fresadora: a área toda é dela. RDO com 2 ou mais: divide pela área que cada operador lançou no diário
+ *   do dia (mesma data e frota); se nenhum desses diários tiver área, divide em partes iguais.
+ * - RDO sem fresadora nos equipamentos: a área entra no total como "Sem fresadora no RDO".
+ * - Dias com fresagem = dias com área no RDO; m²/dia = área ÷ dias com fresagem da própria fresadora.
+ * - Equipe = equipe do RDO ("CBUQ03 - GIVANILDO" → "Givanildo"); RDO sem equipe usa a equipe que o mesmo encarregado
+ *   tem nos outros RDOs.
  */
-import { areaFrente, areaTrecho, espessuraCm, normFrota, semAcento } from "./fresagemConferencia";
+import { areaFrente, areaTrecho, espessuraCm, normFrota, semAcento, type DiarioFresadora, type RdoFresagem } from "./fresagemConferencia";
 import type { DadosFresagem } from "./fresagemDados";
+
+/** Área de RDO sem fresadora lançada nos equipamentos. */
+export const SEM_FRESADORA = "Sem fresadora no RDO";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const porNome = (a: string, b: string) => a.localeCompare(b, "pt-BR", { numeric: true });
@@ -75,7 +81,9 @@ export function localCurto(local: string | null | undefined): string | null {
 const juntar = (xs: string[]) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs[xs.length - 1]}`);
 
 export type FresadoraQuadro = {
+  /** Frota normalizada, ou SEM_FRESADORA. */
   frota: string;
+  semFresadora: boolean;
   area: number;
   volume: number;
   /** % da área total do período */
@@ -94,60 +102,60 @@ export type QuadroFresagem = {
   dias: number;
   mediaDia: number | null;
   espMedia: number | null;
-  areaRdo: number;
-  volumeRdo: number;
-  /** Ordenadas pela área (maior primeiro). */
+  /** Comparação: o que os operadores lançaram no diário da fresadora. */
+  areaDiario: number;
+  volumeDiario: number;
+  /** Ordenadas pela área (maior primeiro); "Sem fresadora no RDO" sempre por último. */
   fresadoras: FresadoraQuadro[];
   serie: DiaQuadro[];
   destaque: string | null;
   leitura: { producao: string; espessuras: string | null };
 };
 
-export function quadroFresagem(d: DadosFresagem, ini: string, fim: string): QuadroFresagem {
-  type G = { area: number; areaXesp: number; dias: Set<string> };
-  const porFrota = new Map<string, G>();
-  const porDia = new Map<string, Record<string, number>>();
-  const porEsp = new Map<string, { esp: number | null; area: number; locais: Map<string, number> }>();
-  const clientes = new Set<string>();
-  let area = 0, areaComEsp = 0, areaXesp = 0;
+/**
+ * Monta o quadro. `d` já vem filtrado por OGS (não por fresadora: a divisão de RDO com 2 fresadoras precisa do diário
+ * das duas). `frota` mostra só a parte daquela fresadora.
+ * `pesos`: diários usados na divisão (padrão: d.diarios). A tela passa todos os diários do período, sem filtro de OGS,
+ * para a divisão não mudar quando se filtra a obra (diário lançado em outra OGS no mesmo dia continua valendo).
+ */
+export function quadroFresagem(
+  d: DadosFresagem, ini: string, fim: string, frota?: string | null, pesos?: DiarioFresadora[],
+): QuadroFresagem {
+  const so = normFrota(frota);
 
+  // Peso da divisão: área do diário por dia e fresadora.
+  const diarioDia = new Map<string, number>();
+  for (const x of pesos ?? d.diarios) {
+    const k = `${x.data}|${normFrota(x.frota)}`;
+    for (const fr of x.frentes) {
+      const a = areaFrente(fr);
+      if (a > 0) diarioDia.set(k, (diarioDia.get(k) ?? 0) + a);
+    }
+  }
+  // Comparação: o que os operadores lançaram no diário, com os mesmos filtros do quadro.
+  let areaDiario = 0, diarioXesp = 0;
   for (const x of d.diarios) {
-    const f = normFrota(x.frota) || "?";
-    let produziu = false;
+    if (so && normFrota(x.frota) !== so) continue;
     for (const fr of x.frentes) {
       const a = areaFrente(fr);
       if (a <= 0) continue;
-      produziu = true;
+      areaDiario += a;
       const e = espessuraCm(fr.espessura) || null;
-      let g = porFrota.get(f);
-      if (!g) { g = { area: 0, areaXesp: 0, dias: new Set() }; porFrota.set(f, g); }
-      g.area += a;
-      g.dias.add(x.data);
-      area += a;
-      if (e) { g.areaXesp += a * e; areaComEsp += a; areaXesp += a * e; }
-      const dia = porDia.get(x.data) ?? {};
-      dia[f] = (dia[f] ?? 0) + a;
-      porDia.set(x.data, dia);
-      const k = e == null ? "sem" : e.toFixed(2);
-      let pe = porEsp.get(k);
-      if (!pe) { pe = { esp: e, area: 0, locais: new Map() }; porEsp.set(k, pe); }
-      pe.area += a;
-      const loc = localCurto(x.local);
-      if (loc) pe.locais.set(loc, (pe.locais.get(loc) ?? 0) + a);
+      if (e) diarioXesp += a * e;
     }
-    const cli = (x.cliente || "").trim().replace(/\s+/g, " ").toUpperCase();
-    if (produziu && cli) clientes.add(cli);
   }
 
-  let areaRdo = 0, rdoXesp = 0;
-  for (const r of d.rdos) for (const t of r.trechos) {
-    const a = areaTrecho(t);
-    areaRdo += a;
-    const e = espessuraCm(t.espessura);
-    if (e) rdoXesp += a * e;
-  }
+  /** Parte de cada fresadora na área do RDO (somam 1). */
+  const partes = (r: RdoFresagem): [string, number][] => {
+    const fs = [...new Set(r.frotas.map(normFrota).filter(Boolean))];
+    if (!fs.length) return [[SEM_FRESADORA, 1]];
+    if (fs.length === 1) return [[fs[0], 1]];
+    const pesos = fs.map((f) => diarioDia.get(`${r.data}|${f}`) ?? 0);
+    const soma = pesos.reduce((t, p) => t + p, 0);
+    return fs.map((f, i) => [f, soma > 0 ? pesos[i] / soma : 1 / fs.length]);
+  };
 
-  // Equipe: o campo equipe do RDO; RDO sem equipe herda a equipe que o mesmo encarregado tem em outro RDO.
+  // Equipe do RDO; RDO sem equipe herda a equipe que o mesmo encarregado tem em outro RDO.
   const equipeDoEncarregado = new Map<string, Map<string, number>>();
   for (const r of d.rdos) {
     const enc = semAcento(r.encarregado);
@@ -159,37 +167,69 @@ export function quadroFresagem(d: DadosFresagem, ini: string, fim: string): Quad
   }
   const maisFrequente = (m: Map<string, number> | undefined) =>
     m ? [...m.entries()].sort((a, b) => b[1] - a[1] || porNome(a[0], b[0]))[0]?.[0] ?? null : null;
-  const equipesPorFrota = new Map<string, Map<string, number>>();
+  const equipeDoRdo = (r: RdoFresagem) => (r.equipe
+    ? rotuloEquipe(r.equipe)
+    : maisFrequente(equipeDoEncarregado.get(semAcento(r.encarregado))) ?? rotuloEquipe(null, r.encarregado));
+
+  type G = { area: number; areaXesp: number; dias: Set<string>; equipes: Map<string, number> };
+  const porFrota = new Map<string, G>();
+  const porDia = new Map<string, Record<string, number>>();
+  const porEsp = new Map<string, { esp: number | null; area: number; locais: Map<string, number> }>();
+  const clientes = new Set<string>();
+  let area = 0, areaComEsp = 0, areaXesp = 0;
+
   for (const r of d.rdos) {
-    const rot = r.equipe
-      ? rotuloEquipe(r.equipe)
-      : maisFrequente(equipeDoEncarregado.get(semAcento(r.encarregado))) ?? rotuloEquipe(null, r.encarregado);
-    if (!rot) continue;
-    for (const fr of new Set(r.frotas.map(normFrota))) {
-      const m = equipesPorFrota.get(fr) ?? new Map<string, number>();
-      m.set(rot, (m.get(rot) ?? 0) + 1);
-      equipesPorFrota.set(fr, m);
+    const ps = partes(r).filter(([f, p]) => p > 0 && (!so || f === so));
+    if (!ps.length) continue;
+    const loc = localCurto(r.local);
+    const comArea = new Set<string>();
+    for (const t of r.trechos) {
+      const aT = areaTrecho(t);
+      if (aT <= 0) continue;
+      const e = espessuraCm(t.espessura) || null;
+      for (const [f, p] of ps) {
+        const a = aT * p;
+        comArea.add(f);
+        let g = porFrota.get(f);
+        if (!g) { g = { area: 0, areaXesp: 0, dias: new Set(), equipes: new Map() }; porFrota.set(f, g); }
+        g.area += a;
+        g.dias.add(r.data);
+        area += a;
+        if (e) { g.areaXesp += a * e; areaComEsp += a; areaXesp += a * e; }
+        const dia = porDia.get(r.data) ?? {};
+        dia[f] = (dia[f] ?? 0) + a;
+        porDia.set(r.data, dia);
+        const k = e == null ? "sem" : e.toFixed(2);
+        let pe = porEsp.get(k);
+        if (!pe) { pe = { esp: e, area: 0, locais: new Map() }; porEsp.set(k, pe); }
+        pe.area += a;
+        if (loc) pe.locais.set(loc, (pe.locais.get(loc) ?? 0) + a);
+      }
     }
+    if (!comArea.size) continue;
+    clientes.add((r.cliente || "").trim().replace(/\s+/g, " ").toUpperCase() || "?");
+    const eq = equipeDoRdo(r);
+    if (eq) for (const f of comArea) { const m = porFrota.get(f)!.equipes; m.set(eq, (m.get(eq) ?? 0) + 1); }
   }
+
   /** A equipe com mais RDOs; a segunda entra se tiver pelo menos metade dos RDOs da primeira. */
-  const equipeDe = (frota: string) => {
-    const m = equipesPorFrota.get(frota);
-    if (!m) return null;
+  const equipeDe = (m: Map<string, number>) => {
     const ord = [...m.entries()].sort((a, b) => b[1] - a[1] || porNome(a[0], b[0]));
-    return ord.filter(([, n], i) => i === 0 || (i === 1 && n * 2 >= ord[0][1])).map(([nome]) => nome).join(" / ");
+    return ord.length ? ord.filter(([, n], i) => i === 0 || (i === 1 && n * 2 >= ord[0][1])).map(([nome]) => nome).join(" / ") : null;
   };
 
   const fresadoras: FresadoraQuadro[] = [...porFrota.entries()]
-    .map(([frota, g]) => ({
-      frota,
+    .map(([f, g]) => ({
+      frota: f,
+      semFresadora: f === SEM_FRESADORA,
       area: r2(g.area),
       volume: r2(g.areaXesp / 100),
       participacao: area > 0 ? r2((g.area / area) * 100) : 0,
       dias: g.dias.size,
       m2Dia: g.dias.size ? r2(g.area / g.dias.size) : null,
-      equipe: equipeDe(frota),
+      equipe: equipeDe(g.equipes),
     }))
-    .sort((a, b) => b.area - a.area || porNome(a.frota, b.frota));
+    .sort((a, b) => Number(a.semFresadora) - Number(b.semFresadora) || b.area - a.area || porNome(a.frota, b.frota));
 
   const serie: DiaQuadro[] = [...porDia.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
@@ -200,10 +240,10 @@ export function quadroFresagem(d: DadosFresagem, ini: string, fim: string): Quad
       return { data, total: r2(total), porFrota: pf };
     });
 
+  const reais = fresadoras.filter((f) => !f.semFresadora);
   let destaque: string | null = null;
-  const rank = [...porFrota.entries()]
-    .filter(([, g]) => g.area > 0 && g.dias.size > 0)
-    .map(([frota, g]) => ({ frota, dia: g.area / g.dias.size }))
+  const rank = reais.filter((f) => f.area > 0 && f.dias > 0)
+    .map((f) => ({ frota: f.frota, dia: porFrota.get(f.frota)!.area / f.dias }))
     .sort((a, b) => b.dia - a.dia || porNome(a.frota, b.frota));
   if (rank.length >= 2) {
     const pct = Math.round((rank[0].dia / rank[1].dia - 1) * 100);
@@ -213,45 +253,47 @@ export function quadroFresagem(d: DadosFresagem, ini: string, fim: string): Quad
   }
 
   const periodo = rotuloPeriodo(ini, fim);
-  const n = fresadoras.length;
-  const producao = n === 0
-    ? `${periodo.texto}, nenhuma área fresada foi lançada nos diários das fresadoras.`
-    : n === 1
+  const n = reais.length;
+  const lista = fresadoras.map((f) => `${f.frota}: ${fmtNum(f.area)} m² (${fmtPct(f.participacao)} do total)`).join(" | ");
+  const producao = !fresadoras.length
+    ? `${periodo.texto}, nenhuma área de fresagem foi lançada nos RDOs${so ? ` da ${so}` : ""}.`
+    : n === fresadoras.length && n === 1
       ? `${periodo.texto}, a ${fresadoras[0].frota} produziu ${fmtNum(area)} m².`
-      : `${periodo.texto}, as ${NUMERAL[n] || n} fresadoras produziram juntas ${fmtNum(area)} m². `
-        + `${fresadoras.map((f) => `${f.frota}: ${fmtNum(f.area)} m² (${fmtPct(f.participacao)} do total)`).join(" | ")}.`;
+      : n === fresadoras.length
+        ? `${periodo.texto}, as ${NUMERAL[n] || n} fresadoras produziram juntas ${fmtNum(area)} m². ${lista}.`
+        : `${periodo.texto}, foram fresados ${fmtNum(area)} m². ${lista}.`;
 
   let espessuras: string | null = null;
   const esps = [...porEsp.values()].sort((a, b) => b.area - a.area || (a.esp ?? 99) - (b.esp ?? 99));
   if (esps.length && area > 0) {
     const mostrar = esps.length > 5 ? esps.slice(0, 4) : esps;
-    const partes = mostrar.map((g, i) => {
+    const partesTxt = mostrar.map((g, i) => {
       const nome = g.esp == null ? "sem espessura" : fmtEsp(g.esp);
       const pct = fmtPct((g.area / area) * 100);
       if (i === 0) return `${nome} em ${pct} da área`;
       const locais = [...g.locais.entries()].sort((a, b) => b[1] - a[1]).map(([l]) => l);
       if (!locais.length) return `${nome} em ${pct}`;
-      const lista = locais.slice(0, 3).sort(porNome);
-      return `${nome} em ${pct} (${juntar(lista)}${locais.length > 3 ? " e outros" : ""})`;
+      const lst = locais.slice(0, 3).sort(porNome);
+      return `${nome} em ${pct} (${juntar(lst)}${locais.length > 3 ? " e outros" : ""})`;
     });
     if (esps.length > 5) {
-      const resto = esps.slice(4).reduce((s, g) => s + g.area, 0);
-      partes.push(`outras espessuras em ${fmtPct((resto / area) * 100)}`);
+      const resto = esps.slice(4).reduce((t, g) => t + g.area, 0);
+      partesTxt.push(`outras espessuras em ${fmtPct((resto / area) * 100)}`);
     }
-    espessuras = `${esps.length > 1 ? "Espessuras" : "Espessura"}: ${partes.join("; ")}.`;
+    espessuras = `${esps.length > 1 ? "Espessuras" : "Espessura"}: ${partesTxt.join("; ")}.`;
   }
 
   const dias = porDia.size;
   return {
-    cliente: clientes.size === 1 ? [...clientes][0] : null,
+    cliente: clientes.size === 1 && !clientes.has("?") ? [...clientes][0] : null,
     periodo,
     area: r2(area),
     volume: r2(areaXesp / 100),
     dias,
     mediaDia: dias ? r2(area / dias) : null,
     espMedia: areaComEsp > 0 ? r2(areaXesp / areaComEsp) : null,
-    areaRdo: r2(areaRdo),
-    volumeRdo: r2(rdoXesp / 100),
+    areaDiario: r2(areaDiario),
+    volumeDiario: r2(diarioXesp / 100),
     fresadoras,
     serie,
     destaque,

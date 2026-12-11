@@ -31,6 +31,9 @@ export type RdoFresagem = {
   equipe: string | null;
   /** Encarregado do RDO (usado para dar nome à equipe quando o campo equipe está vazio). */
   encarregado?: string | null;
+  /** Local do RDO (ex.: "RODOVIA SP-264") e cliente da OGS: título e leitura executiva do Dashboard de Fresagem. */
+  local?: string | null;
+  cliente?: string | null;
   trechos: TrechoRdo[];
   frotas: string[]; // fresadoras listadas nos equipamentos do RDO
 };

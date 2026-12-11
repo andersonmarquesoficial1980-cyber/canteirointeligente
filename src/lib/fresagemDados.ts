@@ -6,7 +6,7 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 import { buscarPorIds, buscarTodasPaginas } from "@/lib/supabaseLotes";
-import { normFrota, type DiarioFresadora, type RdoFresagem } from "@/lib/fresagemConferencia";
+import { normFrota, numeroOgs, type DiarioFresadora, type RdoFresagem } from "@/lib/fresagemConferencia";
 
 export type BitTroca = { marca: string | null; quantidade: number; estado: string | null; horimetro: string | null };
 
@@ -54,7 +54,7 @@ export async function carregarFresagem(
   // só ordena por id quando precisa paginar (mais de 1.000 trechos no período).
   const consultaProd = (ordenar: boolean) => (de: number, ate: number) => {
     let q = sb.from("rdo_producao")
-      .select("id, rdo_id, comprimento_m, largura_m, espessura_cm, area_m2, estaca_inicial, estaca_final, rdo_diarios!inner(id, data, turno, obra_nome, status_validacao, preenchido_por, encarregado, equipe, company_id)", { count: "exact" })
+      .select("id, rdo_id, comprimento_m, largura_m, espessura_cm, area_m2, estaca_inicial, estaca_final, rdo_diarios!inner(id, data, turno, obra_nome, local, status_validacao, preenchido_por, encarregado, equipe, company_id)", { count: "exact" })
       .ilike("tipo_servico", "%FRESA%")
       .eq("rdo_diarios.company_id", companyId)
       .gte("rdo_diarios.data", ini)
@@ -77,7 +77,7 @@ export async function carregarFresagem(
       r = {
         rdoId: rd.id, data: rd.data, turno: rd.turno || null, ogs: rd.obra_nome || null, status: rd.status_validacao || null,
         apontador: rd.preenchido_por || rd.encarregado || null, equipe: rd.equipe || null, encarregado: rd.encarregado || null,
-        trechos: [], frotas: [],
+        local: rd.local || null, trechos: [], frotas: [],
       };
       rdoMap.set(rd.id, r);
     }
@@ -99,7 +99,7 @@ export async function carregarFresagem(
   // 3) Diários de fresadora do período, com as frentes fresadas
   const dias = await buscarTodasPaginas<any>((de, ate) =>
     sb.from("equipment_diaries")
-      .select("id, date, equipment_fleet, ogs_number, client_name, location_address, period, work_status, operator_name, operator_solo, meter_initial, meter_final, fuel_liters, equipment_production_areas(length_m, width_m, thickness_cm, m2)", { count: "exact" })
+      .select("id, date, equipment_fleet, ogs_number, period, work_status, operator_name, operator_solo, meter_initial, meter_final, fuel_liters, equipment_production_areas(length_m, width_m, thickness_cm, m2)", { count: "exact" })
       .eq("company_id", companyId)
       .ilike("equipment_type", "%fresad%")
       .or("status.is.null,status.neq.rascunho")
@@ -117,8 +117,6 @@ export async function carregarFresagem(
     situacao: d.work_status || null,
     operador: d.operator_name || null,
     operadorSolo: d.operator_solo || null,
-    cliente: d.client_name || null,
-    local: d.location_address || null,
     frentes: (d.equipment_production_areas || []).map((a: any) => ({
       comprimento: num(a.length_m), largura: num(a.width_m), espessura: num(a.thickness_cm), m2: num(a.m2),
     })),
@@ -138,6 +136,21 @@ export async function carregarFresagem(
     porId.get(b.diary_id)?.bits.push({
       marca: b.brand || null, quantidade: Number(b.quantity) || 0, estado: b.status || null, horimetro: b.horimeter || null,
     });
+  }
+
+  // 4b) Cliente da OGS (título do Dashboard de Fresagem). Só enfeita o título: se não ler, segue sem cliente.
+  try {
+    const ogsRef = await buscarTodasPaginas<any>((de, ate) =>
+      sb.from("ogs_reference").select("id, ogs_number, client_name", { count: "exact" }).eq("company_id", companyId).order("id").range(de, ate));
+    const clientePorOgs = new Map<string, string>();
+    for (const o of ogsRef) {
+      const k = numeroOgs(o.ogs_number);
+      const c = String(o.client_name || "").trim();
+      if (k && c && !clientePorOgs.has(k)) clientePorOgs.set(k, c);
+    }
+    for (const r of rdoMap.values()) r.cliente = clientePorOgs.get(numeroOgs(r.ogs)) || null;
+  } catch (e) {
+    console.warn("[Fresagem] cliente da OGS não carregado", e);
   }
 
   // 5) Abastecimentos das fresadoras no WF Abastecimento (frotas do cadastro + frotas com diário)

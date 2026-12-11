@@ -10,6 +10,8 @@ import { fmtNum, type FresadoraQuadro, type QuadroFresagem } from "@/lib/fresage
 const AZUIS = ["#2b579a", "#6fa8dc", "#1f2a44", "#b4cde9", "#8a97a8", "#4f7fc0", "#d5e3f3", "#56627a"];
 /** Cor da fresadora pela posição (maior área = azul escuro, a segunda = azul claro...). */
 export const corDaFresadora = (i: number) => AZUIS[i % AZUIS.length];
+/** "Sem fresadora no RDO" fica em cinza claro, para não parecer uma máquina. */
+const corDe = (f: FresadoraQuadro, i: number) => (f.semFresadora ? "#c4c9d1" : corDaFresadora(i));
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 
 function Kpi({ rotulo, valor, sub, verde }: { rotulo: string; valor: string; sub?: string; verde?: boolean }) {
@@ -39,7 +41,7 @@ function Legenda({ fresadoras }: { fresadoras: FresadoraQuadro[] }) {
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       {fresadoras.map((f, i) => (
         <span key={f.frota} className="flex items-center gap-1.5 text-xs text-[#1f2a44]">
-          <span className="inline-block h-3 w-3" style={{ background: corDaFresadora(i) }} />
+          <span className="inline-block h-3 w-3" style={{ background: corDe(f, i) }} />
           {f.frota}
         </span>
       ))}
@@ -54,7 +56,7 @@ function GraficoDias({ q }: { q: QuadroFresagem }) {
   const totais = n <= 31;
   const passo = n <= 16 ? 1 : n <= 31 ? 2 : Math.ceil(n / 16);
   const fonte = n <= 16 ? "text-[11px]" : "text-[9px]";
-  if (!n) return <p className="py-16 text-center text-sm text-[#5b6472]">Sem área fresada lançada nos diários no período.</p>;
+  if (!n) return <p className="py-16 text-center text-sm text-[#5b6472]">Sem área de fresagem nos RDOs do período.</p>;
   return (
     <div>
       <div className="flex h-[300px] items-end gap-[1.5%] border-b-[3px] border-[#d9dee7] px-1">
@@ -70,7 +72,7 @@ function GraficoDias({ q }: { q: QuadroFresagem }) {
                   key={f}
                   title={`${ddmm(d.data)} · ${f}: ${fmtNum(d.porFrota[f])} m²`}
                   className="w-full border-t border-black/25 first:border-t-0"
-                  style={{ height: `${(d.porFrota[f] / d.total) * 100}%`, background: corDaFresadora(i) }}
+                  style={{ height: `${(d.porFrota[f] / d.total) * 100}%`, background: corDe(q.fresadoras[i], i) }}
                 />
               ) : null))}
             </div>
@@ -98,8 +100,9 @@ const LINHAS: Linha[] = [
 
 function TabelaFresadoras({ q }: { q: QuadroFresagem }) {
   const fs = q.fresadoras;
-  if (!fs.length) return <p className="py-6 text-center text-sm text-[#5b6472]">Nenhuma fresadora com área no período.</p>;
-  const maior = (k: "participacao" | "m2Dia") => Math.max(...fs.map((f) => f[k] ?? -Infinity));
+  if (!fs.length) return <p className="py-6 text-center text-sm text-[#5b6472]">Nenhuma área de fresagem nos RDOs do período.</p>;
+  const reais = fs.filter((f) => !f.semFresadora);
+  const maior = (k: "participacao" | "m2Dia") => Math.max(...reais.map((f) => f[k] ?? -Infinity));
   return (
     <div className="overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 text-[13px] text-[#1f2a44]">
@@ -118,7 +121,7 @@ function TabelaFresadoras({ q }: { q: QuadroFresagem }) {
             <tr key={l.rotulo} className={li % 2 === 0 ? "bg-[#eef2f8]" : ""}>
               <td className={`whitespace-nowrap px-3 py-2.5 ${l.forte ? "font-bold" : ""}`}>{l.rotulo}</td>
               {fs.map((f) => (
-                <td key={f.frota} className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${l.forte && fs.length > 1 && f[l.forte] === maior(l.forte) ? "font-bold" : ""}`}>
+                <td key={f.frota} className={`whitespace-nowrap px-3 py-2.5 text-right tabular-nums ${l.forte && reais.length > 1 && !f.semFresadora && f[l.forte] === maior(l.forte) ? "font-bold" : ""}`}>
                   {l.valor(f)}
                 </td>
               ))}
@@ -142,13 +145,14 @@ export function FresagemQuadro({ q }: { q: QuadroFresagem }) {
         </h1>
         <p className="mt-1 text-[13px] text-[#5b6472]">
           {q.periodo.titulo}
-          {fs.length > 0 && ` • ${fs.map((f) => (f.equipe ? `${f.frota} (${f.equipe})` : f.frota)).join(" | ")}`}
+          {fs.some((f) => !f.semFresadora) &&
+            ` • ${fs.filter((f) => !f.semFresadora).map((f) => (f.equipe ? `${f.frota} (${f.equipe})` : f.frota)).join(" | ")}`}
         </p>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Kpi rotulo="Área fresada" valor={`${fmtNum(q.area)} m²`} sub={`No RDO: ${fmtNum(q.areaRdo)} m²`} />
-        <Kpi rotulo="Volume fresado" valor={`${fmtNum(q.volume)} m³`} sub={`No RDO: ${fmtNum(q.volumeRdo)} m³`} />
+        <Kpi rotulo="Área fresada" valor={`${fmtNum(q.area)} m²`} sub={`No diário: ${fmtNum(q.areaDiario)} m²`} />
+        <Kpi rotulo="Volume fresado" valor={`${fmtNum(q.volume)} m³`} sub={`No diário: ${fmtNum(q.volumeDiario)} m³`} />
         <Kpi rotulo="Dias com fresagem" valor={String(q.dias)} />
         <Kpi rotulo="Média por dia" valor={q.mediaDia == null ? "—" : `${fmtNum(q.mediaDia, 1)} m²`} verde />
         <Kpi rotulo="Espessura média" valor={q.espMedia == null ? "—" : `${fmtNum(q.espMedia, 1)} cm`} />

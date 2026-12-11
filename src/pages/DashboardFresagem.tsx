@@ -1,7 +1,8 @@
 /**
  * WF Dashboards — Fresagem (grupo Obras).
  * Em cima, o quadro no modelo do controle do pessoal de frotas (KPIs, área por dia e fresadora, produção por fresadora,
- * leitura executiva). Embaixo, recolhidos, os detalhes: operação, obras, espessuras, bits e diesel.
+ * leitura executiva), com a produção do RDO (decisão do Anderson, 11/12/2026). Embaixo, recolhidos, os detalhes pelo
+ * diário do operador, para conferir: operação, obras, espessuras, bits e diesel.
  * Rota: /dashboards/fresagem. A conferência linha a linha fica em WF Relatórios → Produção de Fresagem.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -125,7 +126,13 @@ export default function DashboardFresagem() {
   }, [dados]);
 
   const vis = useMemo(() => (dados ? filtrarFresagem(dados, { frota, ogs }) : null), [dados, frota, ogs]);
-  const quadro = useMemo(() => (vis ? quadroFresagem(vis, ini, fim) : null), [vis, ini, fim]);
+  // Quadro pelo RDO: filtra só a obra (RDO com 2 fresadoras precisa do diário das duas); a fresadora vai como
+  // parâmetro e todos os diários do período entram como peso da divisão.
+  const visObra = useMemo(() => (dados ? filtrarFresagem(dados, { frota: "", ogs }) : null), [dados, ogs]);
+  const quadro = useMemo(
+    () => (visObra && dados ? quadroFresagem(visObra, ini, fim, frota, dados.diarios) : null),
+    [visObra, dados, ini, fim, frota],
+  );
   const resumo = useMemo(() => (vis && detalhes ? resumoFresagem(vis) : null), [vis, detalhes]);
   const fresadoras = useMemo(() => (vis && detalhes ? porFresadora(vis) : []), [vis, detalhes]);
   const obras = useMemo(() => (vis && detalhes ? porObra(vis) : []), [vis, detalhes]);
@@ -148,7 +155,7 @@ export default function DashboardFresagem() {
         <button onClick={goBack} aria-label="Voltar" className="rounded-lg p-2 text-primary-foreground hover:bg-white/15"><ArrowLeft className="h-5 w-5" /></button>
         <div className="min-w-0 flex-1">
           <p className="font-display text-sm font-extrabold text-primary-foreground">Dashboard de Fresagem</p>
-          <p className="text-[11px] text-primary-foreground/80">Produção das fresadoras pelo diário do operador</p>
+          <p className="text-[11px] text-primary-foreground/80">Produção das fresadoras pelo RDO · diário do operador nos Detalhes</p>
         </div>
         <Button variant="secondary" size="sm" onClick={abrirConferencia}>Conferência RDO × Diário →</Button>
       </header>
@@ -193,7 +200,7 @@ export default function DashboardFresagem() {
             onClick={() => mudar({ det: detalhes ? null : "1" })}
             className="w-full rounded-xl border border-[#d5dbe5] bg-white px-4 py-2.5 text-left text-sm font-semibold text-[#1f2a44] hover:bg-[#eef2f8]"
           >
-            {detalhes ? "▾" : "▸"} Detalhes: operação, obras, espessuras, bits e diesel
+            {detalhes ? "▾" : "▸"} Detalhes pelo diário do operador, para conferir: operação, obras, espessuras, bits e diesel
           </button>
         )}
 
