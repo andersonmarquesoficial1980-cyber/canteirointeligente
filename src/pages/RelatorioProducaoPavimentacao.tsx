@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
@@ -6,6 +6,8 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Construction, FileSpreadsheet, Printer, Search } from "lucide-react";
+import { agruparMaquinasPorRdo, frotasDoServico, maquinaDoServico, type MaquinaServico } from "@/lib/maquinaProducao";
+import { buscarPorIds, buscarTodasPaginas } from "@/lib/supabaseLotes";
 
 function fmtDate(d: string) {
   if (!d) return "";
@@ -46,6 +48,9 @@ interface InfraRow {
   area_m2: number | null;
   espessura_cm: number | null;
   volume_m3: number | null;
+  /** Fresadora (serviço FRESAGEM) ou vibroacabadora (demais serviços) lançada no RDO; vazio = não informada. */
+  maquina_tipo: MaquinaServico;
+  maquinas: string[];
 }
 
 function splitSentidoFaixa(r: InfraRow) {
@@ -73,6 +78,10 @@ function splitSentidoFaixa(r: InfraRow) {
   return { sentido: combinado, faixa: "-" };
 }
 
+function textoMaquina(r: InfraRow): string {
+  return r.maquinas.length ? r.maquinas.join(" + ") : "Não informada";
+}
+
 function getEstacaInicial(r: InfraRow): string {
   if (r.estaca_inicial && String(r.estaca_inicial).trim()) return String(r.estaca_inicial).trim();
   if (r.km_inicial != null && !Number.isNaN(r.km_inicial)) return String(r.km_inicial);
@@ -91,7 +100,7 @@ function exportarExcel(dataIni: string, dataFim: string, rows: InfraRow[]) {
   linhas.push(["Relatório de Produção de Pavimentação"]);
   linhas.push([`Período: ${fmtDate(dataIni)} a ${fmtDate(dataFim)}`]);
   linhas.push([]);
-  linhas.push(["Data", "Apontador", "OGS", "Local", "Serviço", "Sentido", "Faixa", "Estaca Inicial", "Estaca Final", "Comp(m)", "Larg(m)", "Área(m²)", "Esp(cm)", "Volume(m³)", "TOTAL Área(m²)"]);
+  linhas.push(["Data", "Apontador", "OGS", "Local", "Serviço", "Fresadora / Vibro", "Sentido", "Faixa", "Estaca Inicial", "Estaca Final", "Comp(m)", "Larg(m)", "Área(m²)", "Esp(cm)", "Volume(m³)", "TOTAL Área(m²)"]);
 
   let totalArea = 0;
   rows.forEach(r => {
@@ -104,6 +113,7 @@ function exportarExcel(dataIni: string, dataFim: string, rows: InfraRow[]) {
       r.obra_nome || "-",
       r.local || "-",
       r.tipo_servico || "-",
+      textoMaquina(r),
       sentido,
       faixa,
       getEstacaInicial(r),
@@ -117,7 +127,8 @@ function exportarExcel(dataIni: string, dataFim: string, rows: InfraRow[]) {
     ]);
   });
 
-  linhas.push(["", "", "", "", "", "", "", "", "", "", "", "TOTAL", fmtNumCsv(totalArea), "", fmtNumCsv(totalArea)]);
+  // "TOTAL" na coluna Larg(m) e o valor embaixo de Área(m²) e da coluna TOTAL
+  linhas.push(["", "", "", "", "", "", "", "", "", "", "", "TOTAL", fmtNumCsv(totalArea), "", "", fmtNumCsv(totalArea)]);
 
   const csv = "\uFEFF" + linhas.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
@@ -145,6 +156,7 @@ function exportarPdf(dataIni: string, dataFim: string, rows: InfraRow[], filtros
     .total{font-weight:bold;background:#f3f4f6}
     .total td{font-weight:bold}
     .total td.num{color:#1a56db}
+    .nao-informada{color:#b45309;font-weight:bold}
     @media print{body{padding:6px}}
   </style></head><body>
   <h1>🛣️ Relatório de Produção de Pavimentação</h1>
@@ -152,7 +164,7 @@ function exportarPdf(dataIni: string, dataFim: string, rows: InfraRow[], filtros
   <table>
     <tr>
       <th>Data</th><th>Apontador</th><th>OGS</th><th>Local</th>
-      <th>Serviço</th><th>Sentido</th><th>Faixa</th><th>Estaca Inicial</th><th>Estaca Final</th>
+      <th>Serviço</th><th>Fresadora / Vibro</th><th>Sentido</th><th>Faixa</th><th>Estaca Inicial</th><th>Estaca Final</th>
       <th class="num">Comp(m)</th><th class="num">Larg(m)</th>
       <th class="num">Área(m²)</th><th class="num">Esp(cm)</th>
       <th class="num">Volume(m³)</th><th class="num">TOTAL</th>
@@ -168,6 +180,7 @@ function exportarPdf(dataIni: string, dataFim: string, rows: InfraRow[], filtros
       <td>${r.obra_nome || "-"}</td>
       <td>${r.local || "-"}</td>
       <td>${r.tipo_servico || "-"}</td>
+      <td${r.maquinas.length ? "" : ' class="nao-informada"'}>${textoMaquina(r)}</td>
       <td>${sentido}</td>
       <td>${faixa}</td>
       <td>${getEstacaInicial(r)}</td>
@@ -182,7 +195,7 @@ function exportarPdf(dataIni: string, dataFim: string, rows: InfraRow[], filtros
   });
 
   html += `<tr class="total">
-    <td colspan="11">TOTAL GERAL</td>
+    <td colspan="12">TOTAL GERAL</td>
     <td class="num">${fmtNum(totalArea)}</td>
     <td></td><td></td>
     <td class="num">${fmtNum(totalArea)}</td>
@@ -237,30 +250,32 @@ export default function RelatorioProducaoPavimentacao() {
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<InfraRow[]>([]);
   const [searched, setSearched] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   const totalArea = rows.reduce((s, r) => s + (getArea(r) ?? 0), 0);
+  const semMaquina = useMemo(() => rows.filter((r) => !r.maquinas.length).length, [rows]);
 
   const buscar = async () => {
     if (!dataIni || !dataFim || !profile?.company_id) return;
     setLoading(true);
     setSearched(true);
+    setErro(null);
     try {
-      // 1. RDOs de PAVIMENTAÇÃO (CAUQ) no período
-      let rdoQ = (supabase as any)
-        .from("rdo_diarios")
-        .select("id, obra_nome, ogs_id, local, data, encarregado, preenchido_por")
-        .eq("company_id", profile.company_id)
-        .or("status_validacao.is.null,status_validacao.neq.rascunho")
-        .eq("tipo_rdo", "CAUQ")
-        .gte("data", dataIni)
-        .lte("data", dataFim);
-
-      if (filtroOgs.trim()) rdoQ = rdoQ.ilike("obra_nome", `%${filtroOgs.trim()}%`);
-      if (filtroApontador.trim()) rdoQ = rdoQ.ilike("preenchido_por", `%${filtroApontador.trim()}%`);
-
-      const { data: rdos, error: rdoErr } = await rdoQ;
-      if (rdoErr) throw rdoErr;
-      if (!rdos || rdos.length === 0) { setRows([]); setLoading(false); return; }
+      // 1. RDOs de PAVIMENTAÇÃO (CAUQ) no período — paginado (a API devolve no máximo 1.000 por vez)
+      const rdos = await buscarTodasPaginas<any>((de, ate) => {
+        let rdoQ = (supabase as any)
+          .from("rdo_diarios")
+          .select("id, obra_nome, ogs_id, local, data, encarregado, preenchido_por", { count: "exact" })
+          .eq("company_id", profile.company_id)
+          .or("status_validacao.is.null,status_validacao.neq.rascunho")
+          .eq("tipo_rdo", "CAUQ")
+          .gte("data", dataIni)
+          .lte("data", dataFim);
+        if (filtroOgs.trim()) rdoQ = rdoQ.ilike("obra_nome", `%${filtroOgs.trim()}%`);
+        if (filtroApontador.trim()) rdoQ = rdoQ.ilike("preenchido_por", `%${filtroApontador.trim()}%`);
+        return rdoQ.order("data", { ascending: false }).order("id").range(de, ate);
+      });
+      if (rdos.length === 0) { setRows([]); setLoading(false); return; }
 
       const rdoIds = rdos.map((r: any) => r.id);
       const ogsIds = Array.from(new Set(rdos.map((r: any) => r.ogs_id).filter(Boolean)));
@@ -288,12 +303,19 @@ export default function RelatorioProducaoPavimentacao() {
         (ogsRefsByNumber || []).forEach((o: any) => { ogsByNumber[o.ogs_number] = o; });
       }
 
-      // 3. Produção desses RDOs
-      const { data: prods, error: prodErr } = await (supabase as any)
+      // 3. Produção desses RDOs — em lotes de RDOs (URL curta), sem cortar no limite de 1.000 linhas
+      const prods = await buscarPorIds<any>(rdoIds, (lote) => (supabase as any)
         .from("rdo_producao")
-        .select("id, rdo_id, tipo_servico, sentido, faixa, sentido_faixa, estaca_inicial, estaca_final, km_inicial, km_final, comprimento_m, largura_m, espessura_cm, area_m2, volume_m3")
-        .in("rdo_id", rdoIds);
-      if (prodErr) throw prodErr;
+        .select("id, rdo_id, tipo_servico, sentido, faixa, sentido_faixa, estaca_inicial, estaca_final, km_inicial, km_final, comprimento_m, largura_m, espessura_cm, area_m2, volume_m3", { count: "exact" })
+        .in("rdo_id", lote));
+
+      // 3b. Máquina de cada RDO: fresadora (serviço FRESAGEM) e vibroacabadora (demais serviços)
+      const equips = await buscarPorIds<any>(rdoIds, (lote) => (supabase as any)
+        .from("rdo_equipamentos")
+        .select("rdo_id, frota, categoria, tipo", { count: "exact" })
+        .in("rdo_id", lote)
+        .or("categoria.ilike.FRESA*,categoria.ilike.VIBRO*,tipo.ilike.FRESA*,tipo.ilike.VIBRO*"));
+      const maquinasPorRdo = agruparMaquinasPorRdo(equips);
 
       // 4. Montar resultado
       let result: InfraRow[] = (prods || []).map((p: any) => {
@@ -319,6 +341,8 @@ export default function RelatorioProducaoPavimentacao() {
           area_m2: p.area_m2 != null ? parseFloat(String(p.area_m2)) : null,
           espessura_cm: p.espessura_cm != null ? parseFloat(String(p.espessura_cm)) : null,
           volume_m3: p.volume_m3 != null ? parseFloat(String(p.volume_m3)) : null,
+          maquina_tipo: maquinaDoServico(p.tipo_servico),
+          maquinas: frotasDoServico(p.tipo_servico, maquinasPorRdo.get(p.rdo_id)),
         };
       });
 
@@ -334,6 +358,8 @@ export default function RelatorioProducaoPavimentacao() {
       setRows(result);
     } catch (err: any) {
       console.error(err);
+      setRows([]);
+      setErro(err?.message || "Erro ao carregar o relatório");
     } finally {
       setLoading(false);
     }
@@ -415,7 +441,11 @@ export default function RelatorioProducaoPavimentacao() {
         </div>
 
         {/* Resultado */}
-        {searched && !loading && (
+        {searched && !loading && erro && (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">Não foi possível carregar: {erro}</div>
+        )}
+
+        {searched && !loading && !erro && (
           <>
             {rows.length === 0 ? (
               <div className="bg-card rounded-xl border border-border p-8 text-center text-muted-foreground text-sm">
@@ -431,6 +461,7 @@ export default function RelatorioProducaoPavimentacao() {
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Área total: <strong>{fmtNum(totalArea)} m²</strong>
+                      {semMaquina > 0 && <> &nbsp;·&nbsp; <span className="font-semibold text-amber-700">⚠ {semMaquina} linha{semMaquina !== 1 ? "s" : ""} sem fresadora/vibro no RDO</span></>}
                       {filtrosTexto && <> &nbsp;·&nbsp; Filtros: {filtrosTexto}</>}
                     </p>
                   </div>
@@ -465,6 +496,7 @@ export default function RelatorioProducaoPavimentacao() {
                           <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">OGS</th>
                           <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Local</th>
                           <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Serviço</th>
+                          <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Fresadora / Vibro</th>
                           <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Sentido</th>
                           <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Faixa</th>
                           <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Estaca Inicial</th>
@@ -489,6 +521,14 @@ export default function RelatorioProducaoPavimentacao() {
                               <td className="px-3 py-2 border-b border-border/50 font-medium">{r.obra_nome || "-"}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground max-w-[160px] truncate" title={r.local || ""}>{r.local || "-"}</td>
                               <td className="px-3 py-2 border-b border-border/50 font-medium">{r.tipo_servico || "-"}</td>
+                              <td
+                                className={`px-3 py-2 border-b border-border/50 whitespace-nowrap font-semibold ${r.maquinas.length ? "" : "bg-amber-50 text-amber-800"}`}
+                                title={r.maquinas.length
+                                  ? (r.maquina_tipo === "FRESADORA" ? "Fresadora lançada no RDO" : "Vibroacabadora lançada no RDO")
+                                  : (r.maquina_tipo === "FRESADORA" ? "Nenhuma fresadora lançada nos equipamentos do RDO" : "Nenhuma vibroacabadora lançada nos equipamentos do RDO")}
+                              >
+                                {r.maquinas.length ? textoMaquina(r) : "⚠ Não informada"}
+                              </td>
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground">{sentido}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground">{faixa}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground">{getEstacaInicial(r)}</td>
@@ -504,7 +544,7 @@ export default function RelatorioProducaoPavimentacao() {
                         })}
                         {/* Linha de total */}
                         <tr className="bg-muted/50 font-bold">
-                          <td colSpan={11} className="px-3 py-2.5 text-right font-bold">TOTAL GERAL</td>
+                          <td colSpan={12} className="px-3 py-2.5 text-right font-bold">TOTAL GERAL</td>
                           <td className="px-3 py-2.5 text-right text-primary">{fmtNum(totalArea)}</td>
                           <td className="px-3 py-2.5"></td>
                           <td className="px-3 py-2.5"></td>
