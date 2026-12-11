@@ -151,6 +151,7 @@ const EngRdoEnsaiosCPHistorico = lazy(() => import("./pages/EngRdoEnsaiosCPHisto
 const DashboardsHome = lazy(() => import("./pages/DashboardsHome"));
 const DashboardCombustivel = lazy(() => import("./pages/DashboardCombustivel"));
 const DashboardChecklists = lazy(() => import("./pages/DashboardChecklists"));
+const DashboardFresagem = lazy(() => import("./pages/DashboardFresagem"));
 const DashboardObras = lazy(() => import("./pages/DashboardObras"));
 const CentralOperacoes = lazy(() => import("./pages/CentralOperacoes"));
 const DashboardManutencao = lazy(() => import("./pages/DashboardManutencao"));
@@ -500,6 +501,7 @@ function AppRoutes() {
         <Route path="/dashboards/gestao-frotas" element={<Navigate to="/dashboards/frota?aba=reuniao" replace />} />
         <Route path="/dashboards/checklists" element={<RequireModule moduleId="dashboards"><RequireDashboard id="checklists"><DashboardChecklists /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/combustivel" element={<RequireModule moduleId="dashboards"><RequireDashboard id="combustivel"><DashboardCombustivel /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/fresagem" element={<RequireModule moduleId="dashboards"><RequireDashboard id="fresagem"><DashboardFresagem /></RequireDashboard></RequireModule>} />
 
         {/* Legacy — links/favoritos antigos redirecionam para WF Dashboards (sem telas duplicadas) */}
         <Route path="/relatorios/dashboards-obras" element={<RedirectPreservandoQuery to="/dashboards" />} />

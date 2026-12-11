@@ -1,7 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,15 +9,21 @@ import {
   areaDoDiario,
   areaFrente,
   areaTrecho,
+  avisoEspessura,
   conferirFresagem,
+  espessuraCm,
+  espessurasDoDiario,
   normFrota,
   resumoConferencia,
   SITUACAO_LABEL,
+  volumeDoDiario,
+  volumeFrente,
+  volumeTrecho,
   type DiarioFresadora,
   type LinhaConferencia,
-  type RdoFresagem,
   type SituacaoConferencia,
 } from "@/lib/fresagemConferencia";
+import { carregarFresagem } from "@/lib/fresagemDados";
 
 // ---------- formatação ----------
 function fmtDate(d: string) {
@@ -50,6 +55,9 @@ const ogsDaLinha = (l: LinhaConferencia) => [...new Set(l.rdos.map((r) => r.ogs)
 const turnoDaLinha = (l: LinhaConferencia) => [...new Set(l.rdos.map((r) => cap(r.turno)))].join(" / ");
 const apontadorDaLinha = (l: LinhaConferencia) => [...new Set(l.rdos.map((r) => r.apontador).filter(Boolean))].join(" / ") || "-";
 const statusDaLinha = (l: LinhaConferencia) => [...new Set(l.rdos.map((r) => cap(r.status)))].join(" / ");
+/** Espessura em cm sem esconder valores pequenos (0,05 continua 0,05). */
+const fmtCmVal = (e: number | null | undefined) => (e == null ? "-" : fmtNum(e, Number.isInteger(e) ? 0 : 2));
+const fmtEsp = (lista: number[]) => (lista.length ? lista.map(fmtCmVal).join(" · ") : "-");
 
 const COR_SITUACAO: Record<SituacaoConferencia, string> = {
   igual: "bg-green-100 text-green-800 border-green-200",
@@ -70,95 +78,6 @@ const OPCOES_SITUACAO: { v: FiltroSituacao; label: string }[] = [
   { v: "sem_fresadora", label: "RDO sem fresadora" },
 ];
 
-// ---------- dados ----------
-async function buscarTodos<T>(montar: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: any }>): Promise<T[]> {
-  const saida: T[] = [];
-  const pagina = 1000;
-  for (let de = 0; ; de += pagina) {
-    const { data, error } = await montar(de, de + pagina - 1);
-    if (error) throw error;
-    saida.push(...(data || []));
-    if (!data || data.length < pagina) break;
-  }
-  return saida;
-}
-
-async function carregarDados(companyId: string, ini: string, fim: string): Promise<{ rdos: RdoFresagem[]; diarios: DiarioFresadora[] }> {
-  const sb = supabase as any;
-
-  // 1) Trechos de FRESAGEM dos RDOs do período (rascunho fica fora)
-  const prods = await buscarTodos<any>((de, ate) =>
-    sb.from("rdo_producao")
-      .select("id, rdo_id, comprimento_m, largura_m, espessura_cm, area_m2, estaca_inicial, estaca_final, rdo_diarios!inner(id, data, turno, obra_nome, status_validacao, preenchido_por, encarregado, equipe, company_id)")
-      .ilike("tipo_servico", "%FRESA%")
-      .eq("rdo_diarios.company_id", companyId)
-      .gte("rdo_diarios.data", ini)
-      .lte("rdo_diarios.data", fim)
-      .order("id")
-      .range(de, ate));
-
-  const rdoMap = new Map<string, RdoFresagem>();
-  for (const p of prods) {
-    const rd = p.rdo_diarios;
-    if (!rd || String(rd.status_validacao || "").toLowerCase() === "rascunho") continue;
-    let r = rdoMap.get(rd.id);
-    if (!r) {
-      r = {
-        rdoId: rd.id, data: rd.data, turno: rd.turno || null, ogs: rd.obra_nome || null, status: rd.status_validacao || null,
-        apontador: rd.preenchido_por || rd.encarregado || null, equipe: rd.equipe || null, trechos: [], frotas: [],
-      };
-      rdoMap.set(rd.id, r);
-    }
-    r.trechos.push({
-      comprimento: num(p.comprimento_m), largura: num(p.largura_m), espessura: num(p.espessura_cm), area: num(p.area_m2),
-      estacaInicial: p.estaca_inicial || null, estacaFinal: p.estaca_final || null,
-    });
-  }
-
-  // 2) Fresadoras listadas nos equipamentos desses RDOs
-  const ids = [...rdoMap.keys()];
-  for (let i = 0; i < ids.length; i += 100) {
-    const { data, error } = await sb.from("rdo_equipamentos")
-      .select("rdo_id, frota")
-      .in("rdo_id", ids.slice(i, i + 100))
-      .ilike("categoria", "FRESA%");
-    if (error) throw error;
-    for (const e of data || []) {
-      const r = rdoMap.get(e.rdo_id);
-      const f = String(e.frota || "").trim();
-      if (r && f && !r.frotas.some((x) => normFrota(x) === normFrota(f))) r.frotas.push(f);
-    }
-  }
-
-  // 3) Diários de fresadora do período, com as frentes fresadas
-  const dias = await buscarTodos<any>((de, ate) =>
-    sb.from("equipment_diaries")
-      .select("id, date, equipment_fleet, ogs_number, period, work_status, operator_name, operator_solo, equipment_production_areas(length_m, width_m, thickness_cm, m2)")
-      .eq("company_id", companyId)
-      .ilike("equipment_type", "%fresad%")
-      .neq("status", "rascunho")
-      .gte("date", ini)
-      .lte("date", fim)
-      .order("id")
-      .range(de, ate));
-
-  const diarios: DiarioFresadora[] = dias.map((d: any) => ({
-    diarioId: d.id,
-    data: d.date,
-    frota: String(d.equipment_fleet || "").trim(),
-    ogs: d.ogs_number || null,
-    periodo: d.period || null,
-    situacao: d.work_status || null,
-    operador: d.operator_name || null,
-    operadorSolo: d.operator_solo || null,
-    frentes: (d.equipment_production_areas || []).map((a: any) => ({
-      comprimento: num(a.length_m), largura: num(a.width_m), espessura: num(a.thickness_cm), m2: num(a.m2),
-    })),
-  }));
-
-  return { rdos: [...rdoMap.values()], diarios };
-}
-
 // ---------- exportação ----------
 function baixarCsv(nome: string, linhas: string[][]) {
   const csv = "\uFEFF" + linhas.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
@@ -176,20 +95,22 @@ function exportarExcel(ini: string, fim: string, filtros: string, linhas: LinhaC
   out.push(["Relatório de Produção de Fresagem (RDO × Diário da fresadora)"]);
   out.push([`Período: ${fmtDate(ini)} a ${fmtDate(fim)}${filtros ? ` | Filtros: ${filtros}` : ""}`]);
   out.push([]);
-  out.push(["Data", "Turno", "OGS", "Apontador", "Status RDO", "Fresadora(s)", "m² RDO", "m² Diário", "Diferença (Diário − RDO)", "Situação", "Avisos"]);
+  out.push(["Data", "Turno", "OGS", "Apontador", "Status RDO", "Fresadora(s)", "m² RDO", "m² Diário", "Dif. m² (Diário − RDO)", "Esp. RDO (cm)", "Esp. Diário (cm)", "m³ RDO", "m³ Diário", "Dif. m³ (Diário − RDO)", "Situação", "O que diverge", "Avisos"]);
   for (const l of linhas) {
     out.push([
       fmtDate(l.data), turnoDaLinha(l), ogsDaLinha(l), apontadorDaLinha(l), statusDaLinha(l), l.frotas.join(" + ") || "-",
-      fmtCsv(l.areaRdo), fmtCsv(l.areaDiario), fmtCsv(l.diferenca), SITUACAO_LABEL[l.situacao], l.alertas.join(" | "),
+      fmtCsv(l.areaRdo), fmtCsv(l.areaDiario), fmtCsv(l.diferenca), fmtEsp(l.espRdo), fmtEsp(l.espDiario),
+      fmtCsv(l.volumeRdo), fmtCsv(l.volumeDiario), fmtCsv(l.difVolume), SITUACAO_LABEL[l.situacao], l.motivos.join(", "), l.alertas.join(" | "),
     ]);
   }
   const r = resumoConferencia(linhas);
-  out.push(["", "", "", "", "", "TOTAL", fmtCsv(r.areaRdo), fmtCsv(r.areaDiario), fmtCsv(r.areaDiario - r.areaRdo), "", ""]);
+  out.push(["", "", "", "", "", "TOTAL", fmtCsv(r.areaRdo), fmtCsv(r.areaDiario), fmtCsv(r.areaDiario - r.areaRdo), "", "",
+    fmtCsv(r.volumeRdo), fmtCsv(r.volumeDiario), fmtCsv(r.volumeDiario - r.volumeRdo), "", "", ""]);
   out.push([]);
   out.push(["Diários de fresadora sem RDO de fresagem no mesmo dia"]);
-  out.push(["Data", "Fresadora", "OGS do diário", "Período", "Operador", "Operador solo", "Situação do diário", "m² Diário"]);
+  out.push(["Data", "Fresadora", "OGS do diário", "Período", "Operador", "Operador solo", "Situação do diário", "m² Diário", "Esp. (cm)", "m³ Diário"]);
   for (const d of semRdo) {
-    out.push([fmtDate(d.data), d.frota, d.ogs || "-", cap(d.periodo), d.operador || "-", d.operadorSolo || "-", d.situacao || "-", fmtCsv(areaDoDiario(d))]);
+    out.push([fmtDate(d.data), d.frota, d.ogs || "-", cap(d.periodo), d.operador || "-", d.operadorSolo || "-", d.situacao || "-", fmtCsv(areaDoDiario(d)), fmtEsp(espessurasDoDiario(d)), fmtCsv(volumeDoDiario(d))]);
   }
   baixarCsv(`WF_ProducaoFresagem_${ini}_a_${fim}.csv`, out);
 }
@@ -207,28 +128,34 @@ function exportarPdf(ini: string, fim: string, filtros: string, linhas: LinhaCon
     td.num{text-align:right;white-space:nowrap}
     .igual{color:#166534;font-weight:bold}.divergente{color:#b91c1c;font-weight:bold}.alerta{color:#92400e;font-weight:bold}
     .total td{font-weight:bold;background:#f3f4f6}
+    @page{size:A4 landscape}
     @media print{body{padding:6px}}
   </style></head><body>
   <h1>Relatório de Produção de Fresagem (RDO × Diário da fresadora)</h1>
   <p class="info"><strong>Período:</strong> ${fmtDate(ini)} a ${fmtDate(fim)}${filtros ? ` &nbsp;|&nbsp; <strong>Filtros:</strong> ${esc(filtros)}` : ""}<br/>
+  Área: RDO ${fmtNum(r.areaRdo)} m² · Diário ${fmtNum(r.areaDiario)} m² &nbsp;|&nbsp; Volume: RDO ${fmtNum(r.volumeRdo)} m³ · Diário ${fmtNum(r.volumeDiario)} m³<br/>
   ${r.total} conferência(s): ${r.igual} igual · ${r.divergente} divergente · ${r.semDiario} sem diário · ${r.diarioSemArea} diário sem área · ${r.semFresadora} RDO sem fresadora</p>
   <table><tr><th>Data</th><th>Turno</th><th>OGS</th><th>Apontador</th><th>Status RDO</th><th>Fresadora(s)</th>
-  <th class="num">m² RDO</th><th class="num">m² Diário</th><th class="num">Diferença</th><th>Situação</th><th>Avisos</th></tr>`;
+  <th class="num">m² RDO</th><th class="num">m² Diário</th><th class="num">Dif. m²</th><th>Esp. RDO (cm)</th><th>Esp. Diário (cm)</th>
+  <th class="num">m³ RDO</th><th class="num">m³ Diário</th><th class="num">Dif. m³</th><th>Situação</th><th>Avisos</th></tr>`;
   for (const l of linhas) {
     const cls = l.situacao === "igual" ? "igual" : l.situacao === "divergente" ? "divergente" : "alerta";
     html += `<tr><td>${fmtDate(l.data)}</td><td>${esc(turnoDaLinha(l))}</td><td>${esc(ogsDaLinha(l))}</td><td>${esc(apontadorDaLinha(l))}</td>
       <td>${esc(statusDaLinha(l))}</td><td>${esc(l.frotas.join(" + ") || "-")}</td>
       <td class="num">${fmtNum(l.areaRdo)}</td><td class="num">${fmtNum(l.areaDiario)}</td><td class="num">${fmtDif(l.diferenca)}</td>
-      <td class="${cls}">${SITUACAO_LABEL[l.situacao]}</td><td>${esc(l.alertas.join("; "))}</td></tr>`;
+      <td>${fmtEsp(l.espRdo)}</td><td>${fmtEsp(l.espDiario)}</td>
+      <td class="num">${fmtNum(l.volumeRdo)}</td><td class="num">${fmtNum(l.volumeDiario)}</td><td class="num">${fmtDif(l.difVolume)}</td>
+      <td class="${cls}">${SITUACAO_LABEL[l.situacao]}${l.motivos.length ? ` (${l.motivos.join(", ")})` : ""}</td><td>${esc(l.alertas.join("; "))}</td></tr>`;
   }
   html += `<tr class="total"><td colspan="6">TOTAL</td><td class="num">${fmtNum(r.areaRdo)}</td><td class="num">${fmtNum(r.areaDiario)}</td>
-    <td class="num">${fmtDif(r.areaDiario - r.areaRdo)}</td><td colspan="2"></td></tr></table>`;
+    <td class="num">${fmtDif(r.areaDiario - r.areaRdo)}</td><td colspan="2"></td>
+    <td class="num">${fmtNum(r.volumeRdo)}</td><td class="num">${fmtNum(r.volumeDiario)}</td><td class="num">${fmtDif(r.volumeDiario - r.volumeRdo)}</td><td colspan="2"></td></tr></table>`;
   if (semRdo.length) {
     html += `<h2>Diários de fresadora sem RDO de fresagem no mesmo dia (${semRdo.length})</h2>
-    <table><tr><th>Data</th><th>Fresadora</th><th>OGS do diário</th><th>Período</th><th>Operador</th><th>Operador solo</th><th>Situação do diário</th><th class="num">m² Diário</th></tr>`;
+    <table><tr><th>Data</th><th>Fresadora</th><th>OGS do diário</th><th>Período</th><th>Operador</th><th>Operador solo</th><th>Situação do diário</th><th class="num">m² Diário</th><th>Esp. (cm)</th><th class="num">m³ Diário</th></tr>`;
     for (const d of semRdo) {
       html += `<tr><td>${fmtDate(d.data)}</td><td>${esc(d.frota)}</td><td>${esc(d.ogs || "-")}</td><td>${esc(cap(d.periodo))}</td>
-        <td>${esc(d.operador || "-")}</td><td>${esc(d.operadorSolo || "-")}</td><td>${esc(d.situacao || "-")}</td><td class="num">${fmtNum(areaDoDiario(d))}</td></tr>`;
+        <td>${esc(d.operador || "-")}</td><td>${esc(d.operadorSolo || "-")}</td><td>${esc(d.situacao || "-")}</td><td class="num">${fmtNum(areaDoDiario(d))}</td><td>${fmtEsp(espessurasDoDiario(d))}</td><td class="num">${fmtNum(volumeDoDiario(d))}</td></tr>`;
     }
     html += `</table>`;
   }
@@ -270,7 +197,7 @@ export default function RelatorioProducaoFresagem() {
     setLoading(true);
     setErro(null);
     try {
-      const { rdos, diarios } = await carregarDados(profile.company_id, ini, fim);
+      const { rdos, diarios } = await carregarFresagem(profile.company_id, ini, fim);
       if (meu !== reqId.current) return;
       setDados(conferirFresagem(rdos, diarios));
     } catch (e: any) {
@@ -362,7 +289,7 @@ export default function RelatorioProducaoFresagem() {
           <Layers className="h-5 w-5 text-primary" />
           <div>
             <h1 className="text-lg font-bold text-foreground leading-tight">Produção de Fresagem</h1>
-            <p className="text-xs text-muted-foreground">Área do RDO (apontador) × área do diário da fresadora (operador)</p>
+            <p className="text-xs text-muted-foreground">Área, espessura e volume do RDO (apontador) × diário da fresadora (operador)</p>
           </div>
         </div>
       </div>
@@ -395,7 +322,7 @@ export default function RelatorioProducaoFresagem() {
             {loading ? "Buscando..." : "Gerar Relatório"}
           </Button>
           <p className="text-[11px] text-muted-foreground">
-            Cruza pela data e pela fresadora. Qualquer diferença de área é divergência. Entram RDOs enviados e validados.
+            Cruza pela data e pela fresadora. Qualquer diferença de área, espessura ou volume é divergência. Entram RDOs enviados e validados.
             RDO noturno cujo diário foi lançado em outra data aparece como "Sem diário" (não ligamos datas diferentes).
           </p>
         </div>
@@ -414,6 +341,9 @@ export default function RelatorioProducaoFresagem() {
                   <p className="text-xs text-muted-foreground">
                     RDO: <strong>{fmtNum(resumo.areaRdo)} m²</strong> · Diário: <strong>{fmtNum(resumo.areaDiario)} m²</strong> ·
                     Diferença: <strong>{fmtDif(resumo.areaDiario - resumo.areaRdo)} m²</strong>
+                    <br />
+                    Volume RDO: <strong>{fmtNum(resumo.volumeRdo)} m³</strong> · Diário: <strong>{fmtNum(resumo.volumeDiario)} m³</strong> ·
+                    Diferença: <strong>{fmtDif(resumo.volumeDiario - resumo.volumeRdo)} m³</strong>
                     {filtrosTexto && <> · Filtros: {filtrosTexto}</>}
                   </p>
                 </div>
@@ -458,7 +388,12 @@ export default function RelatorioProducaoFresagem() {
                         ))}
                         <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">m² RDO</th>
                         <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">m² Diário</th>
-                        <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap" title="Diário − RDO">Diferença</th>
+                        <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap" title="Diário − RDO">Dif. m²</th>
+                        <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Esp. RDO (cm)</th>
+                        <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Esp. Diário (cm)</th>
+                        <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">m³ RDO</th>
+                        <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">m³ Diário</th>
+                        <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap" title="Diário − RDO">Dif. m³</th>
                         <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Situação</th>
                       </tr>
                     </thead>
@@ -477,15 +412,21 @@ export default function RelatorioProducaoFresagem() {
                               <td className="px-3 py-2 border-b border-border/50 font-medium whitespace-nowrap">{l.frotas.join(" + ") || "-"}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-right whitespace-nowrap">{fmtNum(l.areaRdo)}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-right whitespace-nowrap">{fmtNum(l.areaDiario)}</td>
-                              <td className={`px-3 py-2 border-b border-border/50 text-right whitespace-nowrap font-semibold ${l.situacao === "divergente" ? "text-red-700" : ""}`}>{fmtDif(l.diferenca)}</td>
+                              <td className={`px-3 py-2 border-b border-border/50 text-right whitespace-nowrap font-semibold ${l.motivos.includes("área") ? "text-red-700" : ""}`}>{fmtDif(l.diferenca)}</td>
+                              <td className={`px-3 py-2 border-b border-border/50 whitespace-nowrap ${l.motivos.includes("espessura") ? "text-red-700 font-semibold" : ""}`}>{fmtEsp(l.espRdo)}</td>
+                              <td className={`px-3 py-2 border-b border-border/50 whitespace-nowrap ${l.motivos.includes("espessura") ? "text-red-700 font-semibold" : ""}`}>{fmtEsp(l.espDiario)}</td>
+                              <td className="px-3 py-2 border-b border-border/50 text-right whitespace-nowrap">{fmtNum(l.volumeRdo)}</td>
+                              <td className="px-3 py-2 border-b border-border/50 text-right whitespace-nowrap">{fmtNum(l.volumeDiario)}</td>
+                              <td className={`px-3 py-2 border-b border-border/50 text-right whitespace-nowrap font-semibold ${l.motivos.includes("volume") ? "text-red-700" : ""}`}>{fmtDif(l.difVolume)}</td>
                               <td className="px-3 py-2 border-b border-border/50 whitespace-nowrap">
                                 <span className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ${COR_SITUACAO[l.situacao]}`}>{SITUACAO_LABEL[l.situacao]}</span>
                                 {l.alertas.length > 0 && <span className="ml-1 text-amber-700" title={l.alertas.join("\n")}>⚠ {l.alertas.length}</span>}
+                                {l.motivos.length > 0 && <p className="mt-0.5 text-[10px] font-semibold text-red-700">{l.motivos.join(" · ")}</p>}
                               </td>
                             </tr>
                             {exp && (
                               <tr>
-                                <td colSpan={11} className="border-b border-border bg-muted/10 px-4 py-3">
+                                <td colSpan={16} className="border-b border-border bg-muted/10 px-4 py-3">
                                   <DetalheLinha linha={l} onAbrir={abrir} />
                                 </td>
                               </tr>
@@ -516,6 +457,8 @@ export default function RelatorioProducaoFresagem() {
                           <th key={h} className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">{h}</th>
                         ))}
                         <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">m² Diário</th>
+                        <th className="text-left px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Esp. (cm)</th>
+                        <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">m³ Diário</th>
                         <th className="px-3 py-2.5 border-b border-border" />
                       </tr>
                     </thead>
@@ -530,6 +473,8 @@ export default function RelatorioProducaoFresagem() {
                           <td className="px-3 py-2 border-b border-border/50 whitespace-nowrap">{d.operadorSolo || "-"}</td>
                           <td className="px-3 py-2 border-b border-border/50">{d.situacao || "-"}</td>
                           <td className="px-3 py-2 border-b border-border/50 text-right">{fmtNum(areaDoDiario(d))}</td>
+                          <td className="px-3 py-2 border-b border-border/50 whitespace-nowrap">{fmtEsp(espessurasDoDiario(d))}</td>
+                          <td className="px-3 py-2 border-b border-border/50 text-right">{fmtNum(volumeDoDiario(d))}</td>
                           <td className="px-3 py-2 border-b border-border/50 text-right">
                             <button type="button" className="text-primary underline font-semibold" onClick={() => abrir(`/visualizar-lancamento/${d.diarioId}`)}>Abrir diário</button>
                           </td>
@@ -559,15 +504,16 @@ function DetalheLinha({ linha, onAbrir }: { linha: LinhaConferencia; onAbrir: (p
               <button type="button" className="text-xs text-primary underline font-semibold" onClick={() => onAbrir(`/visualizar-rdo/${r.rdoId}`)}>Abrir RDO</button>
             </div>
             <table className="mt-1 w-full text-[11px]">
-              <thead><tr className="text-muted-foreground"><th className="text-left">Estacas</th><th className="text-right">Comp (m)</th><th className="text-right">Larg (m)</th><th className="text-right">Esp (cm)</th><th className="text-right">Área (m²)</th></tr></thead>
+              <thead><tr className="text-muted-foreground"><th className="text-left">Estacas</th><th className="text-right">Comp (m)</th><th className="text-right">Larg (m)</th><th className="text-right">Esp (cm)</th><th className="text-right">Área (m²)</th><th className="text-right">m³</th></tr></thead>
               <tbody>
                 {r.trechos.map((t, i) => (
                   <tr key={i}>
                     <td>{t.estacaInicial || t.estacaFinal ? `${t.estacaInicial || "-"} → ${t.estacaFinal || "-"}` : "-"}</td>
                     <td className="text-right">{fmtNum(t.comprimento)}</td>
                     <td className="text-right">{fmtNum(t.largura)}</td>
-                    <td className="text-right">{fmtNum(t.espessura, 1)}</td>
+                    <td className={`text-right ${avisoEspessura(espessuraCm(t.espessura), areaTrecho(t)) ? "font-bold text-amber-700" : ""}`}>{fmtCmVal(t.espessura)}</td>
                     <td className="text-right font-semibold">{fmtNum(areaTrecho(t))}</td>
+                    <td className="text-right">{fmtNum(volumeTrecho(t))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -590,15 +536,16 @@ function DetalheLinha({ linha, onAbrir }: { linha: LinhaConferencia; onAbrir: (p
               <p className="mt-1 text-[11px] text-amber-800">Sem frentes de fresagem lançadas.</p>
             ) : (
               <table className="mt-1 w-full text-[11px]">
-                <thead><tr className="text-muted-foreground"><th className="text-left">Frente</th><th className="text-right">Comp (m)</th><th className="text-right">Larg (m)</th><th className="text-right">Esp (cm)</th><th className="text-right">Área (m²)</th></tr></thead>
+                <thead><tr className="text-muted-foreground"><th className="text-left">Frente</th><th className="text-right">Comp (m)</th><th className="text-right">Larg (m)</th><th className="text-right">Esp (cm)</th><th className="text-right">Área (m²)</th><th className="text-right">m³</th></tr></thead>
                 <tbody>
                   {d.frentes.map((f, i) => (
                     <tr key={i}>
                       <td>{i + 1}</td>
                       <td className="text-right">{fmtNum(f.comprimento)}</td>
                       <td className="text-right">{fmtNum(f.largura)}</td>
-                      <td className="text-right">{fmtNum(f.espessura, 1)}</td>
+                      <td className={`text-right ${avisoEspessura(espessuraCm(f.espessura), areaFrente(f)) ? "font-bold text-amber-700" : ""}`}>{fmtCmVal(f.espessura)}</td>
                       <td className="text-right font-semibold">{fmtNum(areaFrente(f))}</td>
+                      <td className="text-right">{fmtNum(volumeFrente(f))}</td>
                     </tr>
                   ))}
                 </tbody>

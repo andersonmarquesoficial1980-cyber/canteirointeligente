@@ -221,6 +221,7 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
         <span>M³</span>
         <span></span>
       </div>
+      <p className="text-[10px] text-muted-foreground px-1 -mt-1">Espessura em centímetros: 5 cm = <strong>5</strong> (não 0,05). Abaixo de 1 cm só em microfresagem.</p>
 
       {areas.map((area, idx) => {
         const m2 = calcM2(area);

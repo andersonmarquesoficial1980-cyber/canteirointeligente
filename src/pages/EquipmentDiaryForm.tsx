@@ -1746,6 +1746,22 @@ export default function EquipmentDiaryForm() {
         return cancelSave();
       }
     }
+    // Fresadora: espessura em CENTÍMETROS. Zero/vazia não vale; abaixo de 1 cm só em microfresagem (regra do Anderson, 11/12/2026)
+    if (isFresadora && !isDraft) {
+      const espDe = (a: ProductionArea) => Number(String(a.esp || "").replace(",", "."));
+      const frentes = productionAreas.filter(a => a.comp || a.larg);
+      if (frentes.some(a => !(espDe(a) > 0))) {
+        toast({ title: "⚠️ Espessura obrigatória", description: "Informe a espessura fresada em CENTÍMETROS em todas as frentes (ex.: 5 para 5 cm).", variant: "destructive" });
+        return cancelSave();
+      }
+      const finas = frentes.filter(a => espDe(a) < 1).map(a => String(a.esp).replace(".", ","));
+      if (finas.length > 0) {
+        const ehMicro = window.confirm(
+          `⚠️ Espessura abaixo de 1 cm: ${finas.join(" / ")} cm.\n\nA espessura é em CENTÍMETROS: 5 cm se escreve 5 (não 0,05).\n\nAbaixo de 1 cm só existe em MICROFRESAGEM. Este lançamento é microfresagem?\n\nOK = sim, é microfresagem · Cancelar = vou corrigir`
+        );
+        if (!ehMicro) return cancelSave();
+      }
+    }
     if (!session?.user?.id) {
       toast({ title: "Sessão expirada", description: "Faça login novamente.", variant: "destructive" });
       navigate("/");

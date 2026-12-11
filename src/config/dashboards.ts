@@ -2,7 +2,7 @@
  * Catálogo único dos dashboards do WF Dashboards.
  * Fonte para o hub, para o guard de rotas e para a tela de permissões (dashboards_permitidos).
  */
-import { HardHat, Wrench, Truck, Fuel, ClipboardList, ListChecks, Radar, ClipboardCheck } from "lucide-react";
+import { HardHat, Wrench, Truck, Fuel, ClipboardList, ListChecks, Radar, ClipboardCheck, Layers } from "lucide-react";
 
 export interface DashOption {
   id: string;
@@ -24,6 +24,7 @@ export const DASHBOARD_GROUPS: DashGroup[] = [
       { id: "obras", route: "/dashboards/obras", title: "Obras & RDOs", description: "Obras ativas, andamento, RDOs e visão consolidada dos lançamentos no período.", icon: HardHat, color: "#6366f1", tv: true, badge: "Sala Exec." },
       { id: "rdo-tecnico", route: "/dashboards/rdo-tecnico", title: "RDO Técnico — Obra", description: "O que aconteceu na obra: dias trabalhados, produção, motivos de não produção, clima e usina.", icon: ClipboardList, color: "#0ea5e9" },
       { id: "rdo-tecnico-controle", route: "/dashboards/rdo-tecnico-controle", title: "Controle de Preenchimento RDO Técnico", description: "Quem lançou ou não o RDO e fila de validações dos apontadores.", icon: ListChecks, color: "#14b8a6" },
+      { id: "fresagem", route: "/dashboards/fresagem", title: "Fresagem", description: "Produção das fresadoras por equipamento e por obra, espessuras e volumes, troca de bits, diesel e conferência RDO × diário.", icon: Layers, color: "#a16207" },
       { id: "central-operacoes", route: "/dashboards/central-operacoes", title: "Central de Operações", description: "Equipamentos, pessoas e obras em tempo real: quem está sem diário/RDO, onde e em qual status.", icon: Radar, color: "#ec4899", tv: true, badge: "Tempo real" },
     ],
   },

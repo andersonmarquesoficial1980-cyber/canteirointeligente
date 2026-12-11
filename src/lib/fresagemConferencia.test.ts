@@ -151,6 +151,54 @@ describe("conferirFresagem", () => {
       [diario({ diarioId: "d1", frota: "FA20", frentes: [frente(10, 2)] })],
     );
     const r = resumoConferencia(linhas);
-    expect(r).toMatchObject({ total: 2, igual: 1, semDiario: 1, areaRdo: 50, areaDiario: 20 });
+    expect(r).toMatchObject({ total: 2, igual: 1, semDiario: 1, areaRdo: 50, areaDiario: 20, volumeRdo: 2.5, volumeDiario: 1 });
+  });
+
+  it("Igual traz volume (área × espessura ÷ 100) e as espessuras dos dois lados", () => {
+    const { linhas } = conferirFresagem(
+      [rdo({ rdoId: "r1", frotas: ["FA20"], trechos: [trecho(100, 3.8), trecho(50, 2)] })],
+      [diario({ diarioId: "d1", frota: "FA20", frentes: [frente(100, 3.8), frente(50, 2)] })],
+    );
+    expect(linhas[0]).toMatchObject({ situacao: "igual", volumeRdo: 24, volumeDiario: 24, difVolume: 0, espRdo: [5], espDiario: [5], motivos: [] });
+  });
+
+  it("área igual com espessura diferente → Divergente (espessura e volume)", () => {
+    const { linhas } = conferirFresagem(
+      [rdo({ rdoId: "r1", frotas: ["FA20"], trechos: [trecho(100, 3.8)] })],
+      [diario({ diarioId: "d1", frota: "FA20", frentes: [{ comprimento: 100, largura: 3.8, espessura: 7, m2: 380 }] })],
+    );
+    expect(linhas[0]).toMatchObject({ situacao: "divergente", diferenca: 0, difVolume: 7.6, motivos: ["espessura", "volume"], espDiario: [7] });
+  });
+
+  it("mesma área e mesmo volume, mas espessuras distribuídas diferente → Divergente (espessura)", () => {
+    const { linhas } = conferirFresagem(
+      [rdo({ rdoId: "r1", frotas: ["FA20"], trechos: [{ comprimento: 100, largura: 2, espessura: 6, area: 200 }] })],
+      [diario({ diarioId: "d1", frota: "FA20", frentes: [
+        { comprimento: 50, largura: 2, espessura: 5, m2: 100 },
+        { comprimento: 50, largura: 2, espessura: 7, m2: 100 },
+      ] })],
+    );
+    expect(linhas[0]).toMatchObject({ situacao: "divergente", diferenca: 0, difVolume: 0, motivos: ["espessura"] });
+  });
+
+  it("trecho do RDO dividido em várias frentes não cria diferença falsa de volume", () => {
+    const f = { comprimento: 11.11, largura: 1, espessura: 7, m2: 11.11 };
+    const { linhas } = conferirFresagem(
+      [rdo({ rdoId: "r1", frotas: ["FA20"], trechos: [{ comprimento: null, largura: null, espessura: 7, area: 33.33 }] })],
+      [diario({ diarioId: "d1", frota: "FA20", frentes: [f, f, f] })],
+    );
+    expect(linhas[0]).toMatchObject({ situacao: "igual", volumeRdo: 2.33, volumeDiario: 2.33 });
+  });
+
+  it("avisa espessura abaixo de 1 cm (só microfresagem) e frente sem espessura", () => {
+    const { linhas } = conferirFresagem(
+      [rdo({ rdoId: "r1", frotas: ["FA20"], trechos: [{ comprimento: 100, largura: 1, espessura: 0.05, area: 100 }] })],
+      [diario({ diarioId: "d1", frota: "FA20", frentes: [{ comprimento: 100, largura: 1, espessura: null, m2: 100 }] })],
+    );
+    expect(linhas[0].alertas).toEqual([
+      "RDO: espessura 0,05 cm (abaixo de 1 cm só em microfresagem)",
+      "FA20: frente sem espessura",
+    ]);
+    expect(linhas[0].motivos).toEqual(["espessura", "volume"]);
   });
 });
