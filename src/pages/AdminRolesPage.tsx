@@ -1144,10 +1144,10 @@ function AssignmentsTab() {
 
         const panel = panelRows.find((r) => r.user_id === p.user_id);
         initialPanel[p.user_id] = {
-          canAccess: panel?.can_access_panel ?? true,
+          canAccess: panel?.can_access_panel ?? false,
           sections: Array.isArray(panel?.allowed_sections)
             ? (panel?.allowed_sections as string[]).filter((s) => ADMIN_PANEL_SECTIONS.includes(s as any))
-            : [...ADMIN_PANEL_SECTIONS],
+            : [],
         };
 
         const explicitRows = userPermsRows.filter((row) => row.user_id === p.user_id);
@@ -1260,7 +1260,7 @@ function AssignmentsTab() {
       ...prev,
       [userId]: {
         canAccess: enabled,
-        sections: prev[userId]?.sections?.length ? prev[userId].sections : [...ADMIN_PANEL_SECTIONS],
+        sections: prev[userId]?.sections || [],
       },
     }));
   };
@@ -1274,7 +1274,7 @@ function AssignmentsTab() {
       return {
         ...prev,
         [userId]: {
-          canAccess: prev[userId]?.canAccess ?? true,
+          canAccess: prev[userId]?.canAccess ?? false,
           sections: Array.from(current),
         },
       };
@@ -1285,7 +1285,7 @@ function AssignmentsTab() {
     setPanelAccessByUser((prev) => ({
       ...prev,
       [userId]: {
-        canAccess: prev[userId]?.canAccess ?? true,
+        canAccess: prev[userId]?.canAccess ?? false,
         sections: enabled ? [...ADMIN_PANEL_SECTIONS] : [],
       },
     }));
@@ -1376,8 +1376,8 @@ function AssignmentsTab() {
       }
 
       const panelDraft = panelAccessByUser[userId] || {
-        canAccess: true,
-        sections: [...ADMIN_PANEL_SECTIONS],
+        canAccess: false,
+        sections: [],
       };
 
       const desiredKeysForSections = new Set(userPermissionsByUser[userId] || []);
@@ -1599,7 +1599,7 @@ function AssignmentsTab() {
                     <label className="flex items-center gap-2 text-sm font-medium">
                       <input
                         type="checkbox"
-                        checked={panelAccessByUser[profile.user_id]?.canAccess ?? true}
+                        checked={panelAccessByUser[profile.user_id]?.canAccess ?? false}
                         onChange={(e) => setPanelAccessEnabled(profile.user_id, e.target.checked)}
                         className="h-4 w-4"
                       />
@@ -1607,7 +1607,7 @@ function AssignmentsTab() {
                     </label>
                   </div>
 
-                  {(panelAccessByUser[profile.user_id]?.canAccess ?? true) && (
+                  {(panelAccessByUser[profile.user_id]?.canAccess ?? false) && (
                     <>
                       <div className="flex gap-3">
                         <button
