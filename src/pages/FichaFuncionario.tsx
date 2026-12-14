@@ -1604,7 +1604,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
 
       {aprovarFeriasPend && (
         <ProgramarFeriasPorFuncionario
-          employeeId={aprovarFeriasPend.employee_id}
+          employeeId={func?.id || id || ""}
           onClose={() => setAprovarFeriasPend(null)}
           onSaved={async () => { setAprovarFeriasPend(null); toast({ title: "Férias programadas" }); await carregarPendencias(); }}
         />
