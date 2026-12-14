@@ -408,9 +408,9 @@ function CentroCustoField({
   );
 }
 
-type FichaFuncionarioProps = { embedded?: boolean; funcionarioId?: string; onClose?: () => void };
+type FichaFuncionarioProps = { embedded?: boolean; funcionarioId?: string; onClose?: () => void; onSalvo?: (id: string, patch: { equipe: string | null; status: string }) => void };
 
-export default function FichaFuncionario({ embedded = false, funcionarioId, onClose }: FichaFuncionarioProps = {}) {
+export default function FichaFuncionario({ embedded = false, funcionarioId, onClose, onSalvo }: FichaFuncionarioProps = {}) {
   const params = useParams<{ id: string }>();
   const id = embedded ? funcionarioId : params.id;
   const navigate = useNavigate();
@@ -746,6 +746,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
     } else {
       toast({ title: "✅ Salvo com sucesso!" });
       setFunc(prev => prev ? { ...prev, ...form, role: roleFinal, funcao_id: funcaoIdFinal } : prev);
+      onSalvo?.(func.id, { equipe: form.equipe || null, status: statusFinal });
       setEditando(false);
     }
     setSalvando(false);

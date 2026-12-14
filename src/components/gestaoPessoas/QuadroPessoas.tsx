@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Search, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissions } from "@/hooks/usePermissions";
@@ -23,12 +25,15 @@ import {
   type FormPendenciaRapida, type PendenciaQuadro,
 } from "@/lib/quadroPendencias";
 
+const FichaFuncionario = lazy(() => import("@/pages/FichaFuncionario"));
+
 type Props = {
   funcionarios: (PessoaCard & Record<string, any>)[];
   /** Nomes de equipes (colunas vazias também aparecem). */
   catalogo: string[];
   onAtualizarEquipe: (id: string, equipe: string | null) => void;
-  onAbrir: (id: string) => void;
+  /** Opcional: se omitido, a ficha abre em painel lateral, sem sair do quadro. */
+  onAbrir?: (id: string) => void;
   custoDe?: (p: PessoaCard) => number;
   statusVisual?: (p: PessoaCard) => { label: string; bg: string; text: string } | null;
 };
@@ -43,6 +48,7 @@ const STATUS_PADRAO: Record<string, { label: string; bg: string; text: string }>
  * da Gestão de Pessoas). Lê/grava a mesma fonte: employees.equipe via programador_aplicar_lote.
  */
 export default function QuadroPessoas({ funcionarios, catalogo, onAtualizarEquipe, onAbrir, custoDe, statusVisual }: Props) {
+  const [fichaId, setFichaId] = useState<string | null>(null);
   const { toast } = useToast();
   const { permissions } = usePermissions();
   const { profile } = useUserProfile();
@@ -275,7 +281,7 @@ export default function QuadroPessoas({ funcionarios, catalogo, onAtualizarEquip
         pessoas={projetadas as PessoaCard[]} catalogo={catalogoQuadro} busca={busca} podeMover={podeMover} movendoId={movendoId}
         custoDe={custoDe ?? (() => 0)}
         statusVisual={statusVisual ?? ((p) => (p.situacao === "ferias" ? STATUS_PADRAO.ferias : STATUS_PADRAO[(p.status || "").toLowerCase()] ?? null))}
-        onMover={aoMover} resumoColuna={(chave) => resumoEquipe(chave, projetadas)} onConfirmarRetorno={aoConfirmarRetorno} onAbrir={onAbrir}
+        onMover={aoMover} resumoColuna={(chave) => resumoEquipe(chave, projetadas)} onConfirmarRetorno={aoConfirmarRetorno} onAbrir={onAbrir ?? setFichaId}
         ocultas={ocultas.ocultas} onAlternarColuna={ocultas.alternar} onMostrarTodas={ocultas.mostrarTodas}
         avisoPreferencia={ocultas.erro || layout.erro}
         ordem={layout.ordem} larguras={layout.larguras} onOrdem={layout.definirOrdem} onLargura={layout.definirLargura}
@@ -294,6 +300,18 @@ export default function QuadroPessoas({ funcionarios, catalogo, onAtualizarEquip
         pessoa={pessoaPend} abertas={pessoaPend ? pendencias[pessoaPend.id] || [] : []} equipes={equipesDisponiveis}
         salvando={salvandoPend} onFechar={() => setPessoaPend(null)} onSalvar={registrarPend}
       />
+      <Sheet open={!!fichaId} onOpenChange={(o) => { if (!o) setFichaId(null); }}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl p-0 overflow-y-auto [&>button.absolute]:hidden">
+          <SheetTitle className="sr-only">Ficha do funcionário</SheetTitle>
+          <SheetDescription className="sr-only">Ficha completa do funcionário, sem sair do quadro</SheetDescription>
+          {fichaId && (
+            <Suspense fallback={<div className="h-64 flex items-center justify-center text-sm text-muted-foreground">Carregando ficha…</div>}>
+              <FichaFuncionario embedded funcionarioId={fichaId} onClose={() => setFichaId(null)}
+                onSalvo={(id, patch) => onAtualizarEquipe(id, patch.equipe)} />
+            </Suspense>
+          )}
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
