@@ -11,6 +11,7 @@ import { useSmartBack } from "@/hooks/useSmartBack";
 import { currentCompanyId, PLATFORM_OWNER_EMAILS } from "@/config/company";
 import { assessVacationPlan, activeVacation, summarizeVacation } from "@/lib/vacationPlanning";
 import { isPendenciaFerias, periodoSugeridoFerias, type PendenciaFeriasRow } from "@/lib/feriasPendencia";
+import { ProgramarFeriasModal } from "@/components/gestaoPessoas/ProgramarFeriasModal";
 import { vacationReadiness } from "@/lib/vacationReadiness";
 import { ManualVacationHistory, type ManualHistoryPayload } from "@/components/ManualVacationHistory";
 
@@ -119,9 +120,7 @@ function workflowColor(status?: VacationWorkflowStatus) {
 }
 
 function workflowLabel(status?: VacationWorkflowStatus) {
-  if (status === "confirmada") return "Confirmada";
-  if (status === "nao_confirmada") return "Não confirmada";
-  if (status === "aguardando_confirmacao") return "Aguardando confirmação";
+  if (status === "nao_confirmada") return "Cancelada";
   return "Programada";
 }
 
@@ -153,194 +152,6 @@ function calcPeriodosEsperados(admissao: string): { inicio: string; fim: string 
   return periodos;
 }
 
-// ─── Modal de Registro de Férias ─────────────────────────────────────────────
-function ModalFerias({
-  emp,
-  periodos,
-  records,
-  onClose,
-  onSaved,
-  pendencia,
-  confirmarAoSalvar,
-}: {
-  confirmarAoSalvar?: boolean;
-  pendencia?: PendenciaFeriasRow | null;
-  emp: Employee;
-  periodos: VacationPeriod[];
-  records: VacationRecord[];
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const [tipo, setTipo] = useState<"individual" | "coletiva">("individual");
-  const sugestao = pendencia ? periodoSugeridoFerias(pendencia) : null;
-  const [dataInicio, setDataInicio] = useState(sugestao?.inicio || "");
-  const [dataFim, setDataFim] = useState(sugestao?.fim || "");
-  const [obs, setObs] = useState(pendencia ? `Pendência "Dar férias" do Programador${pendencia.solicitado_por_nome ? ` (solicitada por ${pendencia.solicitado_por_nome})` : ""}` : "");
-  const [periodId, setPeriodId] = useState(periodos[0]?.id || "");
-  const [saving, setSaving] = useState(false);
-  const [erro, setErro] = useState("");
-
-  const dias = dataInicio && dataFim ? diffDays(dataInicio, dataFim) + 1 : 0;
-  const periodoSelecionado = periodos.find((p) => p.id === periodId) || null;
-  const diagnostico = dataInicio && dataFim ? assessVacationPlan({
-    start: dataInicio, end: dataFim, period: periodoSelecionado,
-    records, today: new Date().toISOString().slice(0, 10),
-    admission: emp.data_admissao, kind: tipo,
-  }) : null;
-
-  async function salvar() {
-    if (!dataInicio || !dataFim || dias <= 0) { setErro("Datas inválidas."); return; }
-    if (diagnostico?.errors.length) { setErro(diagnostico.errors[0]); return; }
-    setSaving(true); setErro("");
-    try {
-      const hoje = new Date().toISOString().split("T")[0];
-      const reminderBase = new Date(`${dataInicio}T12:00:00`);
-      reminderBase.setDate(reminderBase.getDate() - 3);
-      const reminderDate = reminderBase.toISOString().split("T")[0];
-
-      const record = {
-        employee_id: emp.id,
-        company_id: currentCompanyId(),
-        vacation_period_id: periodId || null,
-        tipo,
-        data_inicio: dataInicio,
-        data_fim: dataFim,
-        dias,
-        observacao: obs || null,
-        registrado_por: "admin",
-        workflow_status: confirmarAoSalvar ? "confirmada" : "programada",
-        ...(confirmarAoSalvar ? {
-          confirmado_em: new Date().toISOString(),
-          confirmado_por_user_id: (await supabase.auth.getUser()).data.user?.id || null,
-          confirmacao_observacao: "Aprovado a partir do pedido \"Dar férias\" (datas ajustadas).",
-        } : {}),
-      };
-      const { error: errRec } = await supabase.from("vacation_records").insert(record);
-      if (errRec) throw errRec;
-
-      // Programação reserva dias na leitura; não contabilizar como férias já gozadas.
-      await (supabase as any).from("employee_historico").insert({
-        employee_id: emp.id,
-        company_id: currentCompanyId(),
-        tipo: "ferias",
-        descricao: `Férias ${tipo} ${confirmarAoSalvar ? "aprovadas" : "programadas"}: ${fmtDate(dataInicio)} → ${fmtDate(dataFim)} (${dias}d)`,
-        data: dataInicio,
-      });
-
-      if (pendencia) {
-        const { data: au } = await supabase.auth.getUser();
-        const { error: errPend } = await (supabase as any).from("rh_pendencias_funcionario").update({
-          status: "aprovada", resolved_at: new Date().toISOString(), resolved_by: au?.user?.id || null,
-          parecer_gp: `Férias programadas: ${fmtDate(dataInicio)} → ${fmtDate(dataFim)} (${dias}d)`,
-        }).eq("id", pendencia.id).eq("company_id", currentCompanyId());
-        if (errPend) { setErro(`Férias programadas, mas a pendência não foi baixada: ${errPend.message}`); setSaving(false); return; }
-      }
-      onSaved();
-    } catch (e: any) {
-      setErro(e.message || "Erro ao salvar.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 100, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
-      <div style={{ background: "white", borderRadius: "20px 20px 0 0", width: "100%", maxWidth: 540, padding: "24px 20px 32px", maxHeight: "90vh", overflowY: "auto" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <p style={{ fontFamily: "Montserrat", fontWeight: 800, fontSize: 16, color: "#0A0F2C" }}>Programar Férias</p>
-          <button onClick={onClose}><X size={20} color="#9ca3af" /></button>
-        </div>
-
-        <p style={{ fontSize: 13, fontWeight: 600, color: "#374151", marginBottom: 16 }}>{emp.name} · Mat. {emp.matricula ?? "—"}</p>
-
-        {/* Tipo */}
-        <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-          {(["individual", "coletiva"] as const).map(t => (
-            <button key={t} onClick={() => setTipo(t)} style={{
-              flex: 1, padding: "10px 0", borderRadius: 10, border: `2px solid ${tipo === t ? "#0055AA" : "#e5e7eb"}`,
-              background: tipo === t ? "#e8f0ff" : "white", fontWeight: 700, fontSize: 13,
-              color: tipo === t ? "#0055AA" : "#6b7280", cursor: "pointer", textTransform: "capitalize"
-            }}>
-              {t === "individual" ? "🏖️ Individual" : "🏢 Coletiva"}
-            </button>
-          ))}
-        </div>
-
-        {tipo === "coletiva" && (
-          <div style={{ background: "#fef3c7", borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 12, color: "#92400e" }}>
-            Férias coletivas têm regras próprias. O RH deve conferir os dias e o período aquisitivo; este formulário não homologa saldo.
-          </div>
-        )}
-
-        {/* Período aquisitivo */}
-        {periodos.length > 0 && (
-          <div style={{ marginBottom: 14 }}>
-            <label style={{ fontSize: 11, fontWeight: 600, color: "#6b7280", display: "block", marginBottom: 4 }}>PERÍODO AQUISITIVO</label>
-            <select value={periodId} onChange={e => setPeriodId(e.target.value)}
-              style={{ width: "100%", height: 40, borderRadius: 10, border: "1.5px solid #e5e7eb", fontSize: 13, padding: "0 12px" }}>
-              <option value="">— Sem período conferido pelo RH —</option>
-              {periodos.map(p => (
-                <option key={p.id} value={p.id}>
-                  {fmtDate(p.periodo_inicio)} → {fmtDate(p.periodo_fim)} · Saldo contábil: {p.dias_direito - p.dias_gozados - p.dias_coletiva}d (sujeito à revisão)
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-
-        {!periodos.length && (
-          <p style={{ background: "#fffbeb", padding: 10, borderRadius: 8, fontSize: 12, color: "#92400e", marginBottom: 12 }}>
-            RH ainda não cadastrou o período aquisitivo. É possível pré-programar, mas o direito e o saldo não estão validados.
-          </p>
-        )}
-        {/* Datas */}
-        <div style={{ display: "flex", gap: 10, marginBottom: 14 }}>
-          <div style={{ flex: 1 }}>
-            <label style={{ fontSize: 11, fontWeight: 600, color: "#6b7280", display: "block", marginBottom: 4 }}>INÍCIO</label>
-            <input type="date" value={dataInicio} onChange={e => setDataInicio(e.target.value)}
-              style={{ width: "100%", height: 40, borderRadius: 10, border: "1.5px solid #e5e7eb", fontSize: 13, padding: "0 12px", boxSizing: "border-box" }} />
-          </div>
-          <div style={{ flex: 1 }}>
-            <label style={{ fontSize: 11, fontWeight: 600, color: "#6b7280", display: "block", marginBottom: 4 }}>FIM</label>
-            <input type="date" value={dataFim} onChange={e => setDataFim(e.target.value)}
-              style={{ width: "100%", height: 40, borderRadius: 10, border: "1.5px solid #e5e7eb", fontSize: 13, padding: "0 12px", boxSizing: "border-box" }} />
-          </div>
-        </div>
-
-        {dias > 0 && (
-          <div style={{ background: "#f0f7ff", borderRadius: 10, padding: "10px 14px", marginBottom: 14, fontSize: 13, fontWeight: 700, color: "#0055AA" }}>
-            {dias} dia{dias !== 1 ? "s" : ""} de férias {tipo === "coletiva" ? "coletivas" : "individuais"}
-          </div>
-        )}
-
-        {diagnostico && (
-          <div role="status" style={{ padding: "10px 12px", marginBottom: 12, borderRadius: 10, background: diagnostico.errors.length ? "#fef2f2" : "#eff6ff", fontSize: 12 }}>
-            <strong>{diagnostico.errors.length ? "Conferência necessária antes de salvar" : diagnostico.warnings.length ? "Pré-programação: atenção do RH" : "Prévia do período"}</strong>
-            <p>Prazo concessivo do período informado: {fmtDate(diagnostico.deadline)} · Contador ainda não homologado: {diagnostico.errors.some((e) => e.includes("inconciliado")) ? "sob revisão" : diagnostico.available === null ? "não cadastrado" : `${diagnostico.available} dias (sujeito a conferência)`}</p>
-            {diagnostico.errors.map((message) => <p key={message} style={{ color: "#b91c1c" }}>• {message}</p>)}
-            {diagnostico.warnings.map((message) => <p key={message} style={{ color: "#92400e" }}>• {message}</p>)}
-          </div>
-        )}
-
-        <div style={{ marginBottom: 16 }}>
-          <label style={{ fontSize: 11, fontWeight: 600, color: "#6b7280", display: "block", marginBottom: 4 }}>OBSERVAÇÃO (opcional)</label>
-          <textarea value={obs} onChange={e => setObs(e.target.value)} rows={2}
-            style={{ width: "100%", borderRadius: 10, border: "1.5px solid #e5e7eb", fontSize: 13, padding: "10px 12px", resize: "none", boxSizing: "border-box" }} />
-        </div>
-
-        {erro && <p style={{ color: "#ef4444", fontSize: 12, marginBottom: 10 }}>{erro}</p>}
-
-        <button onClick={salvar} disabled={saving || dias <= 0 || Boolean(diagnostico?.errors.length)} style={{
-          width: "100%", height: 46, borderRadius: 12, background: saving || dias <= 0 || diagnostico?.errors.length ? "#e5e7eb" : "#0055AA",
-          color: "white", fontWeight: 700, fontSize: 14, border: "none", cursor: saving ? "wait" : "pointer"
-        }}>
-          {saving ? "Salvando..." : confirmarAoSalvar ? "Aprovar férias" : "Programar Férias"}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 // ─── Card de funcionário ──────────────────────────────────────────────────────
 function CardFuncionario({
   emp,
@@ -348,14 +159,10 @@ function CardFuncionario({
   onRegistrarHistorico,
   onToggle,
   onAbrirFicha,
-  onConfirmarProgramacao,
   onMarcarNaoConfirmada,
+  onEditarProgramacao,
   onEncerrarAgora,
-  onDesfazerConfirmacao,
-  onReativar,
   onCancelarPedido,
-  onAprovarPedido,
-  onEditarPedido,
   expanded,
   canManageWorkflow,
   canManageHistory,
@@ -365,14 +172,10 @@ function CardFuncionario({
   onRegistrarHistorico: () => void;
   onToggle: () => void;
   onAbrirFicha: () => void;
-  onConfirmarProgramacao: (recordId: string) => void;
   onMarcarNaoConfirmada: (recordId: string) => void;
+  onEditarProgramacao: (record: VacationRecord) => void;
   onEncerrarAgora: (record: VacationRecord) => void;
-  onDesfazerConfirmacao: (recordId: string) => void;
-  onReativar: (recordId: string) => void;
   onCancelarPedido: (pendenciaId: string) => void;
-  onAprovarPedido: (emp: EmployeeWithVacation) => void;
-  onEditarPedido: () => void;
   expanded: boolean;
   canManageWorkflow: boolean;
   canManageHistory: boolean;
@@ -386,15 +189,11 @@ function CardFuncionario({
 
   const hoje = new Date().toISOString().split("T")[0];
   const podeGozan = periodoAtual ? periodoAtual.periodo_fim <= hoje : false;
-  const registroPendenteConfirmacao = emp.records.find((r) => {
+  // Programação ativa = programada/confirmada/aguardando (tudo vale como "Programada") que ainda não terminou.
+  const registroAtivo = emp.records.find((r) => {
     const status = r.workflow_status || "programada";
-    return (status === "programada" || status === "aguardando_confirmacao") && r.data_inicio >= hoje;
+    return status !== "nao_confirmada" && r.data_fim >= hoje;
   });
-
-  const registroConfirmado = emp.records.find((r) => r.workflow_status === "confirmada" && r.data_fim >= hoje);
-  const registroNaoOcorrera = !registroPendenteConfirmacao && !registroConfirmado
-    ? emp.records.find((r) => r.workflow_status === "nao_confirmada" && r.data_fim >= hoje)
-    : undefined;
   const btnSec = { height: 34, borderRadius: 8, background: "white", fontSize: 12, fontWeight: 700, cursor: "pointer" } as const;
 
   return (
@@ -465,140 +264,22 @@ function CardFuncionario({
             </div>
           )}
 
-          {registroPendenteConfirmacao && (
-            <div style={{
-              background: "#fff7ed",
-              border: "1px solid #fdba74",
-              borderRadius: 10,
-              padding: "10px 12px",
-              marginBottom: 12,
-            }}>
-              <p style={{ fontSize: 11, fontWeight: 800, color: "#9a3412", marginBottom: 4 }}>
-                ⚠️ Confirmação de programação pendente
-              </p>
-              <p style={{ fontSize: 12, color: "#7c2d12", marginBottom: 8 }}>
-                Período {fmtDate(registroPendenteConfirmacao.data_inicio)} → {fmtDate(registroPendenteConfirmacao.data_fim)}
-              </p>
-              {canManageWorkflow && (
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <button
-                    onClick={() => onConfirmarProgramacao(registroPendenteConfirmacao.id)}
-                    style={{
-                      height: 34,
-                      borderRadius: 8,
-                      border: "none",
-                      background: "#16a34a",
-                      color: "white",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    ✅ Confirmar programação
-                  </button>
-                  <button
-                    onClick={() => onMarcarNaoConfirmada(registroPendenteConfirmacao.id)}
-                    style={{
-                      height: 34,
-                      borderRadius: 8,
-                      border: "1px solid #fdba74",
-                      background: "white",
-                      color: "#9a3412",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
-                  >
-                    ❌ Não deu certo / cancelar
-                  </button>
-                </div>
-              )}
-            </div>
-          )}
-
-          {registroConfirmado && (
+          {registroAtivo && (
             <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 10, padding: "10px 12px", marginBottom: 12 }}>
-              <p style={{ fontSize: 11, fontWeight: 800, color: "#166534", marginBottom: 4 }}>✅ Programação confirmada</p>
+              <p style={{ fontSize: 11, fontWeight: 800, color: "#166534", marginBottom: 4 }}>🏖️ Férias programadas</p>
               <p style={{ fontSize: 12, color: "#14532d", marginBottom: canManageWorkflow ? 8 : 0 }}>
-                Período {fmtDate(registroConfirmado.data_inicio)} → {fmtDate(registroConfirmado.data_fim)} · {registroConfirmado.dias}d
+                {fmtDate(registroAtivo.data_inicio)} → {fmtDate(registroAtivo.data_fim)} · {registroAtivo.dias}d
               </p>
               {canManageWorkflow && (
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                  <button onClick={() => onDesfazerConfirmacao(registroConfirmado.id)} style={{ ...btnSec, border: "1px solid #86efac", color: "#166534" }}>
-                    ↩ Desfazer confirmação
+                  <button onClick={() => onEditarProgramacao(registroAtivo)} style={{ ...btnSec, border: "1px solid #86efac", color: "#166534" }}>
+                    ✏️ Editar datas
                   </button>
-                  <button onClick={() => onMarcarNaoConfirmada(registroConfirmado.id)} style={{ ...btnSec, border: "1px solid #fdba74", color: "#9a3412" }}>
+                  <button onClick={() => onMarcarNaoConfirmada(registroAtivo.id)} style={{ ...btnSec, border: "1px solid #fdba74", color: "#9a3412" }}>
                     ❌ Cancelar programação
                   </button>
                 </div>
               )}
-            </div>
-          )}
-
-          {registroNaoOcorrera && (
-            <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, padding: "10px 12px", marginBottom: 12 }}>
-              <p style={{ fontSize: 11, fontWeight: 800, color: "#991b1b", marginBottom: 4 }}>Programação cancelada (não ocorrerá)</p>
-              <p style={{ fontSize: 12, color: "#7f1d1d", marginBottom: canManageWorkflow ? 8 : 0 }}>
-                Período {fmtDate(registroNaoOcorrera.data_inicio)} → {fmtDate(registroNaoOcorrera.data_fim)}
-              </p>
-              {canManageWorkflow && (
-                <button onClick={() => onReativar(registroNaoOcorrera.id)} style={{ ...btnSec, width: "100%", border: "1px solid #fca5a5", color: "#991b1b" }}>
-                  ↺ Reativar programação
-                </button>
-              )}
-            </div>
-          )}
-
-          {emp.manualHistory.length > 0 && (
-            <div style={{ marginBottom: 12, padding: 10, borderRadius: 10, background: "#f0f9ff" }}>
-              <p style={{ fontSize: 11, fontWeight: 800, color: "#075985", marginBottom: 6 }}>FÉRIAS JÁ GOZADAS · HISTÓRICO INFORMADO PELO RH</p>
-              <p style={{ fontSize: 11, color: "#475569", marginBottom: 6 }}>Registros históricos não homologam o saldo automaticamente.</p>
-              {emp.manualHistory.map((h) => (
-                <p key={h.id} style={{ fontSize: 12, marginBottom: 6 }}>
-                  {fmtDate(h.data_inicio)} → {fmtDate(h.data_fim)} · {h.dias} dias · {h.tipo === "coletiva" ? "Coletiva" : "Individual"} · Fonte: {h.fonte}
-                  <span style={{ color: "#64748b" }}> · {h.periodo_inicio ? `Aquisitivo ${fmtDate(h.periodo_inicio)}–${fmtDate(h.periodo_fim)}` : "Período aquisitivo a conferir"}</span>
-                </p>
-              ))}
-            </div>
-          )}
-
-          {/* Histórico de registros */}
-          {emp.records.length > 0 && (
-            <div style={{ marginBottom: 12 }}>
-              <p style={{ fontSize: 11, fontWeight: 700, color: "#64748b", marginBottom: 6 }}>PROGRAMAÇÕES / CONFIRMAÇÕES (não são comprovantes de gozo)</p>
-              {emp.records.map(r => (
-                <div key={r.id} style={{ display: "flex", flexDirection: "column", gap: 6, padding: "8px 0", borderBottom: "1px solid #f1f5f9" }}>
-                  <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-                    <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 20, background: r.tipo === "coletiva" ? "#fef3c7" : "#e8f0ff", color: r.tipo === "coletiva" ? "#92400e" : "#0055AA", fontWeight: 700, flexShrink: 0 }}>
-                      {r.tipo === "coletiva" ? "Coletiva" : "Individual"}
-                    </span>
-                    <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 20, background: workflowColor(r.workflow_status) + "20", color: workflowColor(r.workflow_status), fontWeight: 700, flexShrink: 0 }}>
-                      {workflowLabel(r.workflow_status)}
-                    </span>
-                    <p style={{ flex: 1, fontSize: 12, color: "#374151" }}>{fmtDate(r.data_inicio)} → {fmtDate(r.data_fim)}</p>
-                    <p style={{ fontSize: 12, fontWeight: 700, color: "#374151" }}>{r.dias}d</p>
-                  </div>
-                  <button type="button" onClick={async () => {
-                    const periodo = emp.periodos.find((p) => p.id === r.vacation_period_id) || null;
-                    try {
-                      await navigator.clipboard.writeText(summarizeVacation({ name: emp.name, matricula: emp.matricula, start: r.data_inicio, end: r.data_fim, period: periodo, replacement: null }));
-                      setCopiedId(r.id);
-                    } catch { setCopiedId(null); }
-                  }} style={{ alignSelf: "flex-start", color: "#0055AA", fontSize: 11, fontWeight: 700 }}>
-                    {copiedId === r.id ? "Resumo copiado" : "Copiar resumo para RH (WhatsApp)"}
-                  </button>
-                  {r.workflow_status !== "nao_confirmada" && r.data_inicio <= hoje && r.data_fim >= hoje && (
-                    <button type="button" onClick={() => onEncerrarAgora(r)} style={{ alignSelf: "flex-start", height: 32, padding: "0 12px", borderRadius: 8, border: "1px solid #dc2626", background: "#fef2f2", color: "#b91c1c", fontSize: 12, fontWeight: 700 }}>
-                      ↩ Encerrar férias agora (retornou antes)
-                    </button>
-                  )}
-                  {r.confirmacao_observacao && (
-                    <p style={{ fontSize: 11, color: "#6b7280" }}>
-                      {r.workflow_status === "nao_confirmada" ? "Motivo:" : "Confirmação:"} {r.confirmacao_observacao}
-                    </p>
-                  )}
-                </div>
-              ))}
             </div>
           )}
 
@@ -607,24 +288,16 @@ function CardFuncionario({
               <strong>📋 Pendência “Dar férias” (WF Programador)</strong>
               <div>Previsto: {fmtDate(emp.pendenciaFerias.data_efetiva)} · {periodoSugeridoFerias(emp.pendenciaFerias).dias} dias{emp.pendenciaFerias.solicitado_por_nome ? ` · por ${emp.pendenciaFerias.solicitado_por_nome}` : ""}</div>
               {emp.pendenciaFerias.justificativa && <div style={{ opacity: 0.8 }}>{emp.pendenciaFerias.justificativa}</div>}
-              {canManageWorkflow && (() => {
-                const sug = periodoSugeridoFerias(emp.pendenciaFerias!);
-                return (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-                    {sug.inicio && (
-                      <button type="button" onClick={() => onAprovarPedido(emp)} style={{ ...btnSec, padding: "0 12px", border: "none", background: "#16a34a", color: "white" }}>
-                        ✅ Aprovar e programar ({fmtDate(sug.inicio)} → {fmtDate(sug.fim)})
-                      </button>
-                    )}
-                    <button type="button" onClick={onEditarPedido} style={{ ...btnSec, padding: "0 12px", border: "1px solid #16a34a", color: "#166534" }}>
-                      ✏️ Editar datas e aprovar
-                    </button>
-                    <button type="button" onClick={() => onCancelarPedido(emp.pendenciaFerias!.id)} style={{ ...btnSec, padding: "0 12px", border: "1px solid #fca5a5", color: "#991b1b" }}>
-                      Cancelar pedido (não vai dar férias)
-                    </button>
-                  </div>
-                );
-              })()}
+              {canManageWorkflow && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+                  <button type="button" onClick={onRegistrar} style={{ ...btnSec, padding: "0 12px", border: "none", background: "#16a34a", color: "white" }}>
+                    📅 Programar férias
+                  </button>
+                  <button type="button" onClick={() => onCancelarPedido(emp.pendenciaFerias!.id)} style={{ ...btnSec, padding: "0 12px", border: "1px solid #fca5a5", color: "#991b1b" }}>
+                    Descartar pedido
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -638,7 +311,7 @@ function CardFuncionario({
               Registrar férias já gozadas
             </button>
           )}
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+          <div style={{ display: "grid", gridTemplateColumns: emp.pendenciaFerias ? "1fr" : "1fr 1fr", gap: 8 }}>
             <button onClick={onAbrirFicha} style={{
               height: 40, borderRadius: 10, background: "#eef2ff",
               color: "#3730a3", fontWeight: 700, fontSize: 13, border: "1px solid #c7d2fe", cursor: "pointer",
@@ -647,13 +320,13 @@ function CardFuncionario({
               <Users size={15} /> Abrir Ficha
             </button>
 
-            <button onClick={onRegistrar} style={{
+            {!emp.pendenciaFerias && (            <button onClick={onRegistrar} style={{
               height: 40, borderRadius: 10, background: "#0055AA",
               color: "white", fontWeight: 700, fontSize: 13, border: "none", cursor: "pointer",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6
             }}>
               <Plus size={15} /> Programar Férias
-            </button>
+            </button>)}
           </div>
         </div>
       )}
@@ -682,7 +355,7 @@ export default function ProgramacaoFerias() {
   const [busca, setBusca] = useState(buscaInicial);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [modalEmp, setModalEmp] = useState<Employee | null>(null);
-  const [modalConfirmar, setModalConfirmar] = useState(false);
+  const [editRecord, setEditRecord] = useState<VacationRecord | null>(null);
   const [manualEmp, setManualEmp] = useState<EmployeeWithVacation | null>(null);
   const [manualHistoryError, setManualHistoryError] = useState("");
   const [canManageHistory, setCanManageHistory] = useState(false);
@@ -920,58 +593,6 @@ export default function ProgramacaoFerias() {
     load();
   };
 
-  const desfazerConfirmacao = async (recordId: string) => {
-    if (!window.confirm("Desfazer a confirmação? A programação volta para \"Programada\" (aguardando confirmação).")) return;
-    const { error } = await (supabase as any).from("vacation_records")
-      .update({ workflow_status: "programada", confirmado_em: null, confirmado_por_user_id: null, confirmacao_observacao: null })
-      .eq("id", recordId).eq("company_id", currentCompanyId());
-    if (error) { alert(`Não foi possível desfazer: ${error.message}`); return; }
-    load();
-  };
-
-  const reativarProgramacao = async (recordId: string) => {
-    if (!window.confirm("Reativar esta programação? Ela volta para \"Programada\".")) return;
-    const { error } = await (supabase as any).from("vacation_records")
-      .update({ workflow_status: "programada", confirmado_em: null, confirmado_por_user_id: null, confirmacao_observacao: null })
-      .eq("id", recordId).eq("company_id", currentCompanyId());
-    if (error) { alert(`Não foi possível reativar: ${error.message}`); return; }
-    load();
-  };
-
-  const aprovarPedidoDarFerias = async (emp: EmployeeWithVacation) => {
-    const pend = emp.pendenciaFerias;
-    if (!pend) return;
-    const { inicio, fim, dias } = periodoSugeridoFerias(pend);
-    if (!inicio) { alert("O pedido não tem data prevista. Use \"Programar Férias\" para informar o período."); return; }
-    const periodo = emp.periodos[0] || null;
-    const diag = assessVacationPlan({ start: inicio, end: fim, period: periodo, records: emp.records, today: new Date().toISOString().slice(0, 10), admission: emp.data_admissao, kind: "individual" });
-    if (diag.errors.length) { alert(`Não dá para aprovar direto: ${diag.errors[0]}\nUse "Programar Férias" para ajustar o período.`); return; }
-    if (!window.confirm(`Aprovar férias de ${emp.name} de ${fmtDate(inicio)} a ${fmtDate(fim)} (${dias} dias)?${inicio <= hoje ? "\nO período já começou: o funcionário passa a constar em férias agora." : ""}`)) return;
-    const { error: errRec } = await (supabase as any).from("vacation_records").insert({
-      employee_id: emp.id, company_id: currentCompanyId(), vacation_period_id: periodo?.id || null,
-      tipo: "individual", data_inicio: inicio, data_fim: fim, dias,
-      observacao: `Pedido "Dar férias" do Programador aprovado${pend.solicitado_por_nome ? ` (solicitado por ${pend.solicitado_por_nome})` : ""}`,
-      registrado_por: "admin", workflow_status: "confirmada",
-      confirmado_em: new Date().toISOString(), confirmado_por_user_id: currentUserId || null,
-      confirmacao_observacao: "Aprovado a partir do pedido \"Dar férias\".",
-    });
-    if (errRec) { alert(`Não foi possível aprovar: ${errRec.message}`); return; }
-    await (supabase as any).from("employee_historico").insert({
-      employee_id: emp.id, company_id: currentCompanyId(), tipo: "ferias",
-      descricao: `Férias aprovadas (pedido do Programador): ${fmtDate(inicio)} → ${fmtDate(fim)} (${dias}d)`, data: inicio,
-    });
-    // O banco baixa a pendência por gatilho; confere e baixa manualmente se ainda estiver aberta.
-    const { data: chk } = await (supabase as any).from("rh_pendencias_funcionario").select("status").eq("id", pend.id).maybeSingle();
-    if (chk && (chk.status === "aberta" || chk.status === "em_analise")) {
-      const { error: errPend } = await (supabase as any).from("rh_pendencias_funcionario").update({
-        status: "aprovada", resolved_at: new Date().toISOString(), resolved_by: currentUserId || null,
-        parecer_gp: `Férias aprovadas: ${fmtDate(inicio)} → ${fmtDate(fim)} (${dias}d)`,
-      }).eq("id", pend.id).eq("company_id", currentCompanyId());
-      if (errPend) alert(`Férias gravadas, mas a pendência não foi baixada: ${errPend.message}`);
-    }
-    load();
-  };
-
   const cancelarPedidoDarFerias = async (pendenciaId: string) => {
     const motivo = (window.prompt("Motivo do cancelamento do pedido \"Dar férias\" (mín. 8 caracteres):") || "").trim();
     if (!motivo) return;
@@ -1135,7 +756,6 @@ export default function ProgramacaoFerias() {
         {([
           { id: "todos", label: "Todos" },
           { id: "dar_ferias", label: `📋 Dar férias (${totalDarFerias})` },
-          { id: "a_confirmar", label: `✅ A confirmar (${totalAConfirmar})` },
           { id: "sem_periodo", label: `🗂️ Sem período (${totalSemPeriodo})` },
           { id: "pendente", label: `⚠️ Pendentes (${totalPendente})` },
           { id: "coletiva", label: `🏢 C. Coletiva (${totalColetiva})` },
@@ -1196,17 +816,13 @@ export default function ProgramacaoFerias() {
               emp={emp}
               expanded={expandedId === emp.id}
               onToggle={() => setExpandedId(expandedId === emp.id ? null : emp.id)}
-              onRegistrar={() => { setModalConfirmar(false); setModalEmp(emp); setExpandedId(null); }}
-              onEditarPedido={() => { setModalConfirmar(true); setModalEmp(emp); setExpandedId(null); }}
+              onRegistrar={() => { setEditRecord(null); setModalEmp(emp); setExpandedId(null); }}
+              onEditarProgramacao={(r) => { setEditRecord(r); setModalEmp(emp); setExpandedId(null); }}
               onRegistrarHistorico={() => setManualEmp(emp)}
               onAbrirFicha={() => abrirFichaFuncionario(emp)}
-              onConfirmarProgramacao={(recordId) => atualizarWorkflowFerias(recordId, "confirmada")}
               onMarcarNaoConfirmada={(recordId) => abrirModalNaoConfirmada(recordId)}
               onEncerrarAgora={(r) => encerrarFeriasAgora(emp, r)}
-              onDesfazerConfirmacao={desfazerConfirmacao}
-              onReativar={reativarProgramacao}
               onCancelarPedido={cancelarPedidoDarFerias}
-              onAprovarPedido={aprovarPedidoDarFerias}
               canManageWorkflow={isAdmin}
               canManageHistory={canManageHistory}
             />
@@ -1228,14 +844,14 @@ export default function ProgramacaoFerias() {
       )}
       {/* Modal */}
       {modalEmp && (
-        <ModalFerias
+        <ProgramarFeriasModal
           emp={modalEmp}
           periodos={employees.find(e => e.id === modalEmp.id)?.periodos || []}
           records={employees.find(e => e.id === modalEmp.id)?.records || []}
           pendencia={employees.find(e => e.id === modalEmp.id)?.pendenciaFerias ?? null}
-          confirmarAoSalvar={modalConfirmar}
-          onClose={() => setModalEmp(null)}
-          onSaved={() => { setModalEmp(null); load(); }}
+          registro={editRecord}
+          onClose={() => { setModalEmp(null); setEditRecord(null); }}
+          onSaved={() => { setModalEmp(null); setEditRecord(null); load(); }}
         />
       )}
 

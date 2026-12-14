@@ -5,7 +5,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
-import { AprovarFeriasDialog } from "@/components/gestaoPessoas/AprovarFeriasDialog";
+import { ProgramarFeriasPorFuncionario } from "@/components/gestaoPessoas/ProgramarFeriasModal";
 import { isPendenciaFerias } from "@/lib/feriasPendencia";
 
 interface Pendencia {
@@ -263,11 +263,10 @@ export default function GestaoPessoasPendencias() {
   return (
     <div className="min-h-screen bg-background">
       {aprovarFeriasPend && (
-        <AprovarFeriasDialog
-          pendencia={aprovarFeriasPend as any}
-          nomeFuncionario={aprovarFeriasPend.employee?.name}
+        <ProgramarFeriasPorFuncionario
+          employeeId={aprovarFeriasPend.employee_id}
           onClose={() => setAprovarFeriasPend(null)}
-          onDone={async () => { setAprovarFeriasPend(null); toast({ title: "Férias aprovadas e programadas" }); await carregar(); }}
+          onSaved={async () => { setAprovarFeriasPend(null); toast({ title: "Férias programadas" }); await carregar(); }}
         />
       )}
       <header className="sticky top-0 z-30 bg-header-gradient text-primary-foreground px-4 py-3 flex items-center gap-3 shadow-md">
@@ -381,7 +380,7 @@ export default function GestaoPessoasPendencias() {
                 )}
                 {isPendenciaFerias(p as any) ? (
                   <button onClick={() => setAprovarFeriasPend(p)} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100 inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3" /> Aprovar e programar / editar datas
+                    <CheckCircle2 className="w-3 h-3" /> Programar férias
                   </button>
                 ) : (
                   <button onClick={() => tramitar(p, "aprovada")} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100 inline-flex items-center gap-1">

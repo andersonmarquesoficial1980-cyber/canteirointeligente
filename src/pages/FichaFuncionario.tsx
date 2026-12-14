@@ -5,7 +5,7 @@ import { StorageImage, StorageLink } from "@/components/StorageMedia";
  * Abas: Cadastro | Documentos | Ponto | VT & Custos | Histórico
  */
 import { useState, useEffect, useRef } from "react";
-import { AprovarFeriasDialog } from "@/components/gestaoPessoas/AprovarFeriasDialog";
+import { ProgramarFeriasPorFuncionario } from "@/components/gestaoPessoas/ProgramarFeriasModal";
 import { isPendenciaFerias } from "@/lib/feriasPendencia";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -1579,7 +1579,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
                         )}
                         {isPendenciaFerias(p as any) ? (
                           <button onClick={() => setAprovarFeriasPend(p)} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100">
-                            ✅ Aprovar e programar / editar datas
+                            📅 Programar férias
                           </button>
                         ) : (
                           <button onClick={() => atualizarStatusPendencia(p, "aprovada")} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100">
@@ -1603,11 +1603,10 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
       </div>
 
       {aprovarFeriasPend && (
-        <AprovarFeriasDialog
-          pendencia={aprovarFeriasPend as any}
-          nomeFuncionario={func?.name}
+        <ProgramarFeriasPorFuncionario
+          employeeId={aprovarFeriasPend.employee_id}
           onClose={() => setAprovarFeriasPend(null)}
-          onDone={async () => { setAprovarFeriasPend(null); toast({ title: "Férias aprovadas e programadas" }); await carregarPendencias(); }}
+          onSaved={async () => { setAprovarFeriasPend(null); toast({ title: "Férias programadas" }); await carregarPendencias(); }}
         />
       )}
 
