@@ -32,6 +32,8 @@ type Props = {
   /** Nomes de equipes (colunas vazias também aparecem). */
   catalogo: string[];
   onAtualizarEquipe: (id: string, equipe: string | null) => void;
+  /** Atualiza o status do card após salvar a ficha no painel. */
+  onAtualizarStatus?: (id: string, status: string) => void;
   /** Opcional: se omitido, a ficha abre em painel lateral, sem sair do quadro. */
   onAbrir?: (id: string) => void;
   custoDe?: (p: PessoaCard) => number;
@@ -47,7 +49,7 @@ const STATUS_PADRAO: Record<string, { label: string; bg: string; text: string }>
  * Quadro de Equipes de funcionários como contêiner autônomo (mesmas regras e preferências do quadro
  * da Gestão de Pessoas). Lê/grava a mesma fonte: employees.equipe via programador_aplicar_lote.
  */
-export default function QuadroPessoas({ funcionarios, catalogo, onAtualizarEquipe, onAbrir, custoDe, statusVisual }: Props) {
+export default function QuadroPessoas({ funcionarios, catalogo, onAtualizarEquipe, onAtualizarStatus, onAbrir, custoDe, statusVisual }: Props) {
   const [fichaId, setFichaId] = useState<string | null>(null);
   const { toast } = useToast();
   const { permissions } = usePermissions();
@@ -307,7 +309,7 @@ export default function QuadroPessoas({ funcionarios, catalogo, onAtualizarEquip
           {fichaId && (
             <Suspense fallback={<div className="h-64 flex items-center justify-center text-sm text-muted-foreground">Carregando ficha…</div>}>
               <FichaFuncionario embedded funcionarioId={fichaId} onClose={() => setFichaId(null)}
-                onSalvo={(id, patch) => onAtualizarEquipe(id, patch.equipe)} />
+                onSalvo={(id, patch) => { onAtualizarEquipe(id, patch.equipe); onAtualizarStatus?.(id, patch.status); }} />
             </Suspense>
           )}
         </SheetContent>

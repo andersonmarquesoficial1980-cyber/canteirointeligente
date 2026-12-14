@@ -1152,6 +1152,7 @@ export default function ProgramadorHome() {
             funcionarios={funcionarios as any}
             catalogo={equipes.map((e) => e.nome)}
             onAtualizarEquipe={(id, equipe) => setFuncionarios((prev) => prev.map((f) => (f.id === id ? { ...f, equipe } : f)))}
+            onAtualizarStatus={(id, status) => setFuncionarios((prev) => prev.map((f) => (f.id === id ? { ...f, status } : f)))}
           />
         )}
         {!modoReuniao && aba === "quadro_frotas" && (
