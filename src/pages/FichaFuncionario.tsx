@@ -1392,7 +1392,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
           <>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold">Ficha individual de férias</h2>
-              <button type="button" onClick={() => navigate(withContext(`/programacao-ferias?funcionario_id=${encodeURIComponent(func.id)}`))}
+              <button type="button" onClick={() => navigate(withContext(`/gestao-pessoas/ferias?funcionario_id=${encodeURIComponent(func.id)}`))}
                 className="text-xs rounded-lg bg-primary text-primary-foreground px-3 py-2">
                 Abrir programação e registrar histórico
               </button>

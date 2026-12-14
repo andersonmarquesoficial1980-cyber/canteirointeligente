@@ -18,7 +18,7 @@ const ProgrammingLocation = () => <p data-testid="programming-link">{useLocation
 
 describe("ficha do funcionário — férias", () => {
   it("oferece acesso ao histórico específico do empregado no cadastro único", async () => {
-    render(<MemoryRouter initialEntries={["/gestao-pessoas/e1"]}><Routes><Route path="/gestao-pessoas/:id" element={<FichaFuncionario />} /><Route path="/programacao-ferias" element={<ProgrammingLocation />} /></Routes></MemoryRouter>);
+    render(<MemoryRouter initialEntries={["/gestao-pessoas/e1"]}><Routes><Route path="/gestao-pessoas/:id" element={<FichaFuncionario />} /><Route path="/gestao-pessoas/ferias" element={<ProgrammingLocation />} /></Routes></MemoryRouter>);
     fireEvent.click(await screen.findByRole("button", { name: /^Férias$/ }));
     expect(screen.getByText("Ficha de férias: e1 / c1")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Abrir programação e registrar histórico/ }));

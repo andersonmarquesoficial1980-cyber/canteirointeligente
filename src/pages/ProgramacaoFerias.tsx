@@ -764,7 +764,7 @@ export default function ProgramacaoFerias() {
                   user_id: destino,
                   title: "📅 Confirmação de férias programadas",
                   body: mensagem,
-                  url: `/programacao-ferias?filtro=a_confirmar&funcionario_id=${registro.employee_id}`,
+                  url: `/gestao-pessoas/ferias?filtro=a_confirmar&funcionario_id=${registro.employee_id}`,
                 },
               }).catch(() => {});
             }
