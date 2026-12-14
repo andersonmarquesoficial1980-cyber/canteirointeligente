@@ -344,6 +344,9 @@ function CardFuncionario({
   onConfirmarProgramacao,
   onMarcarNaoConfirmada,
   onEncerrarAgora,
+  onDesfazerConfirmacao,
+  onReativar,
+  onCancelarPedido,
   expanded,
   canManageWorkflow,
   canManageHistory,
@@ -356,6 +359,9 @@ function CardFuncionario({
   onConfirmarProgramacao: (recordId: string) => void;
   onMarcarNaoConfirmada: (recordId: string) => void;
   onEncerrarAgora: (record: VacationRecord) => void;
+  onDesfazerConfirmacao: (recordId: string) => void;
+  onReativar: (recordId: string) => void;
+  onCancelarPedido: (pendenciaId: string) => void;
   expanded: boolean;
   canManageWorkflow: boolean;
   canManageHistory: boolean;
@@ -373,6 +379,12 @@ function CardFuncionario({
     const status = r.workflow_status || "programada";
     return (status === "programada" || status === "aguardando_confirmacao") && r.data_inicio >= hoje;
   });
+
+  const registroConfirmado = emp.records.find((r) => r.workflow_status === "confirmada" && r.data_fim >= hoje);
+  const registroNaoOcorrera = !registroPendenteConfirmacao && !registroConfirmado
+    ? emp.records.find((r) => r.workflow_status === "nao_confirmada" && r.data_fim >= hoje)
+    : undefined;
+  const btnSec = { height: 34, borderRadius: 8, background: "white", fontSize: 12, fontWeight: 700, cursor: "pointer" } as const;
 
   return (
     <div style={{ background: "white", borderRadius: 14, marginBottom: 8, overflow: "hidden", boxShadow: "0 1px 8px rgba(0,0,0,0.06)" }}>
@@ -471,7 +483,7 @@ function CardFuncionario({
                       cursor: "pointer",
                     }}
                   >
-                    Confirmar período
+                    ✅ Confirmar programação
                   </button>
                   <button
                     onClick={() => onMarcarNaoConfirmada(registroPendenteConfirmacao.id)}
@@ -486,9 +498,42 @@ function CardFuncionario({
                       cursor: "pointer",
                     }}
                   >
-                    Não ocorrerá
+                    ❌ Não deu certo / cancelar
                   </button>
                 </div>
+              )}
+            </div>
+          )}
+
+          {registroConfirmado && (
+            <div style={{ background: "#f0fdf4", border: "1px solid #86efac", borderRadius: 10, padding: "10px 12px", marginBottom: 12 }}>
+              <p style={{ fontSize: 11, fontWeight: 800, color: "#166534", marginBottom: 4 }}>✅ Programação confirmada</p>
+              <p style={{ fontSize: 12, color: "#14532d", marginBottom: canManageWorkflow ? 8 : 0 }}>
+                Período {fmtDate(registroConfirmado.data_inicio)} → {fmtDate(registroConfirmado.data_fim)} · {registroConfirmado.dias}d
+              </p>
+              {canManageWorkflow && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <button onClick={() => onDesfazerConfirmacao(registroConfirmado.id)} style={{ ...btnSec, border: "1px solid #86efac", color: "#166534" }}>
+                    ↩ Desfazer confirmação
+                  </button>
+                  <button onClick={() => onMarcarNaoConfirmada(registroConfirmado.id)} style={{ ...btnSec, border: "1px solid #fdba74", color: "#9a3412" }}>
+                    ❌ Cancelar programação
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {registroNaoOcorrera && (
+            <div style={{ background: "#fef2f2", border: "1px solid #fca5a5", borderRadius: 10, padding: "10px 12px", marginBottom: 12 }}>
+              <p style={{ fontSize: 11, fontWeight: 800, color: "#991b1b", marginBottom: 4 }}>Programação cancelada (não ocorrerá)</p>
+              <p style={{ fontSize: 12, color: "#7f1d1d", marginBottom: canManageWorkflow ? 8 : 0 }}>
+                Período {fmtDate(registroNaoOcorrera.data_inicio)} → {fmtDate(registroNaoOcorrera.data_fim)}
+              </p>
+              {canManageWorkflow && (
+                <button onClick={() => onReativar(registroNaoOcorrera.id)} style={{ ...btnSec, width: "100%", border: "1px solid #fca5a5", color: "#991b1b" }}>
+                  ↺ Reativar programação
+                </button>
               )}
             </div>
           )}
@@ -551,6 +596,11 @@ function CardFuncionario({
               <strong>📋 Pendência “Dar férias” (WF Programador)</strong>
               <div>Previsto: {fmtDate(emp.pendenciaFerias.data_efetiva)} · {periodoSugeridoFerias(emp.pendenciaFerias).dias} dias{emp.pendenciaFerias.solicitado_por_nome ? ` · por ${emp.pendenciaFerias.solicitado_por_nome}` : ""}</div>
               {emp.pendenciaFerias.justificativa && <div style={{ opacity: 0.8 }}>{emp.pendenciaFerias.justificativa}</div>}
+              {canManageWorkflow && (
+                <button type="button" onClick={() => onCancelarPedido(emp.pendenciaFerias!.id)} style={{ ...btnSec, marginTop: 8, padding: "0 12px", border: "1px solid #fca5a5", color: "#991b1b" }}>
+                  Cancelar pedido (não vai dar férias)
+                </button>
+              )}
             </div>
           )}
 
@@ -816,12 +866,63 @@ export default function ProgramacaoFerias() {
       payload.confirmacao_observacao = "Período confirmado para ocorrer conforme programado.";
     }
 
-    await (supabase as any)
+    const { data: upd, error } = await (supabase as any)
       .from("vacation_records")
       .update(payload)
       .eq("id", recordId)
-      .eq("company_id", currentCompanyId());
+      .eq("company_id", currentCompanyId())
+      .select("employee_id,data_inicio,data_fim")
+      .maybeSingle();
+    if (error) throw error;
 
+    if (novoStatus === "nao_confirmada" && upd?.employee_id) {
+      // Cancelou férias que já estavam vigentes: se não resta outra programação válida hoje, volta a ATIVO.
+      const { data: vig } = await (supabase as any).from("vacation_records").select("id")
+        .eq("employee_id", upd.employee_id).eq("company_id", currentCompanyId())
+        .in("workflow_status", ["programada", "aguardando_confirmacao", "confirmada"])
+        .lte("data_inicio", hoje).gte("data_fim", hoje).limit(1);
+      if (!vig || vig.length === 0) {
+        await (supabase as any).from("employees").update({ status: "ativo" })
+          .eq("id", upd.employee_id).eq("company_id", currentCompanyId()).eq("status", "ferias");
+      }
+      await (supabase as any).from("employee_historico").insert({
+        employee_id: upd.employee_id, company_id: currentCompanyId(), tipo: "ferias",
+        descricao: `Programação de férias cancelada (${fmtDate(upd.data_inicio)} → ${fmtDate(upd.data_fim)}): ${payload.confirmacao_observacao}`,
+        data: new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10),
+      });
+    }
+
+    load();
+  };
+
+  const desfazerConfirmacao = async (recordId: string) => {
+    if (!window.confirm("Desfazer a confirmação? A programação volta para \"Programada\" (aguardando confirmação).")) return;
+    const { error } = await (supabase as any).from("vacation_records")
+      .update({ workflow_status: "programada", confirmado_em: null, confirmado_por_user_id: null, confirmacao_observacao: null })
+      .eq("id", recordId).eq("company_id", currentCompanyId());
+    if (error) { alert(`Não foi possível desfazer: ${error.message}`); return; }
+    load();
+  };
+
+  const reativarProgramacao = async (recordId: string) => {
+    if (!window.confirm("Reativar esta programação? Ela volta para \"Programada\".")) return;
+    const { error } = await (supabase as any).from("vacation_records")
+      .update({ workflow_status: "programada", confirmado_em: null, confirmado_por_user_id: null, confirmacao_observacao: null })
+      .eq("id", recordId).eq("company_id", currentCompanyId());
+    if (error) { alert(`Não foi possível reativar: ${error.message}`); return; }
+    load();
+  };
+
+  const cancelarPedidoDarFerias = async (pendenciaId: string) => {
+    const motivo = (window.prompt("Motivo do cancelamento do pedido \"Dar férias\" (mín. 8 caracteres):") || "").trim();
+    if (!motivo) return;
+    if (motivo.length < 8) { alert("Informe um motivo com pelo menos 8 caracteres."); return; }
+    const { data: au } = await supabase.auth.getUser();
+    const { error } = await (supabase as any).from("rh_pendencias_funcionario").update({
+      status: "cancelada", resolved_at: new Date().toISOString(), resolved_by: au?.user?.id || null,
+      parecer_gp: `Pedido de férias cancelado: ${motivo}`,
+    }).eq("id", pendenciaId).eq("company_id", currentCompanyId());
+    if (error) { alert(`Não foi possível cancelar o pedido: ${error.message}`); return; }
     load();
   };
 
@@ -975,6 +1076,7 @@ export default function ProgramacaoFerias() {
         {([
           { id: "todos", label: "Todos" },
           { id: "dar_ferias", label: `📋 Dar férias (${totalDarFerias})` },
+          { id: "a_confirmar", label: `✅ A confirmar (${totalAConfirmar})` },
           { id: "sem_periodo", label: `🗂️ Sem período (${totalSemPeriodo})` },
           { id: "pendente", label: `⚠️ Pendentes (${totalPendente})` },
           { id: "coletiva", label: `🏢 C. Coletiva (${totalColetiva})` },
@@ -1041,6 +1143,9 @@ export default function ProgramacaoFerias() {
               onConfirmarProgramacao={(recordId) => atualizarWorkflowFerias(recordId, "confirmada")}
               onMarcarNaoConfirmada={(recordId) => abrirModalNaoConfirmada(recordId)}
               onEncerrarAgora={(r) => encerrarFeriasAgora(emp, r)}
+              onDesfazerConfirmacao={desfazerConfirmacao}
+              onReativar={reativarProgramacao}
+              onCancelarPedido={cancelarPedidoDarFerias}
               canManageWorkflow={isAdmin}
               canManageHistory={canManageHistory}
             />
