@@ -161,7 +161,9 @@ function ModalFerias({
   onClose,
   onSaved,
   pendencia,
+  confirmarAoSalvar,
 }: {
+  confirmarAoSalvar?: boolean;
   pendencia?: PendenciaFeriasRow | null;
   emp: Employee;
   periodos: VacationPeriod[];
@@ -206,7 +208,12 @@ function ModalFerias({
         dias,
         observacao: obs || null,
         registrado_por: "admin",
-        workflow_status: "programada",
+        workflow_status: confirmarAoSalvar ? "confirmada" : "programada",
+        ...(confirmarAoSalvar ? {
+          confirmado_em: new Date().toISOString(),
+          confirmado_por_user_id: (await supabase.auth.getUser()).data.user?.id || null,
+          confirmacao_observacao: "Aprovado a partir do pedido \"Dar férias\" (datas ajustadas).",
+        } : {}),
       };
       const { error: errRec } = await supabase.from("vacation_records").insert(record);
       if (errRec) throw errRec;
@@ -216,7 +223,7 @@ function ModalFerias({
         employee_id: emp.id,
         company_id: currentCompanyId(),
         tipo: "ferias",
-        descricao: `Férias ${tipo} programadas: ${fmtDate(dataInicio)} → ${fmtDate(dataFim)} (${dias}d)`,
+        descricao: `Férias ${tipo} ${confirmarAoSalvar ? "aprovadas" : "programadas"}: ${fmtDate(dataInicio)} → ${fmtDate(dataFim)} (${dias}d)`,
         data: dataInicio,
       });
 
@@ -327,7 +334,7 @@ function ModalFerias({
           width: "100%", height: 46, borderRadius: 12, background: saving || dias <= 0 || diagnostico?.errors.length ? "#e5e7eb" : "#0055AA",
           color: "white", fontWeight: 700, fontSize: 14, border: "none", cursor: saving ? "wait" : "pointer"
         }}>
-          {saving ? "Salvando..." : "Programar Férias"}
+          {saving ? "Salvando..." : confirmarAoSalvar ? "Aprovar férias" : "Programar Férias"}
         </button>
       </div>
     </div>
@@ -348,6 +355,7 @@ function CardFuncionario({
   onReativar,
   onCancelarPedido,
   onAprovarPedido,
+  onEditarPedido,
   expanded,
   canManageWorkflow,
   canManageHistory,
@@ -364,6 +372,7 @@ function CardFuncionario({
   onReativar: (recordId: string) => void;
   onCancelarPedido: (pendenciaId: string) => void;
   onAprovarPedido: (emp: EmployeeWithVacation) => void;
+  onEditarPedido: () => void;
   expanded: boolean;
   canManageWorkflow: boolean;
   canManageHistory: boolean;
@@ -607,6 +616,9 @@ function CardFuncionario({
                         ✅ Aprovar e programar ({fmtDate(sug.inicio)} → {fmtDate(sug.fim)})
                       </button>
                     )}
+                    <button type="button" onClick={onEditarPedido} style={{ ...btnSec, padding: "0 12px", border: "1px solid #16a34a", color: "#166534" }}>
+                      ✏️ Editar datas e aprovar
+                    </button>
                     <button type="button" onClick={() => onCancelarPedido(emp.pendenciaFerias!.id)} style={{ ...btnSec, padding: "0 12px", border: "1px solid #fca5a5", color: "#991b1b" }}>
                       Cancelar pedido (não vai dar férias)
                     </button>
@@ -670,6 +682,7 @@ export default function ProgramacaoFerias() {
   const [busca, setBusca] = useState(buscaInicial);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [modalEmp, setModalEmp] = useState<Employee | null>(null);
+  const [modalConfirmar, setModalConfirmar] = useState(false);
   const [manualEmp, setManualEmp] = useState<EmployeeWithVacation | null>(null);
   const [manualHistoryError, setManualHistoryError] = useState("");
   const [canManageHistory, setCanManageHistory] = useState(false);
@@ -1183,7 +1196,8 @@ export default function ProgramacaoFerias() {
               emp={emp}
               expanded={expandedId === emp.id}
               onToggle={() => setExpandedId(expandedId === emp.id ? null : emp.id)}
-              onRegistrar={() => { setModalEmp(emp); setExpandedId(null); }}
+              onRegistrar={() => { setModalConfirmar(false); setModalEmp(emp); setExpandedId(null); }}
+              onEditarPedido={() => { setModalConfirmar(true); setModalEmp(emp); setExpandedId(null); }}
               onRegistrarHistorico={() => setManualEmp(emp)}
               onAbrirFicha={() => abrirFichaFuncionario(emp)}
               onConfirmarProgramacao={(recordId) => atualizarWorkflowFerias(recordId, "confirmada")}
@@ -1219,6 +1233,7 @@ export default function ProgramacaoFerias() {
           periodos={employees.find(e => e.id === modalEmp.id)?.periodos || []}
           records={employees.find(e => e.id === modalEmp.id)?.records || []}
           pendencia={employees.find(e => e.id === modalEmp.id)?.pendenciaFerias ?? null}
+          confirmarAoSalvar={modalConfirmar}
           onClose={() => setModalEmp(null)}
           onSaved={() => { setModalEmp(null); load(); }}
         />
