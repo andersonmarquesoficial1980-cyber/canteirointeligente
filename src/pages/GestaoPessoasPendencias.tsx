@@ -5,6 +5,8 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
+import { AprovarFeriasDialog } from "@/components/gestaoPessoas/AprovarFeriasDialog";
+import { isPendenciaFerias } from "@/lib/feriasPendencia";
 
 interface Pendencia {
   id: string;
@@ -179,6 +181,7 @@ export default function GestaoPessoasPendencias() {
   const goBack = useSmartBack("/gestao-pessoas");
   const { toast } = useToast();
   const { profile } = useUserProfile();
+  const [aprovarFeriasPend, setAprovarFeriasPend] = useState<Pendencia | null>(null);
   const { isAdmin } = useIsAdmin();
 
   const [loading, setLoading] = useState(false);
@@ -259,6 +262,14 @@ export default function GestaoPessoasPendencias() {
 
   return (
     <div className="min-h-screen bg-background">
+      {aprovarFeriasPend && (
+        <AprovarFeriasDialog
+          pendencia={aprovarFeriasPend as any}
+          nomeFuncionario={aprovarFeriasPend.employee?.name}
+          onClose={() => setAprovarFeriasPend(null)}
+          onDone={async () => { setAprovarFeriasPend(null); toast({ title: "Férias aprovadas e programadas" }); await carregar(); }}
+        />
+      )}
       <header className="sticky top-0 z-30 bg-header-gradient text-primary-foreground px-4 py-3 flex items-center gap-3 shadow-md">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-white/10 transition">
           <ArrowLeft className="h-5 w-5" />
@@ -368,9 +379,15 @@ export default function GestaoPessoasPendencias() {
                     <Clock3 className="w-3 h-3" /> Em análise
                   </button>
                 )}
-                <button onClick={() => tramitar(p, "aprovada")} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100 inline-flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> Aprovar
-                </button>
+                {isPendenciaFerias(p as any) ? (
+                  <button onClick={() => setAprovarFeriasPend(p)} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100 inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" /> Aprovar e programar / editar datas
+                  </button>
+                ) : (
+                  <button onClick={() => tramitar(p, "aprovada")} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100 inline-flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" /> Aprovar
+                  </button>
+                )}
                 <button onClick={() => tramitar(p, "reprovada")} className="text-[11px] px-2.5 py-1 rounded border border-red-300 text-red-700 bg-red-50 hover:bg-red-100 inline-flex items-center gap-1">
                   <XCircle className="w-3 h-3" /> Reprovar
                 </button>

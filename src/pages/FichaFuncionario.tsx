@@ -5,6 +5,8 @@ import { StorageImage, StorageLink } from "@/components/StorageMedia";
  * Abas: Cadastro | Documentos | Ponto | VT & Custos | Histórico
  */
 import { useState, useEffect, useRef } from "react";
+import { AprovarFeriasDialog } from "@/components/gestaoPessoas/AprovarFeriasDialog";
+import { isPendenciaFerias } from "@/lib/feriasPendencia";
 import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import {
@@ -446,6 +448,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
   const [uploadandoFoto, setUploadandoFoto] = useState(false);
 
   const [pendencias, setPendencias] = useState<RhPendencia[]>([]);
+  const [aprovarFeriasPend, setAprovarFeriasPend] = useState<RhPendencia | null>(null);
   const [carregandoPendencias, setCarregandoPendencias] = useState(false);
   const [abrirNovaPendencia, setAbrirNovaPendencia] = useState(false);
   const [salvandoPendencia, setSalvandoPendencia] = useState(false);
@@ -1574,9 +1577,15 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
                             Marcar em análise
                           </button>
                         )}
-                        <button onClick={() => atualizarStatusPendencia(p, "aprovada")} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100">
-                          Aprovar
-                        </button>
+                        {isPendenciaFerias(p as any) ? (
+                          <button onClick={() => setAprovarFeriasPend(p)} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100">
+                            ✅ Aprovar e programar / editar datas
+                          </button>
+                        ) : (
+                          <button onClick={() => atualizarStatusPendencia(p, "aprovada")} className="text-[11px] px-2.5 py-1 rounded border border-green-300 text-green-700 bg-green-50 hover:bg-green-100">
+                            Aprovar
+                          </button>
+                        )}
                         <button onClick={() => atualizarStatusPendencia(p, "reprovada")} className="text-[11px] px-2.5 py-1 rounded border border-red-300 text-red-700 bg-red-50 hover:bg-red-100">
                           Reprovar
                         </button>
@@ -1592,6 +1601,15 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
           </>
         )}
       </div>
+
+      {aprovarFeriasPend && (
+        <AprovarFeriasDialog
+          pendencia={aprovarFeriasPend as any}
+          nomeFuncionario={func?.name}
+          onClose={() => setAprovarFeriasPend(null)}
+          onDone={async () => { setAprovarFeriasPend(null); toast({ title: "Férias aprovadas e programadas" }); await carregarPendencias(); }}
+        />
+      )}
 
       {/* Modal Novo Documento */}
       {modalDoc && (
