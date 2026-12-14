@@ -347,6 +347,7 @@ function CardFuncionario({
   onDesfazerConfirmacao,
   onReativar,
   onCancelarPedido,
+  onAprovarPedido,
   expanded,
   canManageWorkflow,
   canManageHistory,
@@ -362,6 +363,7 @@ function CardFuncionario({
   onDesfazerConfirmacao: (recordId: string) => void;
   onReativar: (recordId: string) => void;
   onCancelarPedido: (pendenciaId: string) => void;
+  onAprovarPedido: (emp: EmployeeWithVacation) => void;
   expanded: boolean;
   canManageWorkflow: boolean;
   canManageHistory: boolean;
@@ -596,11 +598,21 @@ function CardFuncionario({
               <strong>📋 Pendência “Dar férias” (WF Programador)</strong>
               <div>Previsto: {fmtDate(emp.pendenciaFerias.data_efetiva)} · {periodoSugeridoFerias(emp.pendenciaFerias).dias} dias{emp.pendenciaFerias.solicitado_por_nome ? ` · por ${emp.pendenciaFerias.solicitado_por_nome}` : ""}</div>
               {emp.pendenciaFerias.justificativa && <div style={{ opacity: 0.8 }}>{emp.pendenciaFerias.justificativa}</div>}
-              {canManageWorkflow && (
-                <button type="button" onClick={() => onCancelarPedido(emp.pendenciaFerias!.id)} style={{ ...btnSec, marginTop: 8, padding: "0 12px", border: "1px solid #fca5a5", color: "#991b1b" }}>
-                  Cancelar pedido (não vai dar férias)
-                </button>
-              )}
+              {canManageWorkflow && (() => {
+                const sug = periodoSugeridoFerias(emp.pendenciaFerias!);
+                return (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+                    {sug.inicio && (
+                      <button type="button" onClick={() => onAprovarPedido(emp)} style={{ ...btnSec, padding: "0 12px", border: "none", background: "#16a34a", color: "white" }}>
+                        ✅ Aprovar e programar ({fmtDate(sug.inicio)} → {fmtDate(sug.fim)})
+                      </button>
+                    )}
+                    <button type="button" onClick={() => onCancelarPedido(emp.pendenciaFerias!.id)} style={{ ...btnSec, padding: "0 12px", border: "1px solid #fca5a5", color: "#991b1b" }}>
+                      Cancelar pedido (não vai dar férias)
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
           )}
 
@@ -913,6 +925,40 @@ export default function ProgramacaoFerias() {
     load();
   };
 
+  const aprovarPedidoDarFerias = async (emp: EmployeeWithVacation) => {
+    const pend = emp.pendenciaFerias;
+    if (!pend) return;
+    const { inicio, fim, dias } = periodoSugeridoFerias(pend);
+    if (!inicio) { alert("O pedido não tem data prevista. Use \"Programar Férias\" para informar o período."); return; }
+    const periodo = emp.periodos[0] || null;
+    const diag = assessVacationPlan({ start: inicio, end: fim, period: periodo, records: emp.records, today: new Date().toISOString().slice(0, 10), admission: emp.data_admissao, kind: "individual" });
+    if (diag.errors.length) { alert(`Não dá para aprovar direto: ${diag.errors[0]}\nUse "Programar Férias" para ajustar o período.`); return; }
+    if (!window.confirm(`Aprovar férias de ${emp.name} de ${fmtDate(inicio)} a ${fmtDate(fim)} (${dias} dias)?${inicio <= hoje ? "\nO período já começou: o funcionário passa a constar em férias agora." : ""}`)) return;
+    const { error: errRec } = await (supabase as any).from("vacation_records").insert({
+      employee_id: emp.id, company_id: currentCompanyId(), vacation_period_id: periodo?.id || null,
+      tipo: "individual", data_inicio: inicio, data_fim: fim, dias,
+      observacao: `Pedido "Dar férias" do Programador aprovado${pend.solicitado_por_nome ? ` (solicitado por ${pend.solicitado_por_nome})` : ""}`,
+      registrado_por: "admin", workflow_status: "confirmada",
+      confirmado_em: new Date().toISOString(), confirmado_por_user_id: currentUserId || null,
+      confirmacao_observacao: "Aprovado a partir do pedido \"Dar férias\".",
+    });
+    if (errRec) { alert(`Não foi possível aprovar: ${errRec.message}`); return; }
+    await (supabase as any).from("employee_historico").insert({
+      employee_id: emp.id, company_id: currentCompanyId(), tipo: "ferias",
+      descricao: `Férias aprovadas (pedido do Programador): ${fmtDate(inicio)} → ${fmtDate(fim)} (${dias}d)`, data: inicio,
+    });
+    // O banco baixa a pendência por gatilho; confere e baixa manualmente se ainda estiver aberta.
+    const { data: chk } = await (supabase as any).from("rh_pendencias_funcionario").select("status").eq("id", pend.id).maybeSingle();
+    if (chk && (chk.status === "aberta" || chk.status === "em_analise")) {
+      const { error: errPend } = await (supabase as any).from("rh_pendencias_funcionario").update({
+        status: "aprovada", resolved_at: new Date().toISOString(), resolved_by: currentUserId || null,
+        parecer_gp: `Férias aprovadas: ${fmtDate(inicio)} → ${fmtDate(fim)} (${dias}d)`,
+      }).eq("id", pend.id).eq("company_id", currentCompanyId());
+      if (errPend) alert(`Férias gravadas, mas a pendência não foi baixada: ${errPend.message}`);
+    }
+    load();
+  };
+
   const cancelarPedidoDarFerias = async (pendenciaId: string) => {
     const motivo = (window.prompt("Motivo do cancelamento do pedido \"Dar férias\" (mín. 8 caracteres):") || "").trim();
     if (!motivo) return;
@@ -1146,6 +1192,7 @@ export default function ProgramacaoFerias() {
               onDesfazerConfirmacao={desfazerConfirmacao}
               onReativar={reativarProgramacao}
               onCancelarPedido={cancelarPedidoDarFerias}
+              onAprovarPedido={aprovarPedidoDarFerias}
               canManageWorkflow={isAdmin}
               canManageHistory={canManageHistory}
             />
