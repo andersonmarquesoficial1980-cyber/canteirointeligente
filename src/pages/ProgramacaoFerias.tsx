@@ -283,6 +283,19 @@ function CardFuncionario({
             </div>
           )}
 
+          {emp.manualHistory.length > 0 && (
+            <div style={{ marginBottom: 12, padding: 10, borderRadius: 10, background: "#f0f9ff" }}>
+              <p style={{ fontSize: 11, fontWeight: 800, color: "#075985", marginBottom: 6 }}>FÉRIAS JÁ GOZADAS · HISTÓRICO INFORMADO PELO RH</p>
+              <p style={{ fontSize: 11, color: "#475569", marginBottom: 6 }}>Registros históricos não homologam o saldo automaticamente.</p>
+              {emp.manualHistory.map((h) => (
+                <p key={h.id} style={{ fontSize: 12, marginBottom: 6 }}>
+                  {fmtDate(h.data_inicio)} → {fmtDate(h.data_fim)} · {h.dias} dias · {h.tipo === "coletiva" ? "Coletiva" : "Individual"} · Fonte: {h.fonte}
+                  <span style={{ color: "#64748b" }}> · {h.periodo_inicio ? `Aquisitivo ${fmtDate(h.periodo_inicio)}–${fmtDate(h.periodo_fim)}` : "Período aquisitivo a conferir"}</span>
+                </p>
+              ))}
+            </div>
+          )}
+
           {emp.pendenciaFerias && (
             <div style={{ background: "#fef9c3", border: "1px solid #fde047", borderRadius: 10, padding: "10px 12px", marginBottom: 12, fontSize: 12, color: "#713f12" }}>
               <strong>📋 Pendência “Dar férias” (WF Programador)</strong>
