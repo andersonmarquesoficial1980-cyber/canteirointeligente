@@ -1,0 +1,22 @@
+#!/bin/sh
+# Bloqueia o push se a suíte completa de testes ou o typecheck falharem.
+# Motivo: mudanças em hooks compartilhados (ex.: useAuth) já deixaram testes
+# vermelhos sem ninguém notar. Emergência: git push --no-verify (use com critério).
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+echo "▶ pre-push: rodando testes (npm test)…"
+if ! npm test --silent; then
+  echo ""
+  echo "✖ Testes falharam. Push bloqueado. Corrija e tente de novo."
+  exit 1
+fi
+
+echo "▶ pre-push: typecheck…"
+if ! ./node_modules/.bin/tsc --noEmit -p tsconfig.app.json; then
+  echo ""
+  echo "✖ Typecheck falhou. Push bloqueado."
+  exit 1
+fi
+
+echo "✔ pre-push: tudo verde."
