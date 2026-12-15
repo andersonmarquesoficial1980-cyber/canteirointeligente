@@ -357,8 +357,8 @@ export default function ProgramacaoFerias() {
   const buscaInicial = searchParams.get("q") || "";
   const focoFuncionarioId = searchParams.get("funcionario_id") || "";
   const filtroParam = searchParams.get("filtro");
-  const filtroInicial: "todos" | "pendente" | "vencido" | "coletiva" | "em_ferias" | "a_confirmar" | "sem_periodo" | "dar_ferias" =
-    filtroParam === "pendente" || filtroParam === "vencido" || filtroParam === "coletiva" || filtroParam === "em_ferias" || filtroParam === "a_confirmar" || filtroParam === "sem_periodo" || filtroParam === "dar_ferias"
+  const filtroInicial: "todos" | "pendente" | "vencido" | "coletiva" | "em_ferias" | "a_confirmar" | "sem_periodo" | "dar_ferias" | "programadas" =
+    filtroParam === "pendente" || filtroParam === "vencido" || filtroParam === "coletiva" || filtroParam === "em_ferias" || filtroParam === "a_confirmar" || filtroParam === "sem_periodo" || filtroParam === "dar_ferias" || filtroParam === "programadas"
       ? filtroParam
       : "todos";
 
@@ -372,7 +372,7 @@ export default function ProgramacaoFerias() {
   const [manualEmp, setManualEmp] = useState<EmployeeWithVacation | null>(null);
   const [manualHistoryError, setManualHistoryError] = useState("");
   const [canManageHistory, setCanManageHistory] = useState(false);
-  const [filtro, setFiltro] = useState<"todos" | "pendente" | "vencido" | "coletiva" | "em_ferias" | "a_confirmar" | "sem_periodo" | "dar_ferias">(filtroInicial);
+  const [filtro, setFiltro] = useState<"todos" | "pendente" | "vencido" | "coletiva" | "em_ferias" | "a_confirmar" | "sem_periodo" | "dar_ferias" | "programadas">(filtroInicial);
   const [focoAplicado, setFocoAplicado] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [naoConfirmarRecordId, setNaoConfirmarRecordId] = useState<string | null>(null);
@@ -689,6 +689,7 @@ export default function ProgramacaoFerias() {
     load();
   }
 
+  const programadaDe = (e: EmployeeWithVacation) => e.records.find((r) => (r.workflow_status || "programada") !== "nao_confirmada" && r.data_fim >= hoje);
   const filtrados = employees.filter(e => {
     const nome = (e.name ?? "").toLowerCase();
     const matricula = String(e.matricula ?? "");
@@ -702,6 +703,7 @@ export default function ProgramacaoFerias() {
 
     const p = e.periodos.find(p => p.status !== "gozado");
     if (filtro === "dar_ferias") return !!e.pendenciaFerias;
+    if (filtro === "programadas") return !!programadaDe(e);
     if (filtro === "sem_periodo") return e.periodos.length === 0;
     if (filtro === "pendente") return p && p.periodo_fim <= hoje && p.status !== "gozado";
     if (filtro === "vencido") return p && p.status === "vencido";
@@ -720,6 +722,11 @@ export default function ProgramacaoFerias() {
     return p && p.periodo_fim <= hoje && p.status !== "gozado";
   }).length;
 
+  const listaProgramadas = employees.map((e) => ({ e, r: programadaDe(e) })).filter((x): x is { e: EmployeeWithVacation; r: VacationRecord } => !!x.r)
+    .sort((a, b) => a.r.data_inicio.localeCompare(b.r.data_inicio) || a.e.name.localeCompare(b.e.name));
+  const textoProgramadas = () => `FÉRIAS PROGRAMADAS (${listaProgramadas.length})\n` + listaProgramadas.map(({ e, r }) =>
+    `• ${e.name} (Mat. ${e.matricula ?? "—"} · ${e.role}) — ${fmtDate(r.data_inicio)} a ${fmtDate(r.data_fim)} · ${r.dias}d`).join("\n");
+  const [copiouLista, setCopiouLista] = useState(false);
   const totalDarFerias = employees.filter(e => e.pendenciaFerias).length;
   const totalColetiva = employees.filter(e => e.records.some(r => r.tipo === "coletiva")).length;
   const totalEmFerias = employees.filter(e => employeeOnVacationNow(e.records, hoje, e.status)).length;
@@ -769,6 +776,7 @@ export default function ProgramacaoFerias() {
         {([
           { id: "todos", label: "Todos" },
           { id: "dar_ferias", label: `📋 Dar férias (${totalDarFerias})` },
+          { id: "programadas", label: `🏖️ Programadas (${listaProgramadas.length})` },
           { id: "sem_periodo", label: `🗂️ Sem período (${totalSemPeriodo})` },
           { id: "pendente", label: `⚠️ Pendentes (${totalPendente})` },
           { id: "coletiva", label: `🏢 C. Coletiva (${totalColetiva})` },
@@ -786,6 +794,23 @@ export default function ProgramacaoFerias() {
         <p style={{ padding: "10px 12px", marginBottom: 12, borderRadius: 10, background: "#f0f9ff", color: "#075985", fontSize: 12 }}>
           <strong>Conferência do RH:</strong> {totalSemPeriodo} funcionário(s) sem período aquisitivo cadastrado. Admissão, última saída ou contador antigo não comprovam saldo; use a ficha individual antes de confirmar direitos.
         </p>
+        {filtro === "programadas" && listaProgramadas.length > 0 && (
+          <div style={{ marginBottom: 12, padding: 12, borderRadius: 10, border: "1px solid #86efac", background: "#f0fdf4" }}>
+            <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+              <strong style={{ fontSize: 13, color: "#166534", flex: 1 }}>Férias programadas · ordem de início</strong>
+              <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(textoProgramadas()); setCopiouLista(true); setTimeout(() => setCopiouLista(false), 2500); } catch { alert("Não foi possível copiar."); } }}
+                style={{ height: 34, padding: "0 12px", borderRadius: 8, border: "none", background: "#16a34a", color: "white", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
+                {copiouLista ? "Lista copiada ✓" : "Copiar lista para o RH"}
+              </button>
+              <button type="button" onClick={() => window.print()} style={{ height: 34, padding: "0 12px", borderRadius: 8, border: "1px solid #86efac", background: "white", color: "#166534", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Imprimir</button>
+            </div>
+            {listaProgramadas.map(({ e, r }) => (
+              <p key={r.id} style={{ fontSize: 12, color: "#14532d", padding: "3px 0", borderTop: "1px solid #dcfce7" }}>
+                <strong>{fmtDate(r.data_inicio)} → {fmtDate(r.data_fim)}</strong> · {r.dias}d · {e.name} <span style={{ color: "#4b5563" }}>(Mat. {e.matricula ?? "—"} · {e.role})</span>
+              </p>
+            ))}
+          </div>
+        )}
         {totalDarFerias > 0 && (
           <div style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 10, border: "1px solid #fde047", background: "#fefce8", color: "#713f12", fontSize: 12, fontWeight: 700, cursor: "pointer" }} onClick={() => setFiltro("dar_ferias")}>
             📋 {totalDarFerias} pedido(s) “Dar férias” do WF Programador aguardando programação. Toque para ver.
