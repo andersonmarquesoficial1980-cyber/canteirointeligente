@@ -689,7 +689,7 @@ export default function ProgramacaoFerias() {
     load();
   }
 
-  const programadaDe = (e: EmployeeWithVacation) => e.records.find((r) => (r.workflow_status || "programada") !== "nao_confirmada" && r.data_fim >= hoje);
+  const programadaDe = (e: EmployeeWithVacation) => e.records.find((r) => (r.workflow_status || "programada") !== "nao_confirmada" && r.data_inicio > hoje);
   const filtrados = employees.filter(e => {
     const nome = (e.name ?? "").toLowerCase();
     const matricula = String(e.matricula ?? "");
@@ -797,7 +797,7 @@ export default function ProgramacaoFerias() {
         {filtro === "programadas" && listaProgramadas.length > 0 && (
           <div style={{ marginBottom: 12, padding: 12, borderRadius: 10, border: "1px solid #86efac", background: "#f0fdf4" }}>
             <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
-              <strong style={{ fontSize: 13, color: "#166534", flex: 1 }}>Férias programadas · ordem de início</strong>
+              <strong style={{ fontSize: 13, color: "#166534", flex: 1 }}>Férias programadas (ainda não começaram) · ordem de início</strong>
               <button type="button" onClick={async () => { try { await navigator.clipboard.writeText(textoProgramadas()); setCopiouLista(true); setTimeout(() => setCopiouLista(false), 2500); } catch { alert("Não foi possível copiar."); } }}
                 style={{ height: 34, padding: "0 12px", borderRadius: 8, border: "none", background: "#16a34a", color: "white", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>
                 {copiouLista ? "Lista copiada ✓" : "Copiar lista para o RH"}
