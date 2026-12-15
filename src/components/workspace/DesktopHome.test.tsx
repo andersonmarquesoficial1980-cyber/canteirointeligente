@@ -5,7 +5,7 @@ import {DesktopHome} from './DesktopHome';
 import {WorkspaceShell} from './WorkspaceShell';
 import {HUB_MODULES} from '@/config/navigation';
 const identity=vi.hoisted(()=>({user:'user-a',company:'company-a'}));
-vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getUser:async()=>({data:{user:{id:identity.user}}})},from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{company_id:identity.company}})};return q;}}}));
+vi.mock('@/integrations/supabase/client',()=>({supabase:{auth:{getUser:async()=>({data:{user:{id:identity.user}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe:()=>{}}}}),getSession:async()=>({data:{session:null}})},from:()=>{const q={select:()=>q,eq:()=>q,maybeSingle:async()=>({data:{company_id:identity.company}})};return q;}}}));
 vi.mock('@/hooks/useHubAccess',()=>({useHubAccess:()=>({})}));
 vi.mock('@/components/Spotlight',()=>({Spotlight:()=> <button>Busca global</button>}));
 const access={modules:[...HUB_MODULES],loading:false,semPerfil:false,isSuperAdmin:false,companyLogo:null};

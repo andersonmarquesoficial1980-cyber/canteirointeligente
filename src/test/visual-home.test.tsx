@@ -11,7 +11,7 @@ vi.mock('@/hooks/useIsAdmin', () => ({ useIsAdmin: () => ({ isAdmin: session.adm
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ permissions: session.permissions, loading: false, semPerfil: false }) }));
 vi.mock('@/hooks/useCompanyModules', () => ({ useCompanyModules: () => ({ hasModule: () => session.allowed, loading: false, isSuperAdmin: session.superAdmin, companyLogo: null }) }));
 vi.mock('@/hooks/usePushNotifications', () => ({ usePushNotifications: () => ({ requestPermission: vi.fn(), isSupported: false, isSubscribed: false }) }));
-vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: async () => ({ data: { user: null } }) } } }));
+vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth: { getUser: async () => ({ data: { user: null } }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }), getSession: async () => ({ data: { session: null } }) } } }));
 vi.mock('@/components/Spotlight', () => ({ Spotlight: () => <button type="button" className="w-full rounded-lg border border-input bg-card px-4 py-3 text-left text-sm text-muted-foreground">Buscar frota, funcionário, OGS…</button> }));
 afterEach(() => {cleanup(); vi.unstubAllGlobals(); session.admin=false; session.superAdmin=false; session.permissions={}; session.allowed=true;});
 function RouteProbe() { return <output data-testid="route">{useLocation().pathname}</output>; }

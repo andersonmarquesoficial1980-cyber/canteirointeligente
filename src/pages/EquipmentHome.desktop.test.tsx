@@ -9,7 +9,7 @@ vi.mock("@/hooks/useSmartBack", () => ({ useSmartBack: () => vi.fn() }));
 vi.mock("@/hooks/useNavigationTrail", () => ({ useNavigationTrail: () => ({ trail: [], goTo: vi.fn() }) }));
 vi.mock("@/components/navigation/NavigationTrail", () => ({ NavigationTrail: () => <nav aria-label="Trilha" /> }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
-  auth: { getUser: async () => ({ data: { user: { id: "usuario" } } }), signOut: vi.fn() },
+  auth: { getUser: async () => ({ data: { user: { id: "usuario" } } }), signOut: vi.fn(), onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }), getSession: async () => ({ data: { session: null } }) },
   from: (table: string) => {
     const q = { select: () => q, eq: () => q, single: async () => ({ data: { is_admin: false, equipamentos_permitidos: flags.equipment } }), maybeSingle: async () => ({ data: { id: "perfil" } }) };
     return q;

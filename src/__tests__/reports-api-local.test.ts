@@ -58,6 +58,7 @@ function fakeDb() {
           return query;
         },
         eq(key: string, value: unknown) { rows = rows.filter(row => row[key] === value); return query; },
+        neq(key: string, value: unknown) { rows = rows.filter(row => row[key] !== value); return query; },
         gte(key: string, value: string) { rows = rows.filter(row => row[key] >= value); return query; },
         lte(key: string, value: string) { rows = rows.filter(row => row[key] <= value); return query; },
         in(key: string, values: unknown[]) { rows = rows.filter(row => values.includes(row[key])); return query; },

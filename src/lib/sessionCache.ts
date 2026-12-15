@@ -38,6 +38,11 @@ try {
   /* ambientes de teste sem auth completo */
 }
 
+/** Descarta só uma chave do cache (ex.: `permissions:<userId>`). */
+export function invalidateCache(key: string) {
+  store.delete(key);
+}
+
 /** id do usuário logado; uma única chamada ao servidor por janela de TTL. */
 export function getUserId(): Promise<string | null> {
   const now = Date.now();

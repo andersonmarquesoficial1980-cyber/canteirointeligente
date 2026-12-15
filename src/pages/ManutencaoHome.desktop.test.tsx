@@ -31,7 +31,7 @@ describe("WF Manutenção no desktop", () => {
     expect(screen.queryByText("Troca de óleo")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ativas" }));
     expect(screen.getByText("Troca de óleo")).toBeInTheDocument();
-    await act(async () => state.resolveProgramacoes?.({ data: [{ id: "prog-1", equipe: "Equipe Norte", data: "2026-10-14", periodo: "dia", equipamentos_designados: [] }] }));
+    await act(async () => state.resolveProgramacoes?.({ data: [{ id: "prog-1", equipe: "Equipe Norte", data: "2026-10-14", periodo: "dia", equipamentos_designados: ["ROLO 1"] }] }));
     expect(screen.getByText("Equipe Norte")).toBeInTheDocument();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText("Troca de óleo")).toBeInTheDocument();
