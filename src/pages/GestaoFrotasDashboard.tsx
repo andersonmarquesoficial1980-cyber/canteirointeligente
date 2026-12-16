@@ -2675,7 +2675,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
             onInlineUpdate={salvarEdicaoIndividual}
             inlineSavingId={inlineSavingId}
             inlineSavedId={inlineSavedId}
-            apontamentos={apontamentos}
+            apontamentos={modoApres ? null : apontamentos}
           />
         )}
         {!presentationClean && !loading && kpiSel.custo > 0 && filtroStatus !== "operacional" && (
