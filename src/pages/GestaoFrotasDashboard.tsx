@@ -416,12 +416,35 @@ function TabelaEquipamentos({
     try { localStorage.setItem("wf_frotas_apres_larguras", JSON.stringify(nova)); } catch { /* ignore */ }
   }
 
+  const [ordem, setOrdem] = useState<{ col: number; dir: "asc" | "desc" } | null>(null);
+  function alternarOrdem(col: number) {
+    setOrdem((o) => (!o || o.col !== col ? { col, dir: "asc" } : o.dir === "asc" ? { col, dir: "desc" } : null));
+  }
   const sorted = useMemo(() => [...items].sort((a, b) => {
+    if (ordem) {
+      const chave = (e: any): string | number => {
+        switch (ordem.col) {
+          case 0: return String(e.centro_custo || e.frota || e.placa || "");
+          case 1: return String(getTipoLabelExecutivo(e.tipo) || "");
+          case 2: return String(e.setor || "");
+          case 3: return String(e.empresa_proprietaria || e.locadora || "");
+          case 4: return String(STATUS_BADGE[getStatusNorm(e)]?.label || "");
+          case 5: return isTerceiro(e) ? "Terceiro" : "Próprio";
+          case 6: return Number(e.valor_mensal || 0);
+          default: return String(e.observacoes || "");
+        }
+      };
+      const ka = chave(a), kb = chave(b);
+      const r = typeof ka === "number" && typeof kb === "number"
+        ? ka - kb
+        : String(ka).localeCompare(String(kb), "pt-BR", { numeric: true, sensitivity: "base" });
+      if (r !== 0) return ordem.dir === "asc" ? r : -r;
+    }
     const sa = getStatusNorm(a), sb = getStatusNorm(b);
     if (sa === "manutencao" && sb !== "manutencao") return -1;
     if (sb === "manutencao" && sa !== "manutencao") return 1;
     return (a.tipo || "").localeCompare(b.tipo || "");
-  }), [items]);
+  }), [items, ordem]);
 
   if (!items.length) return <div style={{ textAlign: "center", padding: "60px 0", color: "#9ca3af", fontSize: 15 }}>Nenhum equipamento encontrado.</div>;
 
@@ -458,7 +481,11 @@ function TabelaEquipamentos({
           return (
           <span
             key={h}
+            onClick={() => { if (h !== "Último apontamento") alternarOrdem(h === "Observação" ? 7 : idx); }}
+            title="Clique para ordenar (A→Z, Z→A, sem ordem)"
             style={{
+              cursor: "pointer",
+              userSelect: "none",
               fontSize: presentationMode ? (presentationTvMode ? 15 : 14) : 10,
               fontWeight: 700,
               color: "#64748b",
@@ -470,11 +497,12 @@ function TabelaEquipamentos({
               zIndex: stickyFrota ? 7 : (stickyStatus ? 6 : undefined),
             }}
           >
-            {h}
+            {h}{ordem?.col === (h === "Observação" ? 7 : idx) && h !== "Último apontamento" ? (ordem.dir === "asc" ? " ▲" : " ▼") : ""}
             {presentationMode && idx < 7 && (
               <span
                 onMouseDown={(ev) => iniciarResize(ev, idx)}
-                onDoubleClick={() => resetarLargura(idx)}
+                onClick={(ev) => ev.stopPropagation()}
+                onDoubleClick={(ev) => { ev.stopPropagation(); resetarLargura(idx); }}
                 title="Arraste para ajustar a largura (duplo clique restaura)"
                 style={{ position: "absolute", right: -5, top: -6, bottom: -6, width: 10, cursor: "col-resize", zIndex: 9, borderRight: "2px solid #cbd5e1" }}
               />
