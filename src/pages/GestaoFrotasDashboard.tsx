@@ -382,6 +382,39 @@ function TabelaEquipamentos({
   const [draftStatus, setDraftStatus] = useState<string>("ativo");
   const [draftObs, setDraftObs] = useState<string>("");
   const [draftValor, setDraftValor] = useState<string>("");
+  const LARG_PADRAO = [175, 165, 215, 125, 145, 92, 110];
+  const [larguras, setLarguras] = useState<number[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("wf_frotas_apres_larguras") || "null");
+      if (Array.isArray(v) && v.length === 7 && v.every((n) => typeof n === "number" && n >= 50)) return v;
+    } catch { /* usa padrão */ }
+    return LARG_PADRAO;
+  });
+  function iniciarResize(ev: React.MouseEvent, idx: number) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    const x0 = ev.clientX, w0 = larguras[idx];
+    let ultimo = larguras;
+    const mover = (m: MouseEvent) => {
+      const nova = [...larguras];
+      nova[idx] = Math.max(60, Math.round(w0 + m.clientX - x0));
+      ultimo = nova;
+      setLarguras(nova);
+    };
+    const soltar = () => {
+      window.removeEventListener("mousemove", mover);
+      window.removeEventListener("mouseup", soltar);
+      try { localStorage.setItem("wf_frotas_apres_larguras", JSON.stringify(ultimo)); } catch { /* ignore */ }
+    };
+    window.addEventListener("mousemove", mover);
+    window.addEventListener("mouseup", soltar);
+  }
+  function resetarLargura(idx: number) {
+    const nova = [...larguras];
+    nova[idx] = LARG_PADRAO[idx];
+    setLarguras(nova);
+    try { localStorage.setItem("wf_frotas_apres_larguras", JSON.stringify(nova)); } catch { /* ignore */ }
+  }
 
   const sorted = useMemo(() => [...items].sort((a, b) => {
     const sa = getStatusNorm(a), sb = getStatusNorm(b);
@@ -394,7 +427,7 @@ function TabelaEquipamentos({
 
   const colApont = apontamentos ? (presentationMode ? "minmax(230px, 1.4fr) " : "minmax(190px, 1.3fr) ") : "";
   const colBase = presentationMode
-    ? `175px 165px 215px 125px 145px 92px 110px ${colApont}minmax(160px, 1fr)`
+    ? `${larguras.map((w) => `${w}px`).join(" ")} ${colApont}minmax(160px, 1fr)`
     : `140px 130px 160px 105px 115px 75px 90px ${colApont}minmax(130px, 1fr)`;
   const cols = workshopMode ? `40px ${colBase}` : colBase;
   const allSelected = sorted.length > 0 && sorted.every((e) => selectedIds.includes(e.id));
@@ -431,13 +464,21 @@ function TabelaEquipamentos({
               color: "#64748b",
               textTransform: "uppercase",
               letterSpacing: "0.06em",
-              position: (stickyFrota || stickyStatus) ? "sticky" : "static",
+              position: (stickyFrota || stickyStatus) ? "sticky" : "relative",
               left: stickyFrota ? (workshopMode ? 48 : 0) : undefined,
               background: (stickyFrota || stickyStatus) ? "#f1f5f9" : undefined,
               zIndex: stickyFrota ? 7 : (stickyStatus ? 6 : undefined),
             }}
           >
             {h}
+            {presentationMode && idx < 7 && (
+              <span
+                onMouseDown={(ev) => iniciarResize(ev, idx)}
+                onDoubleClick={() => resetarLargura(idx)}
+                title="Arraste para ajustar a largura (duplo clique restaura)"
+                style={{ position: "absolute", right: -5, top: -6, bottom: -6, width: 10, cursor: "col-resize", zIndex: 9, borderRight: "2px solid #cbd5e1" }}
+              />
+            )}
           </span>
         )})}
       </div>
