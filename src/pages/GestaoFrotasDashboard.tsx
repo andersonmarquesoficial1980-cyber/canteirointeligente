@@ -370,13 +370,14 @@ function TabelaEquipamentos({
   onToggleAllFiltered: () => void;
   canEditDashboard: boolean;
   equipesCadastro: string[];
-  onInlineUpdate: (id: string, changes: { status?: string; setor?: string; valor_mensal?: number; observacoes?: string }) => Promise<boolean>;
+  onInlineUpdate: (id: string, changes: { status?: string; setor?: string; valor_mensal?: number; observacoes?: string; previsao_liberacao?: string | null }) => Promise<boolean>;
   inlineSavingId: string | null;
   inlineSavedId: string | null;
 }) {
   const [editingEquipeId, setEditingEquipeId] = useState<string | null>(null);
   const [editingStatusId, setEditingStatusId] = useState<string | null>(null);
   const [editingObsId, setEditingObsId] = useState<string | null>(null);
+  const [editingPrevisaoId, setEditingPrevisaoId] = useState<string | null>(null);
   const [editingValorId, setEditingValorId] = useState<string | null>(null);
   const [draftEquipe, setDraftEquipe] = useState<string>("");
   const [draftStatus, setDraftStatus] = useState<string>("ativo");
@@ -634,10 +635,37 @@ function TabelaEquipamentos({
               {inlineSavingId === e.id && <p style={{ fontSize: 10, color: "#6b7280", marginTop: 4 }}>Salvando...</p>}
               {inlineSavingId !== e.id && inlineSavedId === e.id && <p style={{ fontSize: 10, color: "#166534", marginTop: 4 }}>Salvo</p>}
               {foraSp && !isManut && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 12 : 11) : 10, color: "#6d28d9", marginTop: 2, fontWeight: 700 }}>📍 Fora de SP</p>}
-              {isManut && e.previsao_liberacao && (() => {
-                const vencida = e.previsao_liberacao.slice(0, 10) < hojeLocalIso();
-                return <p style={{ fontSize: fsLinha, color: vencida ? "#b91c1c" : "#1d4ed8", fontWeight: vencida ? 700 : 400, marginTop: 2 }}>📅 {fmtDate(e.previsao_liberacao.slice(0, 10))}{vencida ? " · vencida" : ""}</p>;
-              })()}
+              {isManut && podeEditarInline && editingPrevisaoId === e.id ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 2 }}>
+                  <input
+                    type="date"
+                    autoFocus
+                    defaultValue={(e.previsao_liberacao || "").slice(0, 10)}
+                    disabled={inlineSavingId === e.id}
+                    onBlur={() => setEditingPrevisaoId(null)}
+                    onKeyDown={(ev) => { if (ev.key === "Escape") setEditingPrevisaoId(null); }}
+                    onChange={async (ev) => {
+                      const ok = await onInlineUpdate(e.id, { previsao_liberacao: ev.target.value || null });
+                      if (ok) setEditingPrevisaoId(null);
+                    }}
+                    style={{ height: 28, borderRadius: 8, border: "1px solid #d1d5db", padding: "0 6px", fontSize: 12, background: "#fff" }}
+                  />
+                  {e.previsao_liberacao && (
+                    <button type="button" title="Limpar previsão" onMouseDown={(ev) => ev.preventDefault()} onClick={async () => { const ok = await onInlineUpdate(e.id, { previsao_liberacao: null }); if (ok) setEditingPrevisaoId(null); }} style={{ border: "none", background: "transparent", cursor: "pointer", fontSize: 12, color: "#b91c1c" }}>✕</button>
+                  )}
+                </div>
+              ) : isManut && (e.previsao_liberacao || podeEditarInline) ? (() => {
+                const vencida = !!e.previsao_liberacao && e.previsao_liberacao.slice(0, 10) < hojeLocalIso();
+                return (
+                  <p
+                    onClick={() => { if (podeEditarInline) setEditingPrevisaoId(e.id); }}
+                    title={podeEditarInline ? "Clique para editar a previsão de liberação" : undefined}
+                    style={{ fontSize: fsLinha, color: !e.previsao_liberacao ? "#6b7280" : vencida ? "#b91c1c" : "#1d4ed8", fontWeight: vencida ? 700 : 400, marginTop: 2, cursor: podeEditarInline ? "pointer" : "default" }}
+                  >
+                    📅 {e.previsao_liberacao ? fmtDate(e.previsao_liberacao.slice(0, 10)) : "definir previsão"}{vencida ? " · vencida" : ""}
+                  </p>
+                );
+              })() : null}
               {alertaStatus && <p style={{ fontSize: fsLinha, color: "#b45309", fontWeight: 700, marginTop: 2, lineHeight: 1.25 }}>⚠️ {alertaStatus}</p>}
             </div>
             <span style={{ fontSize: presentationMode ? (presentationTvMode ? 12 : 11) : 11, fontWeight: 700, alignSelf: "center", color: terceiro ? "#1d4ed8" : "#166534", background: terceiro ? "#eff6ff" : "#f0fdf4", padding: presentationMode && presentationTvMode ? "3px 9px" : "2px 8px", borderRadius: 16, display: "inline-block", textAlign: "center" }}>{terceiro ? "Terceiro" : "Próprio"}</span>
@@ -1734,7 +1762,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
     }
   }
 
-  async function salvarEdicaoIndividual(id: string, changes: { status?: string; setor?: string; valor_mensal?: number; observacoes?: string }) {
+  async function salvarEdicaoIndividual(id: string, changes: { status?: string; setor?: string; valor_mensal?: number; observacoes?: string; previsao_liberacao?: string | null }) {
     if (!canEditDashboard) {
       alert("Você não tem permissão para editar equipamentos neste dashboard.");
       return false;
@@ -1743,8 +1771,16 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
     setInlineSavingId(id);
     try {
       const alterandoObs = Object.prototype.hasOwnProperty.call(changes, "observacoes");
+      const alterandoPrevisao = Object.prototype.hasOwnProperty.call(changes, "previsao_liberacao");
 
-      if (alterandoObs) {
+      if (alterandoPrevisao) {
+        const { error } = await (supabase as any)
+          .from("equipamentos")
+          .update({ previsao_liberacao: changes.previsao_liberacao || null, updated_at: new Date().toISOString() })
+          .eq("id", id);
+
+        if (error) throw error;
+      } else if (alterandoObs) {
         const { error } = await (supabase as any)
           .from("equipamentos")
           .update({ observacoes: (changes.observacoes || "").trim() || null, updated_at: new Date().toISOString() })
