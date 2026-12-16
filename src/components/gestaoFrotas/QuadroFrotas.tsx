@@ -1,3 +1,4 @@
+import { ehMacarico } from "@/lib/macarico";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -110,7 +111,7 @@ export default function QuadroFrotas({ equipamentos, catalogo, onAtualizarSetor,
   const layout = useQuadroEquipesLayout(companyId, userId, ESCOPO);
 
   const cards = useMemo(
-    () => equipamentos.filter((e) => !estaDevolvido(e.status)).map((e) => equipamentoParaCard(e)) as unknown as PessoaCard[],
+    () => equipamentos.filter((e) => !estaDevolvido(e.status) && !ehMacarico(e)).map((e) => equipamentoParaCard(e)) as unknown as PessoaCard[],
     [equipamentos],
   );
   const porId = useMemo(() => new Map(equipamentos.map((e) => [e.id, e])), [equipamentos]);
