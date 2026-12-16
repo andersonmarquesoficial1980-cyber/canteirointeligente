@@ -2678,7 +2678,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
             apontamentos={modoApres ? null : apontamentos}
           />
         )}
-        {!presentationClean && !loading && kpiSel.custo > 0 && filtroStatus !== "operacional" && (
+        {!loading && kpiSel.custo > 0 && filtroStatus !== "operacional" && (
           <div style={{ marginTop: 16, background: "white", borderRadius: 14, padding: "14px 18px", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
             <h3 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, marginBottom: 10, display: "flex", alignItems: "center", gap: 6, color: "#0A0F2C" }}>
               <Package size={13} color="#ea580c" /> Locados por Empresa
