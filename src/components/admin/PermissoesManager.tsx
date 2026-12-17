@@ -16,6 +16,7 @@ interface Usuario {
 }
 
 interface Perms {
+  company_id?: string | null;
   user_id: string;
   is_admin: boolean;
   modulo_obras: boolean;
@@ -256,6 +257,11 @@ export default function PermissoesManager() {
       if (original && Object.keys(changed).length === 0) return;
       const companyId = usuarios.find(u => u.id === userId)?.company_id;
       if (!original && !companyId) throw new Error("Empresa do usuário não encontrada; não é seguro criar permissões.");
+      if (original && (!companyId || companyId !== original.company_id) &&
+          ("dashboards_permitidos" in changed || "modulo_dashboard" in changed) &&
+          perms.modulo_dashboard && perms.dashboards_permitidos?.includes("conferencia_ponto")) {
+        throw new Error("Empresa da permissão de ponto não confere com o perfil. Revise o cadastro.");
+      }
       const query = original
         ? supabase.from("user_permissions").update(payload).eq("user_id", userId)
         : supabase.from("user_permissions").insert({ user_id: userId, company_id: companyId, ...changed, updated_at: payload.updated_at });
@@ -474,6 +480,24 @@ export default function PermissoesManager() {
                   <span className="text-sm font-bold text-primary">Administrador (acesso total)</span>
                 </label>
 
+                {perms.is_admin && (
+                  <div className="space-y-2 rounded-lg border p-3">
+                    <p className="text-xs">O acesso administrativo geral não inclui a Conferência de Ponto.</p>
+                    <label className="flex gap-2 text-xs">
+                      <input type="checkbox" checked={!!perms.modulo_dashboard}
+                        onChange={() => toggle(u.id, "modulo_dashboard")} /> WF Dashboards
+                    </label>
+                    {perms.modulo_dashboard && (
+                      <label className="flex gap-2 text-xs">
+                        <input type="checkbox" checked={dashboardMarcado("conferencia_ponto", perms.dashboards_permitidos ?? null)}
+                          onChange={(e) => {
+                            const lista = alternarDashboard(perms.dashboards_permitidos ?? null, "conferencia_ponto", e.target.checked);
+                            setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: lista } }));
+                          }} /> Conferência de Ponto (Excel e PDF da própria empresa)
+                      </label>
+                    )}
+                  </div>
+                )}
                 {!perms.is_admin && (
                   <>
                     <div className="flex gap-2">
@@ -619,7 +643,7 @@ export default function PermissoesManager() {
                                   }}
                                   className="w-3 h-3 accent-primary"
                                 />
-                                <span className="text-[10px]">{d.label}{d.restrito && <b className="ml-1 text-amber-700">· restrito: dados de ponto (HE, batidas), só com marcação individual</b>}</span>
+                                <span className="text-[10px]">{d.label}{d.restrito && <b className="ml-1 text-amber-700">· restrito · Excel e PDF da própria empresa, inclui HE e batidas, só com marcação individual</b>}</span>
                               </label>
                             ))}
                           </div>

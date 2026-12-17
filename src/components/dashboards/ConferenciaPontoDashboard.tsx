@@ -24,6 +24,10 @@ import {
   type LinhaDetalhe, type PainelPonto, type PresetPeriodo,
 } from "@/lib/pontoDashboard";
 import { ALERTA_LABEL, type StatusVinculo } from "@/lib/pontoExcelConferencia";
+import { periodoCompetencia } from "@/lib/bancoHorasPainel";
+import { useCompanyModules } from "@/hooks/useCompanyModules";
+import { usePermissions } from "@/hooks/usePermissions";
+import { PdfCompetenciaPonto } from "@/components/dashboards/PdfCompetenciaPonto";
 
 // ─── Fontes de atualização (somente leitura) ────────────────────────────────
 
@@ -43,7 +47,7 @@ interface ImportacaoExcel { created_at: string; arquivo_nome: string | null; dat
 interface JobPdf { status: string; competencia: string; created_at: string; applied_at: string | null }
 type Meta =
   | { fase: "carregando" }
-  | { fase: "pronto"; importacao: ImportacaoExcel | null | "indisponivel"; job: JobPdf | null | "indisponivel" };
+  | { fase: "pronto"; importacao: ImportacaoExcel | null | "indisponivel"; job: JobPdf | null | "indisponivel" | "separado" };
 
 const JOB_STATUS: Record<string, string> = {
   criado: "criado (sem arquivos)", arquivos_enviados: "arquivos enviados", parseado: "PDF lido",
@@ -72,7 +76,7 @@ function useMetaPonto(sb: ClienteDashboardPonto, companyId: string | null, inici
           ? carregarImportacaoRpc(sb, companyId, inicio, fim).catch(() => "indisponivel" as const)
           : primeiro<ImportacaoExcel>(db.from("ponto_excel_importacoes").select("created_at,arquivo_nome,data_min,data_max")
             .eq("company_id", companyId).lte("data_min", fim).gte("data_max", inicio).order("created_at", { ascending: false }).range(0, 0)),
-        primeiro<JobPdf>(db.from("ponto_he_import_jobs").select("status,competencia,created_at,applied_at")
+        fonte === "rpc" ? "separado" as const : primeiro<JobPdf>(db.from("ponto_he_import_jobs").select("status,competencia,created_at,applied_at")
           .eq("company_id", companyId).in("competencia", competencias).order("created_at", { ascending: false }).range(0, 0)),
       ]).catch(() => ["indisponivel", "indisponivel"] as const);
       if (vivo) setMeta({ fase: "pronto", importacao, job });
@@ -119,9 +123,22 @@ export interface ConferenciaPontoDashboardProps {
   historicoHabilitado?: boolean;
   /** "tabelas" = RLS atual (só perfis de RH); "rpc" = servidor decide, incluindo concessão individual do dashboard. */
   fonte?: FontePonto;
+  /** Por que não há empresa/perfil utilizável (cada caso com mensagem própria; nunca vira "zero"). */
+  problemaPerfil?: ProblemaPerfil | null;
+  /** Bloco do PDF (testes): fonte do servidor ligada? e leitor injetável. */
+  acessoRh?: boolean;
+  pdfRpcHabilitado?: boolean;
+  carregarPdf?: React.ComponentProps<typeof PdfCompetenciaPonto>["carregar"];
 }
 
-export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, historicoHabilitado = PONTO_EXCEL_HISTORICO_HABILITADO, fonte = FONTE_PONTO_PADRAO }: ConferenciaPontoDashboardProps) {
+export type ProblemaPerfil =
+  | { tipo: "sem_sessao" }
+  | { tipo: "erro_perfil"; mensagem: string }
+  | { tipo: "sem_perfil" }
+  | { tipo: "superadmin_sem_empresa" }
+  | { tipo: "sem_empresa" };
+
+export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, historicoHabilitado = PONTO_EXCEL_HISTORICO_HABILITADO, fonte = FONTE_PONTO_PADRAO, problemaPerfil = null, acessoRh = false, pdfRpcHabilitado, carregarPdf }: ConferenciaPontoDashboardProps) {
   const [params, setParams] = useSearchParams();
   const padrao = useMemo(() => periodoDoPreset("semana_anterior", hoje ?? new Date()), [hoje]);
   const inicio = ISO_RE.test(params.get("inicio") || "") ? params.get("inicio")! : padrao.inicio;
@@ -136,7 +153,7 @@ export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, histori
 
   // Com a fonte "rpc" quem decide é o servidor (recusa → sem_acesso); com "tabelas", a regra de RH espelhada no front
   // só evita consultas que o RLS devolveria vazias (o que pareceria zero).
-  const podeVer = acesso !== null && (fonte === "rpc" || podeVerHistoricoPonto(acesso.role, acesso.perfil));
+  const podeVer = acesso !== null && !problemaPerfil && (fonte === "rpc" || podeVerHistoricoPonto(acesso.role, acesso.perfil));
   const ativo = historicoHabilitado && podeVer && periodoValido;
   const [versao, setVersao] = useState(0);
   const dados = useDadosPonto(sb, companyId, inicio, fim, ativo, versao, fonte);
@@ -153,6 +170,11 @@ export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, histori
     const e = hist;
     return montarPainelPonto({ inicio, fim, vinculadas: e.vinculadas, alertas: e.leitura.alertas, ranking: e.ranking, efetivoSemChave: e.efetivoSemChave });
   }, [hist, inicio, fim]);
+
+  const mesPdf = periodoCompetencia(params.get("competencia"))?.inicio.slice(0, 7)
+    ?? periodoCompetencia(fim.slice(0, 7))?.inicio.slice(0, 7) ?? padrao.fim.slice(0, 7);
+  const mostrarRh = acessoRh && podeVer && !!companyId && !recusado;
+  const setMesPdf = (m: string) => { const p = new URLSearchParams(params); p.set("competencia", m); setParams(p, { replace: true }); };
 
   const presetAtivo = (Object.keys(PRESET_LABEL) as PresetPeriodo[])
     .find((p) => { const x = periodoDoPreset(p, hoje ?? new Date()); return x.inicio === inicio && x.fim === fim; });
@@ -203,16 +225,21 @@ export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, histori
       </section>
 
       <Corpo
-        estadoAcesso={acesso === null ? "carregando" : !companyId ? "sem_empresa" : (!podeVer || recusado) ? "sem_acesso" : !historicoHabilitado ? "desligado" : !periodoValido ? "periodo_invalido" : "ok"}
+        estadoAcesso={problemaPerfil ? problemaPerfil.tipo : acesso === null ? "carregando" : !companyId ? "sem_empresa" : (!podeVer || recusado) ? "sem_acesso" : !historicoHabilitado ? "desligado" : !periodoValido ? "periodo_invalido" : "ok"}
         hist={hist} painel={painel} meta={meta} consultadoEm={consultadoEm} inicio={inicio} fim={fim}
-        conflitosPendentes={dados.pendentes} fonte={fonte}
+        conflitosPendentes={dados.pendentes} fonte={fonte} erroPerfil={problemaPerfil?.tipo === "erro_perfil" ? problemaPerfil.mensagem : null}
       />
+
+      {/* PDF mensal: só com perfil e empresa confirmados e acesso não recusado pelo servidor. */}
+      {acesso && companyId && !problemaPerfil && podeVer && !recusado && (fonte !== "rpc" || hist.fase === "pronto") && (
+        <PdfCompetenciaPonto key={companyId + mesPdf + ":" + versao} podeAjustar={mostrarRh && podeVerHistoricoPonto(acesso.role, acesso.perfil)} sb={sb} companyId={companyId} acesso={acesso} mes={mesPdf} onMes={setMesPdf} rpcHabilitado={pdfRpcHabilitado} carregar={carregarPdf} />
+      )}
 
       <footer className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-muted/30 p-3 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5"><Lock className="w-3.5 h-3.5" aria-hidden /> Painel somente leitura: não importa, não altera vínculos nem horas e não fecha competência.</span>
-        <Link to={`/rh/conferencia-ponto-pdf?returnTo=${encodeURIComponent("/dashboards/conferencia-ponto")}`} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+        {mostrarRh && <Link to={`/rh/conferencia-ponto-pdf?returnTo=${encodeURIComponent("/dashboards/conferencia-ponto")}`} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
           Abrir Conferência de Ponto (importar, resolver conflitos, fechar) <ExternalLink className="w-3.5 h-3.5" aria-hidden />
-        </Link>
+        </Link>}
       </footer>
     </div>
   );
@@ -220,7 +247,7 @@ export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, histori
 
 // ─── Estados e corpo ────────────────────────────────────────────────────────
 
-type EstadoAcesso = "carregando" | "sem_empresa" | "sem_acesso" | "desligado" | "periodo_invalido" | "ok";
+type EstadoAcesso = "carregando" | "sem_empresa" | "sem_acesso" | "desligado" | "periodo_invalido" | "ok" | ProblemaPerfil["tipo"];
 
 function Aviso({ tom, titulo, children }: { tom: "info" | "alerta" | "erro"; titulo: string; children?: React.ReactNode }) {
   const cls = tom === "erro" ? "border-red-300 bg-red-50 text-red-900" : tom === "alerta" ? "border-amber-300 bg-amber-50 text-amber-900" : "border-slate-300 bg-slate-50 text-slate-900";
@@ -233,19 +260,42 @@ function Aviso({ tom, titulo, children }: { tom: "info" | "alerta" | "erro"; tit
   );
 }
 
-function Corpo({ estadoAcesso, hist, painel, meta, consultadoEm, inicio, fim, conflitosPendentes, fonte }: {
+function Corpo({ estadoAcesso, hist, painel, meta, consultadoEm, inicio, fim, conflitosPendentes, fonte, erroPerfil }: {
   estadoAcesso: EstadoAcesso;
   hist: EstadoConferenciaExcel;
-  painel: PainelPonto | null; meta: Meta; consultadoEm: Date | null; inicio: string; fim: string; conflitosPendentes: number; fonte: FontePonto;
+  painel: PainelPonto | null; meta: Meta; consultadoEm: Date | null; inicio: string; fim: string; conflitosPendentes: number; fonte: FontePonto; erroPerfil?: string | null;
 }) {
   if (estadoAcesso === "carregando") return <Aviso tom="info" titulo="Carregando perfil…" />;
-  if (estadoAcesso === "sem_empresa") return <Aviso tom="alerta" titulo="Usuário sem empresa vinculada">Sem empresa no perfil não há dados de ponto para mostrar.</Aviso>;
+  if (estadoAcesso === "sem_sessao") {
+    return (
+      <Aviso tom="alerta" titulo="Sessão não confirmada neste navegador">
+        Não foi possível confirmar o login com o servidor (sessão expirada ou encerrada em outra aba). Saia e entre novamente.
+        Nenhum número foi exibido.
+      </Aviso>
+    );
+  }
+  if (estadoAcesso === "erro_perfil") {
+    return (
+      <Aviso tom="erro" titulo="Não foi possível ler o perfil do usuário">
+        {erroPerfil ? `${erroPerfil}. ` : ""}Sem o perfil não se sabe a empresa; recarregue a página. Nenhum número foi exibido.
+      </Aviso>
+    );
+  }
+  if (estadoAcesso === "sem_perfil") return <Aviso tom="alerta" titulo="Usuário sem perfil cadastrado">Este login não tem perfil no Workflux, então não há empresa para consultar. Peça a um administrador para conferir o cadastro.</Aviso>;
+  if (estadoAcesso === "superadmin_sem_empresa") {
+    return (
+      <Aviso tom="info" titulo="Superadmin sem empresa no perfil">
+        O painel mostra o ponto de uma única empresa: a do perfil do usuário logado. Este login é de superadmin e não tem empresa no perfil,
+        então não há dados para mostrar. Para conferir uma empresa, entre com um usuário dela (ou use “Acessar como” no painel de administração).
+      </Aviso>
+    );
+  }
+  if (estadoAcesso === "sem_empresa") return <Aviso tom="alerta" titulo="Usuário sem empresa vinculada">O perfil deste login não tem empresa, então não há dados de ponto para mostrar. Peça a um administrador para conferir o cadastro.</Aviso>;
   if (estadoAcesso === "sem_acesso") {
     return (
       <Aviso tom="info" titulo="Sem acesso aos dados de ponto">
         {fonte === "rpc"
-          ? <>O servidor não liberou os dados de ponto para este usuário. Eles aparecem para os perfis Administrador, Gerente, RH e
-            Gestão de Pessoas e para quem recebeu deste dashboard uma concessão individual de um administrador.</>
+          ? <>O servidor não liberou os dados de ponto para este usuário. Confira com o administrador se WF Dashboards e Conferência de Ponto estão liberados na sua empresa.</>
           : <>O histórico de ponto só pode ser lido pelos perfis Administrador, Gerente, RH e Gestão de Pessoas.
             A concessão individual deste dashboard ainda não está ativa no servidor.</>}
         {" "}Sem esse acesso o painel não mostra números, para não exibir zeros que não existem.
@@ -315,6 +365,7 @@ function Atualizacao({ painel, meta, consultadoEm }: { painel: PainelPonto; meta
           <dt className="text-xs text-muted-foreground">Importação mensal por PDF (fluxo separado)</dt>
           <dd className="font-semibold">
             {meta.fase === "carregando" ? "Consultando…"
+              : meta.job === "separado" ? "Consulte o painel de PDF por competência"
               : meta.job === "indisponivel" ? "Informação não disponível"
                 : meta.job === null ? "Nenhum job de PDF nesta competência"
                   : <>Job {JOB_STATUS[meta.job.status] ?? meta.job.status}<span className="block text-xs font-normal text-muted-foreground">Criado em {dataHora(meta.job.created_at)}{meta.job.applied_at ? ` · aplicado em ${dataHora(meta.job.applied_at)}` : ""}</span></>}
@@ -616,27 +667,84 @@ const labelAlerta = (t: keyof typeof ALERTA_LABEL) => ALERTA_LABEL[t];
 
 // ─── Aba com cliente real e perfil ──────────────────────────────────────────
 
-export default function ConferenciaPontoAba() {
-  const [ctx, setCtx] = useState<{ companyId: string | null; acesso: { role: string | null; perfil: string | null } } | null>(null);
+type Perfil = { role: string | null; perfil: string | null; company_id: string | null };
+interface ClienteAuthPerfil {
+  auth: {
+    getUser(): PromiseLike<{ data: { user: { id: string } | null }; error: { message?: string } | null }>;
+    onAuthStateChange(cb: (evento: string) => void): { data: { subscription: { unsubscribe(): void } } };
+  };
+  from(t: "profiles"): { select(c: string): { eq(c: string, v: string): { maybeSingle(): PromiseLike<{ data: Perfil | null; error: { message?: string } | null }> } } };
+}
+export type ContextoPerfil =
+  | { fase: "carregando" }
+  | { fase: "pronto"; companyId: string; acesso: { role: string | null; perfil: string | null } }
+  | { fase: "problema"; problema: ProblemaPerfil; acesso: { role: string | null; perfil: string | null } };
+
+/**
+ * Perfil do usuário logado (empresa, role, perfil). Falha de sessão ou de leitura NÃO é "sem empresa":
+ * cada caso tem estado próprio. Superadmin sem empresa não recebe dados de outra empresa (isolamento mantido).
+ * Recarrega quando a sessão muda (login, troca de usuário, renovação do token).
+ */
+export async function carregarContextoPerfil(cli: ClienteAuthPerfil): Promise<ContextoPerfil> {
+  const vazio = { role: null, perfil: null };
+  const { data: auth, error: erroAuth } = await cli.auth.getUser();
+  const uid = auth?.user?.id;
+  if (erroAuth || !uid) return { fase: "problema", problema: { tipo: "sem_sessao" }, acesso: vazio };
+  const { data, error } = await cli.from("profiles").select("role, perfil, company_id").eq("user_id", uid).maybeSingle();
+  if (error) return { fase: "problema", problema: { tipo: "erro_perfil", mensagem: error.message || "Falha ao consultar o perfil" }, acesso: vazio };
+  if (!data) return { fase: "problema", problema: { tipo: "sem_perfil" }, acesso: vazio };
+  const acesso = { role: data.role ?? null, perfil: data.perfil ?? null };
+  if (!data.company_id) {
+    return { fase: "problema", problema: { tipo: data.role === "superadmin" ? "superadmin_sem_empresa" : "sem_empresa" }, acesso };
+  }
+  return { fase: "pronto", companyId: data.company_id, acesso };
+}
+
+export function useContextoPerfil(cli: ClienteAuthPerfil): ContextoPerfil {
+  const [ctx, setCtx] = useState<ContextoPerfil>({ fase: "carregando" });
   useEffect(() => {
     let vivo = true;
-    (async () => {
-      const { data: auth } = await supabase.auth.getUser();
-      const uid = auth.user?.id;
-      if (!uid) { if (vivo) setCtx({ companyId: null, acesso: { role: null, perfil: null } }); return; }
-      type Perfil = { role: string | null; perfil: string | null; company_id: string | null };
-      const perfis = supabase as unknown as { from(t: "profiles"): { select(c: string): { eq(c: string, v: string): { maybeSingle(): PromiseLike<{ data: Perfil | null }> } } } };
-      const { data } = await perfis.from("profiles").select("role, perfil, company_id").eq("user_id", uid).maybeSingle();
-      if (vivo) setCtx({ companyId: data?.company_id ?? null, acesso: { role: data?.role ?? null, perfil: data?.perfil ?? null } });
-    })();
-    return () => { vivo = false; };
-  }, []);
+    let seq = 0;
+    const carregar = (saiu = false) => {
+      const meu = ++seq;
+      setCtx(saiu
+        ? { fase: "problema", problema: { tipo: "sem_sessao" }, acesso: { role: null, perfil: null } }
+        : { fase: "carregando" });
+      if (saiu) return;
+      Promise.resolve().then(() => carregarContextoPerfil(cli))
+        .then((c) => { if (vivo && meu === seq) setCtx(c); })
+        .catch((e) => { if (vivo && meu === seq) setCtx({ fase: "problema", problema: { tipo: "erro_perfil", mensagem: e instanceof Error ? e.message : "Falha ao consultar o perfil" }, acesso: { role: null, perfil: null } }); });
+    };
+    carregar();
+    const { data } = cli.auth.onAuthStateChange((evento) => {
+      if (evento !== "INITIAL_SESSION") carregar(evento === "SIGNED_OUT");
+    });
+    return () => { vivo = false; data.subscription.unsubscribe(); };
+  }, [cli]);
+  return ctx;
+}
+
+export default function ConferenciaPontoAba() {
+  const ctx = useContextoPerfil(supabase as unknown as ClienteAuthPerfil);
+  if (ctx.fase === "carregando") return <p role="status">Confirmando sessão…</p>;
+  return <PainelDaSessao ctx={ctx} />;
+}
+
+// Remontado depois da validação de cada sessão, inclusive em trocas na mesma empresa.
+function PainelDaSessao({ ctx }: { ctx: Exclude<ContextoPerfil, { fase: "carregando" }> }) {
+  const modulos = useCompanyModules();
+  const { permissions, loading } = usePermissions();
+  const acessoRh = ctx.fase === "pronto" && !modulos.loading && !loading && (
+    (ctx.acesso.role === "superadmin" && modulos.isSuperAdmin) ||
+    (!modulos.isSuperAdmin && modulos.hasModule("rh") && !!(permissions?.is_admin || permissions?.modulo_rh))
+  );
   return (
     <ConferenciaPontoDashboard
+      acessoRh={acessoRh}
       sb={supabase as unknown as ClienteDashboardPonto}
-      companyId={ctx?.companyId ?? null}
-      acesso={ctx ? ctx.acesso : null}
+      companyId={ctx.fase === "pronto" ? ctx.companyId : null}
+      acesso={ctx.acesso}
+      problemaPerfil={ctx.fase === "problema" ? ctx.problema : null}
     />
   );
 }
-

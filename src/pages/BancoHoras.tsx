@@ -4,16 +4,18 @@
  * Modo A (preferencial): resumo importado de jornada (ponto_he_resumo_mensal)
  * Modo B (fallback): cálculo a partir de ponto_registros
  */
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { ArrowLeft, Clock, TrendingUp, TrendingDown, Search, FileSpreadsheet, Lock, Unlock, RotateCcw, X, Printer, SlidersHorizontal, Upload, CheckCircle2, AlertTriangle } from "lucide-react";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { supabase } from "@/integrations/supabase/client";
-import { useUserProfile } from "@/hooks/useUserProfile";
+import { podeVerHistoricoPonto } from "@/lib/pontoDashboard";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { escapeHtml } from "@/lib/escapeHtml";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { periodoCompetencia, filtrarResumosHe } from "@/lib/bancoHorasPainel";
+import { analisarEquipesHe, piorAlertaPorResumo, type AnaliseEquipeAlerta } from "@/lib/heAnaliseEquipes";
 import { ConferenciaPontoExcelPainel, useConferenciaPontoExcel } from "@/components/gestaoPessoas/ConferenciaPontoExcel";
 import type { ClienteLeitura } from "@/lib/pontoExcelConferencia";
 import type { ClienteEscrita } from "@/lib/pontoExcelHistorico";
@@ -167,37 +169,6 @@ interface ComparativoAjuste {
   motivo: string;
 }
 
-interface AnaliseEquipeAlerta {
-  equipe: string;
-  colaborador: string;
-  funcao: string;
-  he_total: number;
-  credito_horas: number;
-  debito_horas: number;
-  saldo: number;
-  mediana_equipe: number;
-  desvio_abs_horas: number;
-  score_robusto: number;
-  severidade: "CRITICO" | "ALERTA" | "ATENCAO";
-  acao_prioritaria: string;
-  recomendacao: string;
-}
-
-interface AnaliseEquipeResumo {
-  equipe: string;
-  colaboradores: number;
-  media_he: number;
-  mediana_he: number;
-  minimo_he: number;
-  maximo_he: number;
-  amplitude_he: number;
-  desvio_padrao_he: number;
-  cv_percent: number;
-  alertas: number;
-  risco_score: number;
-  risco_nivel: "BAIXO" | "MEDIO" | "ALTO" | "CRITICO";
-}
-
 function fmtHoras(h: number): string {
   const abs = Math.abs(h);
   const hh = Math.floor(abs);
@@ -208,62 +179,6 @@ function fmtHoras(h: number): string {
 
 function fmtDec(v: number): string {
   return Number(v || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function calcMedia(nums: number[]): number {
-  if (nums.length === 0) return 0;
-  return nums.reduce((acc, n) => acc + n, 0) / nums.length;
-}
-
-function calcMediana(nums: number[]): number {
-  if (nums.length === 0) return 0;
-  const arr = [...nums].sort((a, b) => a - b);
-  const mid = Math.floor(arr.length / 2);
-  return arr.length % 2 === 0 ? (arr[mid - 1] + arr[mid]) / 2 : arr[mid];
-}
-
-function calcDesvioPadrao(nums: number[]): number {
-  if (nums.length <= 1) return 0;
-  const media = calcMedia(nums);
-  const variancia = nums.reduce((acc, n) => acc + ((n - media) ** 2), 0) / nums.length;
-  return Math.sqrt(variancia);
-}
-
-function sugerirAcaoAlerta(a: {
-  severidade: "CRITICO" | "ALERTA" | "ATENCAO";
-  saldo: number;
-  desvio_abs_horas: number;
-}): { acao: string; recomendacao: string } {
-  if (a.severidade === "CRITICO") {
-    if (a.saldo >= 0) {
-      return {
-        acao: "Auditar batidas e autorização de H.E.",
-        recomendacao: "Comparar histórico diário com escala/equipe e validar se houve evento operacional excepcional.",
-      };
-    }
-    return {
-      acao: "Revisar faltas/jornada do período",
-      recomendacao: "Conferir ausência, erro de marcação ou alocação indevida na equipe antes de fechar competência.",
-    };
-  }
-
-  if (a.severidade === "ALERTA") {
-    if (a.desvio_abs_horas >= 5) {
-      return {
-        acao: "Validar coerência com líderes da equipe",
-        recomendacao: "Confirmar se a diferença era esperada pela operação (cobertura, apoio, plantão, deslocamento).",
-      };
-    }
-    return {
-      acao: "Monitorar próximos fechamentos",
-      recomendacao: "Se repetir por 2 competências, abrir revisão de escala e distribuição de carga na equipe.",
-    };
-  }
-
-  return {
-    acao: "Acompanhar tendência",
-    recomendacao: "Discrepância leve; manter observação e priorizar casos críticos/alerta nesta rodada.",
-  };
 }
 
 function toMin(hora: string): number {
@@ -745,9 +660,76 @@ async function extrairColaboradoresDoPdfPontoMais(files: File[], periodoInicioRe
   return { colaboradores, totalBatidas };
 }
 
+type AcessoRh =
+  | { estado: "aguardando" | "erro" | "negado" }
+  | { estado: "pronto"; usuario: string; empresa: string; revalidando: boolean };
+
+function useAcessoOperacional() {
+  const [acesso, definir] = useState<AcessoRh>({ estado: "aguardando" });
+  useEffect(() => {
+    let seq = 0;
+    function verificar(mesmoUsuario?: string) {
+      const atual = ++seq;
+      // Na renovação da mesma conta, ocultar o formulário sem perder o trabalho.
+      definir(prev => prev.estado === "pronto" && prev.usuario === mesmoUsuario
+        ? { ...prev, revalidando: true } : { estado: "aguardando" });
+      void Promise.resolve().then(async () => {
+        if (seq !== atual) return;
+        const { data, error } = await supabase.auth.getUser();
+        if (seq !== atual) return;
+        if (error || !data.user) { definir({ estado: "erro" }); return; }
+        const usuario = data.user.id;
+        const res = await (supabase as any).from("profiles")
+          .select("company_id, role, perfil").eq("user_id", usuario).maybeSingle();
+        if (seq !== atual) return;
+        if (res.error || !res.data?.company_id) { definir({ estado: "erro" }); return; }
+        if (!podeVerHistoricoPonto(res.data.role, res.data.perfil)) {
+          definir({ estado: "negado" });
+          return;
+        }
+        definir({ estado: "pronto", usuario, empresa: res.data.company_id, revalidando: false });
+      }).catch(() => { if (seq === atual) definir({ estado: "erro" }); });
+    }
+    verificar();
+    const { data } = supabase.auth.onAuthStateChange((evento, sessao) => {
+      if (evento === "SIGNED_OUT") {
+        ++seq;
+        definir({ estado: "erro" });
+      } else if (evento !== "INITIAL_SESSION") {
+        verificar(sessao?.user.id);
+      }
+    });
+    return () => { ++seq; data.subscription.unsubscribe(); };
+  }, []);
+  return acesso;
+}
+
 export default function BancoHoras() {
   const goBack = useSmartBack("/rh");
-  const { profile } = useUserProfile();
+  const acesso = useAcessoOperacional();
+  if (acesso.estado === "aguardando") return <p role="status">Confirmando acesso ao ponto…</p>;
+  if (acesso.estado !== "pronto") {
+    return (
+      <section className="p-5 space-y-3">
+        <p role="alert">{acesso.estado === "negado"
+          ? "A conferência operacional exige um perfil de gestão de ponto."
+          : "Não foi possível confirmar o perfil e a empresa."}</p>
+        <Button variant="outline" onClick={goBack}>Voltar</Button>
+      </section>
+    );
+  }
+  return (
+    <>
+      {acesso.revalidando && <p role="status">Revalidando acesso ao ponto…</p>}
+      <div hidden={acesso.revalidando}>
+        <ConferenciaOperacional key={acesso.usuario + "/" + acesso.empresa} profile={{ company_id: acesso.empresa }} />
+      </div>
+    </>
+  );
+}
+
+function ConferenciaOperacional({ profile }: { profile: { company_id: string } }) {
+  const goBack = useSmartBack("/rh");
   const { toast } = useToast();
 
   const [funcionarios, setFuncionarios] = useState<Funcionario[]>([]);
@@ -764,8 +746,14 @@ export default function BancoHoras() {
     return { inicio, fim };
   }, []);
 
-  const [periodoInicio, setPeriodoInicio] = useState(periodoPadraoAtual.inicio);
-  const [periodoFim, setPeriodoFim] = useState(periodoPadraoAtual.fim);
+  // Link vindo de um alerta do dashboard: ?competencia=YYYY-MM&ajuste=<id do resumo>. Só posiciona e destaca a linha;
+  // não abre edição nem grava nada.
+  const [searchParams] = useSearchParams();
+  const ajusteFocoId = searchParams.get("ajuste");
+  const periodoInicial = periodoCompetencia(searchParams.get("competencia")) ?? periodoPadraoAtual;
+
+  const [periodoInicio, setPeriodoInicio] = useState(periodoInicial.inicio);
+  const [periodoFim, setPeriodoFim] = useState(periodoInicial.fim);
 
   const mes = useMemo(() => {
     const base = periodoFim || periodoInicio || periodoPadraoAtual.fim;
@@ -795,7 +783,10 @@ export default function BancoHoras() {
   const [loadingPrecheckPdf, setLoadingPrecheckPdf] = useState(false);
   const [loadingAplicarPdf, setLoadingAplicarPdf] = useState(false);
   const [loadingCancelarImportacao, setLoadingCancelarImportacao] = useState(false);
-  const [rolePerfil, setRolePerfil] = useState<{ role: string | null; perfil: string | null }>({ role: null, perfil: null });
+  const requisicao = useRef(0);
+  const [periodoLido, setPeriodoLido] = useState("");
+  const [erroLeitura, setErroLeitura] = useState(false);
+  const chavePeriodo = periodoInicio + "/" + periodoFim;
   const [salvandoAjusteId, setSalvandoAjusteId] = useState<string | null>(null);
   const [historicoAbertoId, setHistoricoAbertoId] = useState<string | null>(null);
   const [historicoDias, setHistoricoDias] = useState<LinhaHistoricoDiario[]>([]);
@@ -808,117 +799,113 @@ export default function BancoHoras() {
     if (periodoInicio > periodoFim) setPeriodoFim(periodoInicio);
   }, [periodoInicio, periodoFim]);
 
-  useEffect(() => {
-    const loadAcl = async () => {
-      const { data: authData } = await supabase.auth.getUser();
-      const uid = authData.user?.id;
-      if (!uid) return;
-
-      const { data } = await (supabase as any)
-        .from("profiles")
-        .select("role, perfil")
-        .eq("user_id", uid)
-        .maybeSingle();
-
-      if (data) {
-        setRolePerfil({ role: data.role ?? null, perfil: data.perfil ?? null });
-      }
-    };
-    loadAcl();
-  }, []);
-
-  const canManageFechamento = useMemo(() => {
-    const role = (rolePerfil.role || "").toLowerCase();
-    const perfil = rolePerfil.perfil || "";
-    if (role === "superadmin" || role === "admin") return true;
-    return ["Administrador", "Gerente", "RH", "Gestão de Pessoas"].includes(perfil);
-  }, [rolePerfil]);
-
-  const canManageAjustes = canManageFechamento;
-
   const irPeriodoAtual = () => {
     setPeriodoInicio(periodoPadraoAtual.inicio);
     setPeriodoFim(periodoPadraoAtual.fim);
   };
 
+  const periodoConfirmado = !loading && !erroLeitura && periodoLido === chavePeriodo;
   const carregarDados = async () => {
-    if (!periodoInicio || !periodoFim || !profile?.company_id) return;
+    const atual = ++requisicao.current;
+    if (!periodoInicio || !periodoFim || periodoInicio > periodoFim) {
+      setLoading(false);
+      setPeriodoLido("");
+      return;
+    }
+    setErroLeitura(false);
     setLoading(true);
     setResumosImportados([]);
 
-    const ini = periodoInicio;
-    const fim = periodoFim;
-    const competenciaRef = `${mes}-01`;
+    try {
+      const ini = periodoInicio;
+      const fim = periodoFim;
+      const competenciaRef = `${mes}-01`;
 
-    // 1) Tenta resumo importado (PDF)
-    const { data: imported } = await (supabase as any)
-      .from("ponto_he_resumo_mensal")
-      .select("id, employee_id, colaborador_nome, equipe_nome, periodo_inicio, periodo_fim, credito_horas, debito_horas, horas_normais, he_70_horas, he_100_horas, adicional_noturno_horas, total_horas_extras_horas, updated_at, payload")
-      .eq("company_id", profile.company_id)
-      .eq("competencia", competenciaRef)
-      .order("colaborador_nome", { ascending: true });
+      // 1) Tenta resumo importado (PDF)
+      const { data: imported, error: erroResumo } = await (supabase as any)
+        .from("ponto_he_resumo_mensal")
+        .select("id, employee_id, colaborador_nome, equipe_nome, periodo_inicio, periodo_fim, credito_horas, debito_horas, horas_normais, he_70_horas, he_100_horas, adicional_noturno_horas, total_horas_extras_horas, updated_at, payload")
+        .eq("company_id", profile.company_id)
+        .eq("competencia", competenciaRef)
+        .order("colaborador_nome", { ascending: true });
 
-    setResumosImportados((imported || []) as ResumoImportado[]);
+      if (atual !== requisicao.current) return;
+      if (erroResumo || !Array.isArray(imported)) throw erroResumo ?? new Error("Resumo inválido");
+      setResumosImportados((imported || []) as ResumoImportado[]);
 
-    // 2) Status da competência (aberto/fechado)
-    const { data: statusData } = await (supabase as any)
-      .from("ponto_he_competencias")
-      .select("status, observacao, fechado_em, reaberto_em")
-      .eq("company_id", profile.company_id)
-      .eq("competencia", competenciaRef)
-      .maybeSingle();
+      // 2) Status da competência (aberto/fechado)
+      const { data: statusData, error: erroStatus } = await (supabase as any)
+        .from("ponto_he_competencias")
+        .select("status, observacao, fechado_em, reaberto_em")
+        .eq("company_id", profile.company_id)
+        .eq("competencia", competenciaRef)
+        .maybeSingle();
 
-    if (statusData?.status) {
-      setCompetenciaStatus({
-        status: statusData.status,
-        observacao: statusData.observacao || null,
-        fechado_em: statusData.fechado_em || null,
-        reaberto_em: statusData.reaberto_em || null,
-      });
-    } else {
-      setCompetenciaStatus({ status: "aberto", observacao: null, fechado_em: null, reaberto_em: null });
+      if (atual !== requisicao.current) return;
+      if (erroStatus) throw erroStatus;
+      if (statusData && !["aberto", "fechado"].includes(statusData.status)) throw new Error("Status desconhecido");
+      if (statusData?.status) {
+        setCompetenciaStatus({
+          status: statusData.status,
+          observacao: statusData.observacao || null,
+          fechado_em: statusData.fechado_em || null,
+          reaberto_em: statusData.reaberto_em || null,
+        });
+      } else {
+        setCompetenciaStatus({ status: "aberto", observacao: null, fechado_em: null, reaberto_em: null });
+      }
+
+      const { data: lastSync, error: erroSync } = await (supabase as any)
+        .from("pontomais_sync_runs")
+        .select("created_at")
+        .eq("company_id", profile.company_id)
+        .eq("competencia", competenciaRef)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (atual !== requisicao.current) return;
+      setUltimaSyncPontomais(erroSync ? null : (lastSync?.created_at || null));
+
+      const { data: lastImportJob, error: erroJob } = await (supabase as any)
+        .from("ponto_he_import_jobs")
+        .select("id, competencia, equipe_nome, status, metadata, created_at, applied_at")
+        .eq("company_id", profile.company_id)
+        .eq("competencia", competenciaRef)
+        .in("status", ["criado", "arquivos_enviados", "parseado", "precheck_pendente", "precheck_ok"])
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (atual !== requisicao.current) return;
+      if (erroJob) throw erroJob;
+      setImportJobAtual((lastImportJob || null) as ImportPdfJob | null);
+
+      // 3) Fallback para cálculo no ponto bruto
+      const { data: regs, error: erroRegistros } = await (supabase as any)
+        .from("ponto_registros")
+        .select("id, staff_id, data, hora, tipo, turno, metodo")
+        .eq("company_id", profile.company_id)
+        .gte("data", ini)
+        .lte("data", fim)
+        .order("data")
+        .order("hora");
+
+      if (atual !== requisicao.current) return;
+      if (erroRegistros || !Array.isArray(regs)) throw erroRegistros ?? new Error("Registros inválidos");
+      setRegistros(regs ?? []);
+      setPeriodoLido(chavePeriodo);
+      return true;
+    } catch {
+      if (atual === requisicao.current) setErroLeitura(true);
+    } finally {
+      if (atual === requisicao.current) setLoading(false);
     }
-
-    const { data: lastSync } = await (supabase as any)
-      .from("pontomais_sync_runs")
-      .select("created_at")
-      .eq("company_id", profile.company_id)
-      .eq("competencia", competenciaRef)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    setUltimaSyncPontomais(lastSync?.created_at || null);
-
-    const { data: lastImportJob } = await (supabase as any)
-      .from("ponto_he_import_jobs")
-      .select("id, competencia, equipe_nome, status, metadata, created_at, applied_at")
-      .eq("company_id", profile.company_id)
-      .eq("competencia", competenciaRef)
-      .in("status", ["criado", "arquivos_enviados", "parseado", "precheck_pendente", "precheck_ok"])
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    setImportJobAtual((lastImportJob || null) as ImportPdfJob | null);
-
-    // 3) Fallback para cálculo no ponto bruto
-    const { data: regs } = await (supabase as any)
-      .from("ponto_registros")
-      .select("id, staff_id, data, hora, tipo, turno, metodo")
-      .eq("company_id", profile.company_id)
-      .gte("data", ini)
-      .lte("data", fim)
-      .order("data")
-      .order("hora");
-
-    if (regs) setRegistros(regs);
-    setLoading(false);
   };
 
   const revalidarResumoNoBanco = async () => {
     if (!profile?.company_id || !mes) return;
     setLoadingRevalidarResumo(true);
     try {
-      await carregarDados();
+      if (!await carregarDados()) return;
 
       const competenciaRef = `${mes}-01`;
 
@@ -965,7 +952,8 @@ export default function BancoHoras() {
   }, [profile?.company_id]);
 
   useEffect(() => {
-    carregarDados();
+    void carregarDados();
+    return () => { ++requisicao.current; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [periodoInicio, periodoFim, profile?.company_id]);
 
@@ -1545,7 +1533,7 @@ export default function BancoHoras() {
 
   const salvarAjustePorDia = async (r: ResumoImportadoEnriquecido) => {
     if (!profile?.company_id) return;
-    if (!canManageAjustes) {
+    if (!periodoConfirmado) {
       toast({ title: "Sem permissão para ajustar H.E.", variant: "destructive" });
       return;
     }
@@ -1888,144 +1876,22 @@ export default function BancoHoras() {
       .sort((a, b) => a.colaborador.localeCompare(b.colaborador));
   }, [resumosEnriquecidos]);
 
-  const analiseEquipes = useMemo(() => {
-    const grupos = new Map<string, ResumoImportadoEnriquecido[]>();
-    for (const r of importadosFiltrados) {
-      const equipe = (r.equipe_label || "Sem equipe").trim();
-      if (!grupos.has(equipe)) grupos.set(equipe, []);
-      grupos.get(equipe)!.push(r);
-    }
+  const analiseEquipes = useMemo(() => analisarEquipesHe(importadosFiltrados), [importadosFiltrados]);
 
-    const resumoPorEquipe: AnaliseEquipeResumo[] = [];
-    const alertas: AnaliseEquipeAlerta[] = [];
+  // Ligação alerta → linha do resumo (ajuste de H.E.) pelo id do resumo; antes era pelo nome normalizado.
+  const alertasPorColaborador = useMemo(() => piorAlertaPorResumo(analiseEquipes.alertas), [analiseEquipes.alertas]);
 
-    for (const [equipe, membros] of grupos.entries()) {
-      const heVals = membros.map((m) => Number(m.total_horas_extras_horas || 0));
-      const media = calcMedia(heVals);
-      const mediana = calcMediana(heVals);
-      const minimo = Math.min(...heVals);
-      const maximo = Math.max(...heVals);
-      const amplitude = maximo - minimo;
-      const desvio = calcDesvioPadrao(heVals);
-      const cvPercent = media > 0 ? Number(((desvio / media) * 100).toFixed(2)) : 0;
+  const importadosVisiveis = useMemo(
+    () => filtrarResumosHe(importadosFiltrados, alertasPorColaborador, somenteDivergencias),
+    [importadosFiltrados, alertasPorColaborador, somenteDivergencias],
+  );
 
-      const absDesvios = heVals.map((v) => Math.abs(v - mediana));
-      const mad = calcMediana(absDesvios);
-
-      let alertasEquipe = 0;
-      let alertasCriticosEquipe = 0;
-      for (const m of membros) {
-        const he = Number(m.total_horas_extras_horas || 0);
-        const desvioAbs = Math.abs(he - mediana);
-        const scoreRobusto = mad > 0 ? desvioAbs / (1.4826 * mad) : (desvio > 0 ? desvioAbs / desvio : 0);
-
-        let severidade: AnaliseEquipeAlerta["severidade"] | null = null;
-        if (membros.length >= 2 && (desvioAbs >= 8 || scoreRobusto >= 3.5)) severidade = "CRITICO";
-        else if (membros.length >= 2 && (desvioAbs >= 4 || scoreRobusto >= 2.5)) severidade = "ALERTA";
-        else if (membros.length >= 3 && (desvioAbs >= 2 || scoreRobusto >= 1.8)) severidade = "ATENCAO";
-
-        if (severidade) {
-          const acaoSug = sugerirAcaoAlerta({
-            severidade,
-            saldo: Number(m.saldo || 0),
-            desvio_abs_horas: Number(desvioAbs.toFixed(2)),
-          });
-
-          alertas.push({
-            equipe,
-            colaborador: m.colaborador_nome,
-            funcao: m.funcao_label,
-            he_total: he,
-            credito_horas: Number(m.credito_horas || 0),
-            debito_horas: Number(m.debito_horas || 0),
-            saldo: Number(m.saldo || 0),
-            mediana_equipe: mediana,
-            desvio_abs_horas: Number(desvioAbs.toFixed(2)),
-            score_robusto: Number(scoreRobusto.toFixed(2)),
-            severidade,
-            acao_prioritaria: acaoSug.acao,
-            recomendacao: acaoSug.recomendacao,
-          });
-          alertasEquipe += 1;
-          if (severidade === "CRITICO") alertasCriticosEquipe += 1;
-        }
-      }
-
-      const riscoBruto =
-        (cvPercent * 0.9)
-        + (amplitude * 2)
-        + ((membros.length > 0 ? alertasEquipe / membros.length : 0) * 40)
-        + (alertasCriticosEquipe * 15);
-      const riscoScore = Number(Math.max(0, Math.min(100, riscoBruto)).toFixed(1));
-      const riscoNivel: AnaliseEquipeResumo["risco_nivel"] = riscoScore >= 75
-        ? "CRITICO"
-        : riscoScore >= 55
-          ? "ALTO"
-          : riscoScore >= 35
-            ? "MEDIO"
-            : "BAIXO";
-
-      resumoPorEquipe.push({
-        equipe,
-        colaboradores: membros.length,
-        media_he: Number(media.toFixed(2)),
-        mediana_he: Number(mediana.toFixed(2)),
-        minimo_he: Number(minimo.toFixed(2)),
-        maximo_he: Number(maximo.toFixed(2)),
-        amplitude_he: Number(amplitude.toFixed(2)),
-        desvio_padrao_he: Number(desvio.toFixed(2)),
-        cv_percent: cvPercent,
-        alertas: alertasEquipe,
-        risco_score: riscoScore,
-        risco_nivel: riscoNivel,
-      });
-    }
-
-    const severidadePeso = { CRITICO: 3, ALERTA: 2, ATENCAO: 1 } as const;
-    alertas.sort((a, b) => {
-      const diffSev = severidadePeso[b.severidade] - severidadePeso[a.severidade];
-      if (diffSev !== 0) return diffSev;
-      return b.desvio_abs_horas - a.desvio_abs_horas;
-    });
-
-    resumoPorEquipe.sort((a, b) => b.amplitude_he - a.amplitude_he);
-
-    const medias = resumoPorEquipe.map((r) => r.media_he);
-    const discrepanciaEntreEquipes = medias.length >= 2
-      ? Number((Math.max(...medias) - Math.min(...medias)).toFixed(2))
-      : 0;
-
-    return {
-      resumoPorEquipe,
-      alertas,
-      totalEquipes: resumoPorEquipe.length,
-      totalAlertasCriticos: alertas.filter((a) => a.severidade === "CRITICO").length,
-      totalAlertas: alertas.length,
-      discrepanciaEntreEquipes,
-    };
-  }, [importadosFiltrados]);
-
-  const alertasPorColaborador = useMemo(() => {
-    const map = new Map<string, AnaliseEquipeAlerta>();
-    for (const a of analiseEquipes.alertas) {
-      const key = normalizeText(a.colaborador);
-      const atual = map.get(key);
-      const peso = (s: AnaliseEquipeAlerta["severidade"]) => (s === "CRITICO" ? 3 : s === "ALERTA" ? 2 : 1);
-      if (!atual || peso(a.severidade) > peso(atual.severidade) || a.desvio_abs_horas > atual.desvio_abs_horas) {
-        map.set(key, a);
-      }
-    }
-    return map;
-  }, [analiseEquipes.alertas]);
-
-  const nomesComAlerta = useMemo(() => {
-    return new Set(alertasPorColaborador.keys());
-  }, [alertasPorColaborador]);
-
-  const importadosVisiveis = useMemo(() => {
-    if (!somenteDivergencias) return importadosFiltrados;
-    return importadosFiltrados.filter((r) => nomesComAlerta.has(normalizeText(r.colaborador_nome)));
-  }, [importadosFiltrados, nomesComAlerta, somenteDivergencias]);
+  const focoRolado = useRef(false);
+  useEffect(() => {
+    if (!ajusteFocoId || focoRolado.current || !importadosVisiveis.some((r) => r.id === ajusteFocoId)) return;
+    focoRolado.current = true;
+    requestAnimationFrame(() => document.getElementById(`resumo-${ajusteFocoId}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" }));
+  }, [ajusteFocoId, importadosVisiveis]);
 
   const planoAcaoEquipe = useMemo(() => {
     const byEq = new Map<string, AnaliseEquipeAlerta[]>();
@@ -2456,6 +2322,16 @@ export default function BancoHoras() {
     XLSX.writeFile(wb, `WF_Plano_Auditoria_HE_${mes}.xlsx`, { cellStyles: true });
   };
 
+  if (erroLeitura) {
+    return (
+      <section className="p-5 space-y-3">
+        <p role="alert">Não foi possível confirmar os dados da competência. Operações suspensas.</p>
+        <Button onClick={() => void carregarDados()}>Tentar novamente</Button>
+        <Button variant="outline" onClick={goBack}>Voltar</Button>
+      </section>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-30 bg-header-gradient text-primary-foreground px-4 py-3 flex items-center gap-3 shadow-md">
@@ -2602,7 +2478,7 @@ export default function BancoHoras() {
                 variant="outline"
                 size="sm"
                 onClick={revalidarResumoNoBanco}
-                disabled={loadingRevalidarResumo || loading}
+                disabled={loadingRevalidarResumo || !periodoConfirmado}
                 className="h-7 text-[11px]"
               >
                 <RotateCcw className={`w-3 h-3 mr-1 ${loadingRevalidarResumo ? "animate-spin" : ""}`} />
@@ -2644,6 +2520,7 @@ export default function BancoHoras() {
         </div>
 
         {/* Fechamento da competência */}
+        {!periodoConfirmado ? <p role="status">Aguardando confirmação da competência…</p> : (
         <div className={`rounded-xl border p-3 ${competenciaStatus.status === "fechado" ? "bg-red-50 border-red-200" : "bg-green-50 border-green-200"}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -2660,7 +2537,7 @@ export default function BancoHoras() {
               </p>
             </div>
 
-            {canManageFechamento && (
+            {periodoConfirmado && (
               <div className="flex flex-col items-end gap-2">
                 <Button
                   size="sm"
@@ -2690,7 +2567,8 @@ export default function BancoHoras() {
           </div>
         </div>
 
-        {canManageFechamento && (
+        )}
+        {periodoConfirmado && (
           <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -2715,7 +2593,7 @@ export default function BancoHoras() {
                   <FileSpreadsheet className="w-3.5 h-3.5 mr-1" />
                   {conferenciaExcel.carregando ? "Lendo Excel..." : "Conferir Excel (.xlsx)"}
                 </Button>
-                <ImportarSemanaExcel sb={sbHistoricoPonto} companyId={profile?.company_id} podeGravar={canManageAjustes} onImportado={historicoExcel.recarregar} />
+                <ImportarSemanaExcel sb={sbHistoricoPonto} companyId={profile?.company_id} podeGravar={periodoConfirmado} onImportado={historicoExcel.recarregar} />
                 <Button size="sm" variant="outline" onClick={rodarPrecheckPdf} disabled={loadingPrecheckPdf || !importJobAtual?.id || competenciaStatus.status === "fechado"}>
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
                   {loadingPrecheckPdf ? "Validando..." : "Rodar pré-check"}
@@ -2738,7 +2616,7 @@ export default function BancoHoras() {
             <ConferenciaPontoExcelPainel estado={conferenciaExcel.estado} inicio={periodoInicio} fim={periodoFim} onFechar={conferenciaExcel.limpar} />
             <HistoricoPontoExcelProcessamento
               estado={historicoExcel.estado} conflitos={historicoExcel.conflitos} inicio={periodoInicio} fim={periodoFim}
-              podeGravar={canManageAjustes} sb={sbHistoricoPonto} onAlterado={historicoExcel.recarregar}
+              podeGravar={periodoConfirmado} sb={sbHistoricoPonto} onAlterado={historicoExcel.recarregar}
             />
 
             <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
@@ -2769,7 +2647,7 @@ export default function BancoHoras() {
           </div>
         )}
 
-        {temImportado ? (
+        {!periodoConfirmado ? null : temImportado ? (
           <>
             {onlyFallbackZeros && (
               <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -2958,9 +2836,10 @@ export default function BancoHoras() {
 
             <div className="space-y-2">
               {importadosVisiveis.map((r) => {
-                const alertaAtual = alertasPorColaborador.get(normalizeText(r.colaborador_nome));
+                const alertaAtual = alertasPorColaborador.get(r.id);
                 return (
-                  <div key={r.id} className="bg-card rounded-xl border border-border p-3">
+                  <div key={r.id} id={`resumo-${r.id}`} data-foco={ajusteFocoId === r.id ? "sim" : undefined}
+                    className={`bg-card rounded-xl border p-3 ${ajusteFocoId === r.id ? "border-primary ring-2 ring-primary/40" : "border-border"}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                       <div>
                         <p className="font-semibold text-sm">{r.colaborador_nome}</p>
@@ -3000,7 +2879,7 @@ export default function BancoHoras() {
                       <div className="rounded-lg bg-muted/40 p-2"><b>Horas Normais</b><br />{fmtDec(r.horas_normais)} h</div>
                     </div>
 
-                    {canManageAjustes && (
+                    {periodoConfirmado && (
                       <div className="mt-3 pt-3 border-t border-border/60 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="text-xs text-muted-foreground">

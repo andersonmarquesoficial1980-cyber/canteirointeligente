@@ -1,16 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 
-const st = vi.hoisted(() => ({ permitidos: null as string[] | null, perfil: "Apontador" as string | null }));
+const st = vi.hoisted(() => ({ permitidos: null as string[] | null, perfil: "Apontador" as string | null, semSessao: false, empresa: "A", modulo: true, admin: false, permitido: true, emitir: (_evento: string) => {} }));
 vi.mock("@/integrations/supabase/client", () => {
   const consulta = (tabela: string) => {
     const q: any = { select: () => q, eq: () => q, maybeSingle: async () => (tabela === "profiles"
-      ? { data: { role: "user", perfil: st.perfil }, error: null }
-      : { data: { is_admin: false, dashboards_permitidos: st.permitidos }, error: null }) };
+      ? { data: { role: "user", perfil: st.perfil, company_id: "A" }, error: null }
+      : { data: { is_admin: st.admin, company_id: st.empresa, modulo_dashboard: st.modulo, dashboards_permitidos: st.permitidos }, error: null }) };
     return q;
   };
-  return { supabase: { auth: { getUser: async () => ({ data: { user: { id: "u1" } } }) }, from: consulta } };
+  return { supabase: { auth: {
+    onAuthStateChange: (cb: typeof st.emitir) => {
+      st.emitir = cb;
+      return { data: { subscription: { unsubscribe: () => { st.emitir = () => {}; } } } };
+    },
+    getUser: async () => ({ data: { user: st.semSessao ? null : { id: "u1" } } }) }, from: consulta, rpc: async (nome: string, args: { p_company_id: string }) => ({ data: nome === "fn_ponto_dashboard_pode_ler" && args.p_company_id === "A" && st.permitido, error: null }) } };
 });
 vi.mock("@/hooks/useCompanyModules", () => ({ useCompanyModules: () => ({ isSuperAdmin: false, loading: false }) }));
 import DashboardsHome from "./DashboardsHome";
@@ -72,10 +77,9 @@ describe("Dashboard restrito: Conferência de Ponto", () => {
     expect(podeVerDashboard("conferencia_ponto", ["pessoas"])).toBe(false);
     expect(podeVerDashboard("conferencia_ponto", ["conferencia_ponto"])).toBe(true);
     expect(podeVerDashboard("pessoas", ["conferencia_ponto"])).toBe(false);
-    // quem já lê o ponto no banco (RH) mantém, salvo lista explícita sem o item; superadmin sempre
-    expect(podeVerDashboard("conferencia_ponto", null, { leitorPonto: true })).toBe(true);
-    expect(podeVerDashboard("conferencia_ponto", ["obras"], { leitorPonto: true })).toBe(false);
-    expect(podeVerDashboard("conferencia_ponto", [], { superAdmin: true })).toBe(true);
+    expect(podeVerDashboard("conferencia_ponto", null, true)).toBe(false);
+    expect(podeVerDashboard("conferencia_ponto", [], true)).toBe(false);
+    expect(podeVerDashboard("conferencia_ponto", ["conferencia_ponto"], true)).toBe(true);
   });
 
   it("tela de permissões: 'Todos' não marca o restrito; marcar a partir de 'Todos' não concede restritos por tabela", () => {
@@ -103,10 +107,52 @@ describe("Dashboard restrito: Conferência de Ponto", () => {
     expect(screen.queryByText("Gestão de Pessoas")).toBeNull();
   });
 
-  it("hub: perfil de RH com 'todos' continua vendo o card", async () => {
-    st.permitidos = null; st.perfil = "RH";
-    mount();
-    expect(await screen.findByText("Conferência de Ponto")).toBeInTheDocument();
-    st.perfil = "Apontador";
+  it.each([
+    ["RH sem marcação", "A", true, true, null, false],
+    ["permissão de outra empresa", "B", true, true, ["conferencia_ponto"], false],
+    ["módulo desligado", "A", false, true, ["conferencia_ponto"], false],
+    ["recusa no servidor", "A", true, false, ["conferencia_ponto"], false],
+    ["administrador com marcação", "A", true, true, ["conferencia_ponto"], true],
+  ] as const)("hub: %s", async (_, empresa, modulo, permitido, lista, visivel) => {
+    Object.assign(st, { empresa, modulo, permitido, permitidos: lista, admin: true, perfil: "RH" });
+    try {
+      mount();
+      await screen.findByText("Gestão de Pessoas");
+      expect(!!screen.queryByText("Conferência de Ponto")).toBe(visivel);
+    } finally {
+      Object.assign(st, { empresa: "A", modulo: true, permitido: true, permitidos: null, admin: false, perfil: "Apontador" });
+    }
   });
+  it("fecha a lista na saída e revalida o novo usuário", async () => {
+    st.permitidos = ["conferencia_ponto"];
+    mount();
+    await screen.findByText("Conferência de Ponto");
+    act(() => st.emitir("SIGNED_OUT"));
+    expect(screen.queryByText("Conferência de Ponto")).toBeNull();
+    st.permitidos = [];
+    act(() => st.emitir("SIGNED_IN"));
+    expect(await screen.findByText(/nenhum dashboard liberado/i)).toBeInTheDocument();
+    st.permitidos = null;
+  });
+  it("sem sessão confirmada não libera dashboard algum (antes caía em 'todos')", async () => {
+    st.semSessao = true; st.permitidos = null;
+    mount();
+    expect(await screen.findByText(/nenhum dashboard liberado/i)).toBeInTheDocument();
+    st.semSessao = false;
+  });
+});
+
+it("ao revalidar a sessão, uma revogação remove o cartão sem bloquear itens comuns", async () => {
+  st.permitidos = ["conferencia_ponto", "pessoas"];
+  try {
+    mount();
+    await screen.findByText("Conferência de Ponto");
+    st.permitido = false;
+    act(() => st.emitir("TOKEN_REFRESHED"));
+    await screen.findByText("Gestão de Pessoas");
+    expect(screen.queryByText("Conferência de Ponto")).toBeNull();
+  } finally {
+    st.permitido = true;
+    st.permitidos = null;
+  }
 });

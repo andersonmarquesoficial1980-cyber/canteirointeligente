@@ -113,3 +113,29 @@ describe("Painel de Controle — Permissões", () => {
     expect(payload).not.toHaveProperty("is_admin");
   });
 });
+
+it.each([true, false])("grava só o dashboard de ponto sem conceder RH, admin=%s", async (admin) => {
+  state.rows = [{ user_id: "u1", company_id: "c1", is_admin: admin, modulo_dashboard: true,
+    dashboards_permitidos: [], equipamentos_permitidos: [], relatorios_permitidos: null }];
+  state.saveResult = { ...state.rows[0], dashboards_permitidos: ["conferencia_ponto"] };
+  render(<PermissoesManager />);
+  fireEvent.click(await screen.findByText("Teste Acesso"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Conferência de Ponto/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Salvar Permissões/ }));
+  await waitFor(() => expect(state.update).toHaveBeenCalledWith({
+    dashboards_permitidos: ["conferencia_ponto"], updated_at: expect.any(String),
+  }));
+});
+
+it("não salva a marcação do ponto se a permissão pertence a outra empresa", async () => {
+  state.rows = [{ user_id: "u1", company_id: "c2", is_admin: false, modulo_dashboard: true,
+    dashboards_permitidos: [], equipamentos_permitidos: [], relatorios_permitidos: null }];
+  render(<PermissoesManager />);
+  fireEvent.click(await screen.findByText("Teste Acesso"));
+  fireEvent.click(screen.getByRole("checkbox", { name: /Conferência de Ponto/ }));
+  fireEvent.click(screen.getByRole("button", { name: /Salvar Permissões/ }));
+  await waitFor(() => expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({
+    description: expect.stringContaining("Empresa da permissão de ponto"),
+  })));
+  expect(state.update).not.toHaveBeenCalled();
+});
