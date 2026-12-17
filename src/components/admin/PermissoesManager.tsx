@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Loader2, Save, UserCog, UserPlus, Search, ChevronDown, ChevronUp, Shield, ShieldCheck } from "lucide-react";
+import { PONTO_DASHBOARD_PDF_VISIVEL } from "@/lib/pontoPdfFonte";
 
 interface Usuario {
   id: string;
@@ -493,7 +494,7 @@ export default function PermissoesManager() {
                           onChange={(e) => {
                             const lista = alternarDashboard(perms.dashboards_permitidos ?? null, "conferencia_ponto", e.target.checked);
                             setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: lista } }));
-                          }} /> Conferência de Ponto (Excel e PDF da própria empresa)
+                          }} /> Conferência de Ponto ({PONTO_DASHBOARD_PDF_VISIVEL ? "Excel e PDF" : "Excel"} da própria empresa)
                       </label>
                     )}
                   </div>
@@ -643,7 +644,7 @@ export default function PermissoesManager() {
                                   }}
                                   className="w-3 h-3 accent-primary"
                                 />
-                                <span className="text-[10px]">{d.label}{d.restrito && <b className="ml-1 text-amber-700">· restrito · Excel e PDF da própria empresa, inclui HE e batidas, só com marcação individual</b>}</span>
+                                <span className="text-[10px]">{d.label}{d.restrito && <b className="ml-1 text-amber-700">· restrito · {PONTO_DASHBOARD_PDF_VISIVEL ? "Excel e PDF" : "Excel"} da própria empresa, inclui HE e batidas, só com marcação individual</b>}</span>
                               </label>
                             ))}
                           </div>

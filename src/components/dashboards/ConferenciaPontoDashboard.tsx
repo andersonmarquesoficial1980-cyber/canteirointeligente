@@ -28,6 +28,7 @@ import { periodoCompetencia } from "@/lib/bancoHorasPainel";
 import { useCompanyModules } from "@/hooks/useCompanyModules";
 import { usePermissions } from "@/hooks/usePermissions";
 import { PdfCompetenciaPonto } from "@/components/dashboards/PdfCompetenciaPonto";
+import { PONTO_DASHBOARD_PDF_VISIVEL } from "@/lib/pontoPdfFonte";
 
 // ─── Fontes de atualização (somente leitura) ────────────────────────────────
 
@@ -128,6 +129,8 @@ export interface ConferenciaPontoDashboardProps {
   /** Bloco do PDF (testes): fonte do servidor ligada? e leitor injetável. */
   acessoRh?: boolean;
   pdfRpcHabilitado?: boolean;
+  /** false = publicação só Excel: o bloco do PDF não é montado (nenhuma leitura de PDF). */
+  pdfVisivel?: boolean;
   carregarPdf?: React.ComponentProps<typeof PdfCompetenciaPonto>["carregar"];
 }
 
@@ -138,7 +141,7 @@ export type ProblemaPerfil =
   | { tipo: "superadmin_sem_empresa" }
   | { tipo: "sem_empresa" };
 
-export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, historicoHabilitado = PONTO_EXCEL_HISTORICO_HABILITADO, fonte = FONTE_PONTO_PADRAO, problemaPerfil = null, acessoRh = false, pdfRpcHabilitado, carregarPdf }: ConferenciaPontoDashboardProps) {
+export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, historicoHabilitado = PONTO_EXCEL_HISTORICO_HABILITADO, fonte = FONTE_PONTO_PADRAO, problemaPerfil = null, acessoRh = false, pdfRpcHabilitado, carregarPdf, pdfVisivel = PONTO_DASHBOARD_PDF_VISIVEL }: ConferenciaPontoDashboardProps) {
   const [params, setParams] = useSearchParams();
   const padrao = useMemo(() => periodoDoPreset("semana_anterior", hoje ?? new Date()), [hoje]);
   const inicio = ISO_RE.test(params.get("inicio") || "") ? params.get("inicio")! : padrao.inicio;
@@ -228,10 +231,11 @@ export function ConferenciaPontoDashboard({ sb, companyId, acesso, hoje, histori
         estadoAcesso={problemaPerfil ? problemaPerfil.tipo : acesso === null ? "carregando" : !companyId ? "sem_empresa" : (!podeVer || recusado) ? "sem_acesso" : !historicoHabilitado ? "desligado" : !periodoValido ? "periodo_invalido" : "ok"}
         hist={hist} painel={painel} meta={meta} consultadoEm={consultadoEm} inicio={inicio} fim={fim}
         conflitosPendentes={dados.pendentes} fonte={fonte} erroPerfil={problemaPerfil?.tipo === "erro_perfil" ? problemaPerfil.mensagem : null}
+        pdfVisivel={pdfVisivel}
       />
 
       {/* PDF mensal: só com perfil e empresa confirmados e acesso não recusado pelo servidor. */}
-      {acesso && companyId && !problemaPerfil && podeVer && !recusado && (fonte !== "rpc" || hist.fase === "pronto") && (
+      {pdfVisivel && acesso && companyId && !problemaPerfil && podeVer && !recusado && (fonte !== "rpc" || hist.fase === "pronto") && (
         <PdfCompetenciaPonto key={companyId + mesPdf + ":" + versao} podeAjustar={mostrarRh && podeVerHistoricoPonto(acesso.role, acesso.perfil)} sb={sb} companyId={companyId} acesso={acesso} mes={mesPdf} onMes={setMesPdf} rpcHabilitado={pdfRpcHabilitado} carregar={carregarPdf} />
       )}
 
@@ -260,10 +264,10 @@ function Aviso({ tom, titulo, children }: { tom: "info" | "alerta" | "erro"; tit
   );
 }
 
-function Corpo({ estadoAcesso, hist, painel, meta, consultadoEm, inicio, fim, conflitosPendentes, fonte, erroPerfil }: {
+function Corpo({ estadoAcesso, hist, painel, meta, consultadoEm, inicio, fim, conflitosPendentes, fonte, erroPerfil, pdfVisivel }: {
   estadoAcesso: EstadoAcesso;
   hist: EstadoConferenciaExcel;
-  painel: PainelPonto | null; meta: Meta; consultadoEm: Date | null; inicio: string; fim: string; conflitosPendentes: number; fonte: FontePonto; erroPerfil?: string | null;
+  painel: PainelPonto | null; meta: Meta; consultadoEm: Date | null; inicio: string; fim: string; conflitosPendentes: number; fonte: FontePonto; erroPerfil?: string | null; pdfVisivel: boolean;
 }) {
   if (estadoAcesso === "carregando") return <Aviso tom="info" titulo="Carregando perfil…" />;
   if (estadoAcesso === "sem_sessao") {
@@ -310,7 +314,7 @@ function Corpo({ estadoAcesso, hist, painel, meta, consultadoEm, inicio, fim, co
 
   return (
     <>
-      <Atualizacao painel={painel} meta={meta} consultadoEm={consultadoEm} />
+      <Atualizacao painel={painel} meta={meta} consultadoEm={consultadoEm} pdfVisivel={pdfVisivel} />
       {painel.linhas === 0 ? (
         <Aviso tom="alerta" titulo="Nenhum dia de ponto importado neste período">
           Não há dados de ponto entre {br(inicio)} e {br(fim)}. Isso é ausência de importação, não HE igual a zero.
@@ -335,7 +339,7 @@ function Corpo({ estadoAcesso, hist, painel, meta, consultadoEm, inicio, fim, co
 
 // ─── Atualização ────────────────────────────────────────────────────────────
 
-function Atualizacao({ painel, meta, consultadoEm }: { painel: PainelPonto; meta: Meta; consultadoEm: Date | null }) {
+function Atualizacao({ painel, meta, consultadoEm, pdfVisivel }: { painel: PainelPonto; meta: Meta; consultadoEm: Date | null; pdfVisivel: boolean }) {
   const cobertura = painel.datasPeriodo.length;
   const comDados = painel.datasComDados.length;
   return (
@@ -365,7 +369,7 @@ function Atualizacao({ painel, meta, consultadoEm }: { painel: PainelPonto; meta
           <dt className="text-xs text-muted-foreground">Importação mensal por PDF (fluxo separado)</dt>
           <dd className="font-semibold">
             {meta.fase === "carregando" ? "Consultando…"
-              : meta.job === "separado" ? "Consulte o painel de PDF por competência"
+              : meta.job === "separado" ? (pdfVisivel ? "Consulte o painel de PDF por competência" : "Fora deste painel: consulte a tela de RH")
               : meta.job === "indisponivel" ? "Informação não disponível"
                 : meta.job === null ? "Nenhum job de PDF nesta competência"
                   : <>Job {JOB_STATUS[meta.job.status] ?? meta.job.status}<span className="block text-xs font-normal text-muted-foreground">Criado em {dataHora(meta.job.created_at)}{meta.job.applied_at ? ` · aplicado em ${dataHora(meta.job.applied_at)}` : ""}</span></>}

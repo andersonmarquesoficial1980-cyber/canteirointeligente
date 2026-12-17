@@ -71,7 +71,7 @@ const RH = { role: null, perfil: "RH" };
 function montar(props: Partial<Parameters<typeof ConferenciaPontoDashboard>[0]> & { sb: ClienteDashboardPonto }, url = "/dashboards/conferencia-ponto?inicio=2026-12-07&fim=2026-12-13") {
   return render(
     <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }} initialEntries={[url]}>
-      <ConferenciaPontoDashboard companyId="empresa-ficticia" acesso={RH} hoje={HOJE} historicoHabilitado fonte="tabelas" pdfRpcHabilitado={false} {...props} />
+      <ConferenciaPontoDashboard companyId="empresa-ficticia" acesso={RH} hoje={HOJE} historicoHabilitado fonte="tabelas" pdfRpcHabilitado={false} pdfVisivel {...props} />
     </MemoryRouter>,
   );
 }
@@ -453,5 +453,38 @@ describe("Dashboard Conferência de Ponto: PDF da competência × RDO", () => {
     montar({ sb, carregarPdf: async () => { throw new Error("falha simulada do PDF"); } });
     expect(await screen.findByText("Não foi possível carregar o PDF")).toBeInTheDocument();
     expect(screen.queryByTestId("pdf-he-total")).toBeNull();
+  });
+});
+
+describe("Publicação só Excel (bloco do PDF desligado)", () => {
+  const TABELAS_PDF = ["ponto_he_resumo_mensal", "ponto_he_import_colaboradores", "ponto_he_import_batidas"];
+
+  it("a constante de publicação deixa o PDF fora do dashboard", async () => {
+    const { PONTO_DASHBOARD_PDF_VISIVEL } = await import("@/lib/pontoPdfFonte");
+    expect(PONTO_DASHBOARD_PDF_VISIVEL).toBe(false);
+  });
+
+  it("RH com marcação vê o Excel completo; o bloco do PDF não é montado e nada do PDF é lido", async () => {
+    const { sb, consultadas, rpc } = fakeSb();
+    const carregarPdf = vi.fn(async () => ({ resumos: [], dias: [] }));
+    montar({ sb, carregarPdf, pdfVisivel: false, acessoRh: true });
+    expect(await screen.findByTestId("lideranca")).toBeInTheDocument();
+    expect(screen.getByTestId("kpi-he-total")).toHaveTextContent("7:30");
+    expect(screen.queryByTestId("pdf-competencia")).toBeNull();
+    expect(carregarPdf).not.toHaveBeenCalled();
+    expect(consultadas.filter((t) => TABELAS_PDF.includes(t))).toEqual([]);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("concessão pelo servidor (sem RH): Excel pelas RPCs, nenhuma RPC ou tabela do PDF", async () => {
+    const { sb, consultadas, rpc } = fakeSb(BASE, undefined, (fn) => fn === "fn_ponto_dashboard_dias"
+      ? { data: LINHAS_RPC, error: null }
+      : { data: [], error: null });
+    montar({ sb, acesso: { role: "user", perfil: "Apontador" }, fonte: "rpc", pdfVisivel: false });
+    expect(await screen.findByTestId("kpi-he-total")).toHaveTextContent("7:30");
+    expect(screen.queryByTestId("pdf-competencia")).toBeNull();
+    expect(rpc.mock.calls.map((c) => c[0]).filter((n) => n.includes("_pdf_"))).toEqual([]);
+    expect(consultadas.filter((t) => TABELAS_PDF.includes(t))).toEqual([]);
+    expect(screen.getByText("Fora deste painel: consulte a tela de RH")).toBeInTheDocument();
   });
 });

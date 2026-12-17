@@ -14,6 +14,12 @@ import type { AjusteDiaPdf, DiaPdf, ResumoPdf } from "@/lib/pontoPdfDashboard";
 /** Ligar somente depois de aplicar a migração proposta do PDF e revisar o alcance. */
 export const PONTO_DASHBOARD_PDF_RPC_HABILITADO = false;
 
+/**
+ * Publicação "só Excel": o dashboard não mostra nem lê o PDF da competência. Não afeta o envio de PDF,
+ * ajustes e fechamento na tela de RH (/rh/conferencia-ponto-pdf). Para voltar a exibir: true.
+ */
+export const PONTO_DASHBOARD_PDF_VISIVEL = false;
+
 export interface DadosPdf { resumos: ResumoPdf[]; dias: DiaPdf[] }
 
 type ErroPg = { message?: string; code?: string } | null;
