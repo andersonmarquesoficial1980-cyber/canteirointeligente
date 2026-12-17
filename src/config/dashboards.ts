@@ -2,7 +2,7 @@
  * Catálogo único dos dashboards do WF Dashboards.
  * Fonte para o hub, para o guard de rotas e para a tela de permissões (dashboards_permitidos).
  */
-import { HardHat, Wrench, Truck, Fuel, ClipboardList, ListChecks, Radar, ClipboardCheck, Layers, Users } from "lucide-react";
+import { HardHat, Wrench, Truck, Fuel, ClipboardList, ListChecks, Radar, ClipboardCheck, Layers, Users, Clock } from "lucide-react";
 
 export interface DashOption {
   id: string;
@@ -13,6 +13,12 @@ export interface DashOption {
   color: string;
   tv?: boolean;
   badge?: string;
+  /**
+   * Dado sensível: só abre com concessão NOMINAL (id listado em dashboards_permitidos).
+   * "Todos os dashboards" (null) não inclui itens restritos. O servidor aplica a mesma regra
+   * (ver supabase/migrations/20261217200000_ponto_dashboard_leitura.sql).
+   */
+  restrito?: boolean;
 }
 export interface DashGroup { id: string; label: string; items: DashOption[] }
 
@@ -41,6 +47,7 @@ export const DASHBOARD_GROUPS: DashGroup[] = [
     label: "Pessoas",
     items: [
       { id: "pessoas", route: "/dashboards/pessoas", title: "Gestão de Pessoas", description: "Quadro de equipes, reunião de eficiência (função, equipe, status, férias/afastados, último apontamento) e operação de hoje.", icon: Users, color: "#8b5cf6", tv: true, badge: "Novo" },
+      { id: "conferencia_ponto", route: "/dashboards/conferencia-ponto", title: "Conferência de Ponto", description: "HE por equipe (RDO do dia), liderança, pendências de vínculo e avisos de batidas, com detalhes por pessoa e data. Acesso concedido individualmente.", icon: Clock, color: "#7c3aed", restrito: true, badge: "Restrito" },
     ],
   },
   {
@@ -60,4 +67,16 @@ export const DASHBOARD_GROUPS: DashGroup[] = [
 ];
 
 export const DASHBOARD_IDS = DASHBOARD_GROUPS.flatMap((g) => g.items.map((i) => i.id));
-export const DASHBOARD_PERM_ITEMS = DASHBOARD_GROUPS.flatMap((g) => g.items.map((i) => ({ id: i.id, label: `${g.label} — ${i.title}` })));
+export const DASHBOARD_PERM_ITEMS = DASHBOARD_GROUPS.flatMap((g) => g.items.map((i) => ({ id: i.id, label: `${g.label} — ${i.title}`, restrito: !!i.restrito })));
+export const DASHBOARDS_RESTRITOS = new Set(DASHBOARD_GROUPS.flatMap((g) => g.items.filter((i) => i.restrito).map((i) => i.id)));
+
+/** Marcado na tela de permissões: item restrito só conta se listado; "Todos" (null) cobre só os não restritos. */
+export const dashboardMarcado = (id: string, lista: string[] | null) =>
+  lista === null ? !DASHBOARDS_RESTRITOS.has(id) : lista.includes(id);
+
+/** Nova lista ao marcar/desmarcar. Partindo de "Todos", vira lista explícita dos não restritos (sem conceder restritos). */
+export function alternarDashboard(lista: string[] | null, id: string, marcado: boolean): string[] {
+  const base = lista === null ? DASHBOARD_IDS.filter((x) => !DASHBOARDS_RESTRITOS.has(x)) : lista;
+  const sem = base.filter((x) => x !== id);
+  return marcado ? [...sem, id] : sem;
+}

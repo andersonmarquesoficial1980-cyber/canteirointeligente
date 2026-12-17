@@ -1,4 +1,4 @@
-import { DASHBOARD_PERM_ITEMS } from "@/config/dashboards";
+import { DASHBOARD_PERM_ITEMS, alternarDashboard, dashboardMarcado } from "@/config/dashboards";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -605,22 +605,21 @@ export default function PermissoesManager() {
                             </div>
                           </div>
                           <p className="text-[10px] text-muted-foreground">
-                            {todos ? "Acesso a todos os dashboards" : `${lista!.length} dashboard${lista!.length !== 1 ? "s" : ""} selecionado${lista!.length !== 1 ? "s" : ""}`}
+                            {todos ? "Acesso a todos os dashboards, exceto os restritos" : `${lista!.length} dashboard${lista!.length !== 1 ? "s" : ""} selecionado${lista!.length !== 1 ? "s" : ""}`}
                           </p>
                           <div className="grid grid-cols-1 gap-1">
                             {DASHBOARD_PERM_ITEMS.map(d => (
                               <label key={d.id} className="flex items-center gap-1.5 cursor-pointer px-2 py-1 rounded-lg hover:bg-muted/50">
                                 <input
                                   type="checkbox"
-                                  checked={todos || lista!.includes(d.id)}
+                                  checked={dashboardMarcado(d.id, lista ?? null)}
                                   onChange={e => {
-                                    const atual = todos ? DASHBOARD_PERM_ITEMS.map(x => x.id) : [...lista!];
-                                    const novo = e.target.checked ? [...atual.filter(x => x !== d.id), d.id] : atual.filter(x => x !== d.id);
+                                    const novo = alternarDashboard(lista ?? null, d.id, e.target.checked);
                                     setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: novo } }));
                                   }}
                                   className="w-3 h-3 accent-primary"
                                 />
-                                <span className="text-[10px]">{d.label}</span>
+                                <span className="text-[10px]">{d.label}{d.restrito && <b className="ml-1 text-amber-700">· restrito: dados de ponto (HE, batidas), só com marcação individual</b>}</span>
                               </label>
                             ))}
                           </div>

@@ -13,10 +13,11 @@ import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { escapeHtml } from "@/lib/escapeHtml";
+import { Link } from "react-router-dom";
 import { ConferenciaPontoExcelPainel, useConferenciaPontoExcel } from "@/components/gestaoPessoas/ConferenciaPontoExcel";
 import type { ClienteLeitura } from "@/lib/pontoExcelConferencia";
 import type { ClienteEscrita } from "@/lib/pontoExcelHistorico";
-import { HistoricoPontoExcelPainel, ImportarSemanaExcel, useHistoricoPontoExcel } from "@/components/gestaoPessoas/HistoricoPontoExcel";
+import { HistoricoPontoExcelProcessamento, ImportarSemanaExcel, useHistoricoPontoExcel } from "@/components/gestaoPessoas/HistoricoPontoExcel";
 
 interface Funcionario { id: string; nome: string; funcao: string; matricula: string; equipe: string; }
 interface Registro {
@@ -2628,6 +2629,20 @@ export default function BancoHoras() {
           </p>
         </div>
 
+        {/* Esta tela: envio e processamento. Análise (ranking, pendências, avisos) no WF Dashboards. */}
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 px-3 py-2 flex flex-wrap items-center justify-between gap-2" data-testid="aviso-area-envio">
+          <p className="text-xs text-indigo-950">
+            <b>Área de envio e processamento do ponto:</b> anexar PDF, conferir e importar a planilha Excel, decidir conflitos e fechar a competência.
+            A análise de HE por equipe, as pendências de vínculo e os avisos de batidas ficam no dashboard.
+          </p>
+          <Link
+            to={`/dashboards/conferencia-ponto?${new URLSearchParams({ inicio: periodoInicio, fim: periodoFim }).toString()}`}
+            className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-900 hover:bg-indigo-50"
+          >
+            Abrir análise no dashboard →
+          </Link>
+        </div>
+
         {/* Fechamento da competência */}
         <div className={`rounded-xl border p-3 ${competenciaStatus.status === "fechado" ? "bg-red-50 border-red-200" : "bg-green-50 border-green-200"}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2721,7 +2736,7 @@ export default function BancoHoras() {
             </div>
 
             <ConferenciaPontoExcelPainel estado={conferenciaExcel.estado} inicio={periodoInicio} fim={periodoFim} onFechar={conferenciaExcel.limpar} />
-            <HistoricoPontoExcelPainel
+            <HistoricoPontoExcelProcessamento
               estado={historicoExcel.estado} conflitos={historicoExcel.conflitos} inicio={periodoInicio} fim={periodoFim}
               podeGravar={canManageAjustes} sb={sbHistoricoPonto} onAlterado={historicoExcel.recarregar}
             />

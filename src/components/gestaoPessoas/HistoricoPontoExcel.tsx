@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, History, Upload } from "lucide-react";
+import { BarChart3, CheckCircle2, ExternalLink, History, Upload } from "lucide-react";
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { ConferenciaPontoExcelPainel, Tabela, type EstadoConferenciaExcel } from "@/components/gestaoPessoas/ConferenciaPontoExcel";
 import {
@@ -23,6 +24,25 @@ const br = (iso: string | null) => (iso ? iso.split("-").reverse().join("/") : "
 
 export interface ConflitoView { conflito: ConflitoSalvo; vigente?: DiaSalvo; nova?: DiaSalvo; diffs: string[] }
 
+/**
+ * Apuração dos dias salvos (mesma regra da Conferência): RDO do período × matrícula + data, conflitos pendentes fora
+ * do ranking, avisos de batidas. Compartilhada pela tela de Conferência e pelo dashboard (que pode receber os dias
+ * por outra fonte de leitura, sem mudar o cálculo).
+ */
+export async function apurarDiasPonto(sb: ClienteLeitura, companyId: string, inicio: string, fim: string, dias: DiaSalvo[], pendentes: Set<string>, arquivo = "Dias importados (histórico)"): Promise<Extract<EstadoConferenciaExcel, { fase: "pronto" }>> {
+  const ref = await carregarReferenciasRdo(sb, companyId, inicio, fim);
+  const linhas = dias.map(diaSalvoParaLinha);
+  const idx = indexarRdo(ref.empregados, ref.rdos, ref.efetivo);
+  const vinculadas = vincularEquipes(linhas, idx, pendentes);
+  const datas = linhas.map((l) => l.data).sort();
+  const leitura: ResultadoLeitura = {
+    linhaCabecalho: 0, colunasAusentesOpcionais: [], linhas, erros: [], duplicadas: [], foraDoPeriodo: 0,
+    datasNoArquivo: { min: datas[0] ?? null, max: datas[datas.length - 1] ?? null },
+    alertas: linhas.flatMap(analisarBatidas),
+  };
+  return { fase: "pronto", arquivo, leitura, vinculadas, ranking: calcularRanking(vinculadas, inicio, fim), efetivoSemChave: idx.efetivoSemChave };
+}
+
 export function useHistoricoPontoExcel(opts: { sb: Cliente; companyId?: string | null; inicio: string; fim: string; habilitado?: boolean }) {
   const { sb, companyId, inicio, fim } = opts;
   const habilitado = opts.habilitado ?? PONTO_EXCEL_HISTORICO_HABILITADO;
@@ -39,17 +59,7 @@ export function useHistoricoPontoExcel(opts: { sb: Cliente; companyId?: string |
       setEstado({ fase: "carregando", arquivo });
       try {
         const hist = await carregarHistoricoPeriodo(sb, companyId, inicio, fim);
-        const ref = await carregarReferenciasRdo(sb, companyId, inicio, fim);
-        const linhas = hist.dias.map(diaSalvoParaLinha);
-        const pendentes = new Set(hist.conflitos.map(chaveDia));
-        const idx = indexarRdo(ref.empregados, ref.rdos, ref.efetivo);
-        const vinculadas = vincularEquipes(linhas, idx, pendentes);
-        const datas = linhas.map((l) => l.data).sort();
-        const leitura: ResultadoLeitura = {
-          linhaCabecalho: 0, colunasAusentesOpcionais: [], linhas, erros: [], duplicadas: [], foraDoPeriodo: 0,
-          datasNoArquivo: { min: datas[0] ?? null, max: datas[datas.length - 1] ?? null },
-          alertas: linhas.flatMap(analisarBatidas),
-        };
+        const pronto = await apurarDiasPonto(sb, companyId, inicio, fim, hist.dias, new Set(hist.conflitos.map(chaveDia)), arquivo);
         const vigPorChave = new Map(hist.dias.map((d) => [chaveDia(d), d]));
         const novaPorId = new Map(hist.versoesConflito.map((d) => [d.id, d]));
         const views = hist.conflitos.map((c) => {
@@ -58,7 +68,7 @@ export function useHistoricoPontoExcel(opts: { sb: Cliente; companyId?: string |
         });
         if (!ativo) return;
         setConflitos(views);
-        setEstado({ fase: "pronto", arquivo, leitura, vinculadas, ranking: calcularRanking(vinculadas, inicio, fim), efetivoSemChave: idx.efetivoSemChave });
+        setEstado(pronto);
       } catch (e) {
         if (ativo) setEstado({ fase: "erro", arquivo: "Histórico", mensagem: e instanceof Error ? e.message : "Falha ao consultar o histórico." });
       }
@@ -69,9 +79,9 @@ export function useHistoricoPontoExcel(opts: { sb: Cliente; companyId?: string |
   return { estado, conflitos, recarregar, habilitado };
 }
 
-export function HistoricoPontoExcelPainel({ estado, conflitos, inicio, fim, podeGravar, sb, onAlterado }: {
-  estado: EstadoConferenciaExcel; conflitos: ConflitoView[]; inicio: string; fim: string;
-  podeGravar: boolean; sb: ClienteEscrita; onAlterado: () => void;
+/** Decisão dos dias reenviados com valores diferentes (ação de processamento: grava só pela RPC de resolução). */
+export function ConflitosPontoExcel({ conflitos, podeGravar, sb, onAlterado }: {
+  conflitos: ConflitoView[]; podeGravar: boolean; sb: ClienteEscrita; onAlterado: () => void;
 }) {
   const [resolvendo, setResolvendo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -85,8 +95,9 @@ export function HistoricoPontoExcelPainel({ estado, conflitos, inicio, fim, pode
     try { await resolverConflito(sb, id, acao); onAlterado(); } catch (e) { setErro(e instanceof Error ? e.message : "Falha."); } finally { setResolvendo(null); }
   };
 
-  const extra = conflitos.length > 0 ? (
-    <div className="mt-3 rounded border border-amber-300 bg-amber-50 p-2">
+  if (conflitos.length === 0) return null;
+  return (
+    <div className="mt-3 rounded border border-amber-300 bg-amber-50 p-2" data-testid="conflitos-ponto">
       <p className="font-semibold">Dias reenviados com valores diferentes ({conflitos.length}) — fora do ranking até a decisão</p>
       <p className="text-muted-foreground">A versão atual continua valendo e nenhuma batida foi corrigida. Escolha qual versão vale para cada dia.</p>
       {erro && <p className="text-red-700 font-semibold mt-1">{erro}</p>}
@@ -107,7 +118,48 @@ export function HistoricoPontoExcelPainel({ estado, conflitos, inicio, fim, pode
         ))}
       </div>
     </div>
-  ) : null;
+  );
+}
+
+/**
+ * Versão da tela de Conferência (envio e processamento): mostra o que há no histórico do período e as decisões
+ * pendentes. Ranking, pendências de vínculo e avisos de batidas ficam no WF Dashboards (Gestão de Pessoas).
+ */
+export function HistoricoPontoExcelProcessamento({ estado, conflitos, inicio, fim, podeGravar, sb, onAlterado }: {
+  estado: EstadoConferenciaExcel; conflitos: ConflitoView[]; inicio: string; fim: string;
+  podeGravar: boolean; sb: ClienteEscrita; onAlterado: () => void;
+}) {
+  if (estado.fase === "vazio") return null;
+  const linkDashboard = `/dashboards/conferencia-ponto?${new URLSearchParams({ inicio, fim }).toString()}`;
+  const pessoaDia = estado.fase === "pronto" ? estado.leitura.linhas.length : 0;
+  return (
+    <section className="mt-3 rounded-xl border border-emerald-200 bg-emerald-50/40 p-3 text-xs" data-testid="historico-processamento">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold flex items-center gap-2"><History className="w-4 h-4 text-emerald-700" /> Histórico de ponto importado (Excel)</p>
+          <p className="text-muted-foreground mt-0.5" role="status">
+            {estado.fase === "carregando" && "Consultando os dias importados…"}
+            {estado.fase === "erro" && <span className="text-red-700 font-semibold">{estado.mensagem}</span>}
+            {estado.fase === "pronto" && (pessoaDia > 0
+              ? `${pessoaDia} pessoa-dia importada(s) entre ${br(inicio)} e ${br(fim)}.`
+              : `Nenhum dia importado entre ${br(inicio)} e ${br(fim)} (ausência de importação, não HE zero).`)}
+          </p>
+        </div>
+        <Link to={linkDashboard} className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-3 py-1.5 font-semibold text-emerald-900 hover:bg-emerald-50">
+          <BarChart3 className="w-4 h-4" /> Ver análise no dashboard <ExternalLink className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+      <p className="mt-1 text-muted-foreground">Ranking de HE por equipe, pendências de vínculo e avisos de batidas: WF Dashboards → Conferência de Ponto.</p>
+      <ConflitosPontoExcel conflitos={conflitos} podeGravar={podeGravar} sb={sb} onAlterado={onAlterado} />
+    </section>
+  );
+}
+
+export function HistoricoPontoExcelPainel({ estado, conflitos, inicio, fim, podeGravar, sb, onAlterado }: {
+  estado: EstadoConferenciaExcel; conflitos: ConflitoView[]; inicio: string; fim: string;
+  podeGravar: boolean; sb: ClienteEscrita; onAlterado: () => void;
+}) {
+  const extra = <ConflitosPontoExcel conflitos={conflitos} podeGravar={podeGravar} sb={sb} onAlterado={onAlterado} />;
 
   return (
     <ConferenciaPontoExcelPainel

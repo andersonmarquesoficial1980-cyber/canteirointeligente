@@ -157,6 +157,7 @@ const CentralOperacoes = lazy(() => import("./pages/CentralOperacoes"));
 const DashboardManutencao = lazy(() => import("./pages/DashboardManutencao"));
 const DashboardFrota = lazy(() => import("./pages/DashboardFrotaAbas"));
 const DashboardPessoas = lazy(() => import("./pages/DashboardPessoasAbas"));
+const DashboardConferenciaPonto = lazy(() => import("./pages/DashboardConferenciaPonto"));
 const OrcamentosHome = lazy(() => import("./pages/OrcamentosHome"));
 const PlanejamentoHome = lazy(() => import("./pages/PlanejamentoHome"));
 
@@ -496,6 +497,7 @@ function AppRoutes() {
         <Route path="/dashboards/manutencao" element={<RequireModule moduleId="dashboards"><RequireDashboard id="manutencao"><DashboardManutencao /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/confiabilidade" element={<RequireModule moduleId="dashboards"><RequireDashboard id="manutencao"><DashboardConfiabilidade /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/pessoas" element={<RequireModule moduleId="dashboards"><RequireDashboard id="pessoas"><DashboardPessoas /></RequireDashboard></RequireModule>} />
+        <Route path="/dashboards/conferencia-ponto" element={<RequireModule moduleId="dashboards"><RequireDashboard id="conferencia_ponto"><DashboardConferenciaPonto /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/frota" element={<RequireModule moduleId="dashboards"><RequireDashboard id="frota"><DashboardFrota /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/rdo-tecnico" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico"><RelatorioRdoTecnicoDashboard /></RequireDashboard></RequireModule>} />
         <Route path="/dashboards/rdo-tecnico-controle" element={<RequireModule moduleId="dashboards"><RequireDashboard id="rdo-tecnico-controle"><RelatorioRdoTecnicoDashboard modo="controle" /></RequireDashboard></RequireModule>} />
