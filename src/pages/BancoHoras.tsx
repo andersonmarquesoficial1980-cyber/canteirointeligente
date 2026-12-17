@@ -13,6 +13,10 @@ import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { escapeHtml } from "@/lib/escapeHtml";
+import { ConferenciaPontoExcelPainel, useConferenciaPontoExcel } from "@/components/gestaoPessoas/ConferenciaPontoExcel";
+import type { ClienteLeitura } from "@/lib/pontoExcelConferencia";
+import type { ClienteEscrita } from "@/lib/pontoExcelHistorico";
+import { HistoricoPontoExcelPainel, ImportarSemanaExcel, useHistoricoPontoExcel } from "@/components/gestaoPessoas/HistoricoPontoExcel";
 
 interface Funcionario { id: string; nome: string; funcao: string; matricula: string; equipe: string; }
 interface Registro {
@@ -768,6 +772,12 @@ export default function BancoHoras() {
   }, [periodoFim, periodoInicio, periodoPadraoAtual.fim]);
 
   const competenciaAtual = `${mes}-01`;
+
+  // Conferência por Excel: somente leitura, totais pelas datas selecionadas (não grava nada).
+  const conferenciaExcel = useConferenciaPontoExcel({ sb: supabase as unknown as ClienteLeitura, companyId: profile?.company_id, inicio: periodoInicio, fim: periodoFim });
+  // Histórico acumulado por Excel (desligado até a migração ser aplicada): consulta qualquer período pelos dias importados.
+  const sbHistoricoPonto = supabase as unknown as ClienteLeitura & ClienteEscrita;
+  const historicoExcel = useHistoricoPontoExcel({ sb: sbHistoricoPonto, companyId: profile?.company_id, inicio: periodoInicio, fim: periodoFim });
 
   const [jornadaPadrao, setJornadaPadrao] = useState(8);
   const [busca, setBusca] = useState("");
@@ -2686,6 +2696,11 @@ export default function BancoHoras() {
                   <Upload className="w-3.5 h-3.5 mr-1" />
                   {loadingImportPdf ? "Enviando..." : "Anexar PDF(s)"}
                 </Button>
+                <Button size="sm" variant="outline" onClick={conferenciaExcel.selecionarArquivo} disabled={conferenciaExcel.carregando} title="Conferência somente leitura: não grava no banco">
+                  <FileSpreadsheet className="w-3.5 h-3.5 mr-1" />
+                  {conferenciaExcel.carregando ? "Lendo Excel..." : "Conferir Excel (.xlsx)"}
+                </Button>
+                <ImportarSemanaExcel sb={sbHistoricoPonto} companyId={profile?.company_id} podeGravar={canManageAjustes} onImportado={historicoExcel.recarregar} />
                 <Button size="sm" variant="outline" onClick={rodarPrecheckPdf} disabled={loadingPrecheckPdf || !importJobAtual?.id || competenciaStatus.status === "fechado"}>
                   <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
                   {loadingPrecheckPdf ? "Validando..." : "Rodar pré-check"}
@@ -2704,6 +2719,12 @@ export default function BancoHoras() {
                 </Button>
               </div>
             </div>
+
+            <ConferenciaPontoExcelPainel estado={conferenciaExcel.estado} inicio={periodoInicio} fim={periodoFim} onFechar={conferenciaExcel.limpar} />
+            <HistoricoPontoExcelPainel
+              estado={historicoExcel.estado} conflitos={historicoExcel.conflitos} inicio={periodoInicio} fim={periodoFim}
+              podeGravar={canManageAjustes} sb={sbHistoricoPonto} onAlterado={historicoExcel.recarregar}
+            />
 
             <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
               <div className="rounded-lg border border-blue-200 bg-white/70 px-2 py-1.5">
