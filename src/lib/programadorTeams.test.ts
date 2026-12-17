@@ -1,6 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
 import { fetchTeamsForCompany, filterByTeamSelection, excludeReturnedFleet, programadorEmployeesQuery } from "./programadorTeams";
 
+// loadEquipesOcultas importa o cliente real; sem simulação, com URL e chave presentes, o teste dependia da rede
+// (o cliente tenta de novo por ~7 s e estoura o limite de 5 s). Cliente simulado: nenhuma equipe oculta.
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    from: (table: string) => {
+      if (table !== "ci_equipes") throw new Error("Tabela inesperada");
+      return { select: () => ({ eq: async () => ({ data: [], error: null }) }) };
+    },
+  },
+}));
+
 describe("origem do cadastro de pessoas no Programador", () => {
   it("queries only own employees of the selected company, without duplicating the master registry", () => {
     const query = { select: vi.fn(), eq: vi.fn(), order: vi.fn() };
