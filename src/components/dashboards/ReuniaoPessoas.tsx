@@ -17,19 +17,21 @@ import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/
 import { chaveEquipe, estaDemitido, rotuloEquipe } from "@/lib/quadroEquipes";
 import { projetarPessoas } from "@/lib/quadroAlocacao";
 import { toLocalISODate } from "@/lib/date-local";
+import { carregarUltimoApontamento, JANELA_APONTAMENTO_DIAS, type UltimoApontamento } from "@/lib/ultimoApontamentoPessoas";
+import { FONTE_LABEL, areaExcluida, norm } from "@/lib/centralOperacoes";
 
 const FichaFuncionario = lazy(() => import("@/pages/FichaFuncionario"));
 
 type Emp = {
   id: string; name: string; matricula: string | null; role: string | null; equipe: string | null;
-  status: string | null; company_id: string | null; salario: number | null; obs_geral: string | null;
+  status: string | null; company_id: string | null; centro_custo?: string | null; salario: number | null; obs_geral: string | null;
   data_admissao: string | null;
 };
-type Apont = { data: string; obra: string };
+type Apont = UltimoApontamento;
 type Situ = "ativo" | "ferias" | "afastado" | "emprestado";
 type Visao = "funcao" | "equipe";
 
-const JANELA_DIAS = 30;
+const JANELA_DIAS = JANELA_APONTAMENTO_DIAS;
 const SEM_FUNCAO = "Sem função";
 const fmtData = (iso: string) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
 const diasAtras = (iso: string, hoje: string) => Math.round((Date.parse(hoje) - Date.parse(iso)) / 86400000);
@@ -82,28 +84,13 @@ export default function ReuniaoPessoas() {
     try {
       const db = supabase as any;
       const { data, error } = await db.from("employees")
-        .select("id, name, matricula, role, equipe, status, company_id, salario, obs_geral, data_admissao")
+        .select("id, name, matricula, role, equipe, status, company_id, centro_custo, salario, obs_geral, data_admissao")
         .eq("company_id", companyId).eq("origem", "PROPRIO").order("name").limit(5000);
       if (error) throw error;
       setEmps(((data || []) as Emp[]).filter((e) => !estaDemitido(e.status)));
 
-      // Último apontamento = última linha de efetivo em RDO nos últimos 30 dias (leitura paginada).
-      const desde = toLocalISODate(new Date(Date.now() - JANELA_DIAS * 86400000));
-      const mapa: Record<string, Apont> = {};
-      for (let p = 0; p < 25; p++) {
-        const { data: rows, error: e2 } = await db.from("rdo_efetivo")
-          .select("employee_id, rdo_diarios!inner(data, obra_nome, company_id)")
-          .eq("rdo_diarios.company_id", companyId).gte("rdo_diarios.data", desde)
-          .not("employee_id", "is", null).order("id").range(p * 1000, p * 1000 + 999);
-        if (e2) throw e2;
-        for (const r of (rows || []) as any[]) {
-          const d = r.rdo_diarios?.data as string | undefined;
-          if (!d || !r.employee_id) continue;
-          const atual = mapa[r.employee_id];
-          if (!atual || d > atual.data) mapa[r.employee_id] = { data: d, obra: r.rdo_diarios?.obra_nome || "" };
-        }
-        if (!rows || rows.length < 1000) break;
-      }
+      // Último apontamento: mesma regra da Central de Operações (RDO + diário + RDO Técnico + Programador).
+      const mapa = await carregarUltimoApontamento(db, companyId, (data || []).filter((e: any) => !estaDemitido(e.status)).map((e: any) => ({ id: e.id, name: e.name, matricula: e.matricula, role: e.role, equipe: e.equipe, status: e.status, centro_custo: e.centro_custo, origem: "PROPRIO" })));
       setApont(mapa);
       setAtualizadoEm(new Date());
     } catch (e: any) {
@@ -118,7 +105,7 @@ export default function ReuniaoPessoas() {
   const { projetadas } = useQuadroProjecao(companyId, emps, hoje);
   const base = useMemo(() => {
     const fonte = projetadas && projetadas.length ? projetadas : emps.map((e) => ({ ...e } as any));
-    return (fonte as any[]).filter((p) => !estaDemitido(p.status)).map((p) => {
+    return (fonte as any[]).filter((p) => !estaDemitido(p.status) && chaveEquipe(p.equipe) !== "demitidos").map((p) => {
       const original = emps.find((e) => e.id === p.id);
       const st = normStatus(original?.status ?? p.status);
       const situ: Situ = p.situacao === "ferias" ? "ferias" : p.situacao === "afastado" ? "afastado"
@@ -127,6 +114,8 @@ export default function ReuniaoPessoas() {
     });
   }, [projetadas, emps]);
 
+  // Mesma regra da Central: administrativos, ajudantes e áreas excluídas (GRU, COPASA, manutenção, SST...) não são cobrados de RDO.
+  const monitorado = (p: Emp) => !areaExcluida(p.equipe, p.centro_custo) && !/ADMINISTRATIV|AJUDANTE/.test(norm(p.role));
   const semRdo = (id: string) => { const a = apont[id]; return !a || diasAtras(a.data, hoje) > 3; };
 
   const grupos = useMemo(() => {
@@ -145,7 +134,7 @@ export default function ReuniaoPessoas() {
         const k = visao === "funcao" ? (p.role?.trim() || SEM_FUNCAO) : rotuloEquipe(p.equipeHoje);
         if (k !== grupo) return false;
       }
-      if (filtroSitu === "sem_rdo") { if (p.situ !== "ativo" || !semRdo(p.id)) return false; }
+      if (filtroSitu === "sem_rdo") { if (p.situ !== "ativo" || !monitorado(p) || !semRdo(p.id)) return false; }
       else if (filtroSitu !== "todos" && p.situ !== filtroSitu) return false;
       if (q && !chaveEquipe(`${p.name} ${p.matricula || ""} ${p.role || ""} ${p.equipeHoje || ""}`).includes(q)) return false;
       return true;
@@ -158,7 +147,7 @@ export default function ReuniaoPessoas() {
     return {
       total: base.length, ativos: c("ativo"), ferias: c("ferias"), afastados: c("afastado"), emprestados: c("emprestado"),
       semEquipe: base.filter((p) => !p.equipeHoje?.trim()).length,
-      semRdo: base.filter((p) => p.situ === "ativo" && semRdo(p.id)).length,
+      semRdo: base.filter((p) => p.situ === "ativo" && monitorado(p) && semRdo(p.id)).length,
       folha: base.reduce((s, p) => s + Number(p.salario || 0), 0),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -209,7 +198,7 @@ export default function ReuniaoPessoas() {
         <span><b style={{ fontSize: 20, color: "#38bdf8" }}>{kpi.ferias}</b> <small>férias</small></span>
         <span><b style={{ fontSize: 20, color: "#fb923c" }}>{kpi.afastados}</b> <small>afastados</small></span>
         <span><b style={{ fontSize: 20, color: "#facc15" }}>{kpi.semEquipe}</b> <small>sem equipe</small></span>
-        <span><b style={{ fontSize: 20, color: "#f87171" }}>{kpi.semRdo}</b> <small>sem RDO &gt; 3 dias</small></span>
+        <span><b style={{ fontSize: 20, color: "#f87171" }}>{kpi.semRdo}</b> <small>sem registro &gt; 3 dias</small></span>
         {mostrarSalario && isAdmin && <span style={{ color: "#fb923c" }}><b style={{ fontSize: 16 }}>{brl(kpi.folha)}</b> <small>salários/mês</small></span>}
         <span style={{ flex: 1 }} />
         <button type="button" onClick={alternarApresentacao} style={{ display: "flex", alignItems: "center", gap: 6, padding: "6px 12px", borderRadius: 8, border: "1px solid rgba(255,255,255,.35)", background: "transparent", color: "#fff", fontWeight: 600, cursor: "pointer" }}>
@@ -242,7 +231,7 @@ export default function ReuniaoPessoas() {
         {/* Conteúdo */}
         <main style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", padding: 12, gap: 10 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            {([["todos", "Todos"], ["ativo", "Ativos"], ["ferias", "Férias"], ["afastado", "Afastados"], ["emprestado", "Emprestados"], ["sem_rdo", "Sem RDO > 3 dias"]] as const).map(([id, label]) => (
+            {([["todos", "Todos"], ["ativo", "Ativos"], ["ferias", "Férias"], ["afastado", "Afastados"], ["emprestado", "Emprestados"], ["sem_rdo", "Sem registro > 3 dias"]] as const).map(([id, label]) => (
               <button key={id} type="button" onClick={() => setFiltroSitu(id as any)} style={chip(filtroSitu === id)}>{label}</button>
             ))}
             <span style={{ flex: 1 }} />
@@ -259,7 +248,7 @@ export default function ReuniaoPessoas() {
 
           {erro && <p role="alert" style={{ color: "#991b1b", background: "#fee2e2", padding: 10, borderRadius: 8, fontSize: 13 }}>{erro}</p>}
           <p style={{ fontSize: 12, color: "#64748b", margin: 0 }}>
-            {loading ? "Carregando…" : `${linhas.length} pessoa(s)`} · último apontamento = última presença em RDO nos últimos {JANELA_DIAS} dias
+            {loading ? "Carregando…" : `${linhas.length} pessoa(s)`} · último apontamento = última presença em RDO, diário, RDO Técnico ou Programador nos últimos {JANELA_DIAS} dias
             {atualizadoEm ? ` · atualizado ${atualizadoEm.toLocaleTimeString("pt-BR")}` : ""}
             {" · "}<button type="button" onClick={() => void carregar()} style={{ color: "#2563eb", fontWeight: 600, cursor: "pointer", background: "none", border: "none", padding: 0 }}>atualizar</button>
           </p>
@@ -271,7 +260,8 @@ export default function ReuniaoPessoas() {
             {linhas.map((p, i) => {
               const a = apont[p.id];
               const dias = a ? diasAtras(a.data, hoje) : null;
-              const cor = p.situ !== "ativo" ? "#64748b" : dias === null || dias > 3 ? "#b91c1c" : dias > 1 ? "#b45309" : "#166534";
+              const nm = !monitorado(p);
+              const cor = p.situ !== "ativo" || (nm && !a) ? "#64748b" : dias === null || dias > 3 ? "#b91c1c" : dias > 1 ? "#b45309" : "#166534";
               const s = SITU_LABEL[p.situ];
               return (
                 <div key={p.id} style={{ display: "grid", gridTemplateColumns: cols, gap: 8, padding: "9px 14px", alignItems: "center", background: p.situ !== "ativo" ? "#fff7ed" : i % 2 ? "#f8fafc" : "#fff", fontSize: fs, borderBottom: "1px solid #f1f5f9" }}>
@@ -287,7 +277,7 @@ export default function ReuniaoPessoas() {
                   <span><span style={{ background: s.bg, color: s.fg, padding: "2px 8px", borderRadius: 16, fontSize: fs - 1, fontWeight: 700 }}>{s.label}</span></span>
                   {mostrarSalario && isAdmin && <span style={{ fontWeight: 600 }}>{p.salario ? brl(Number(p.salario)) : "—"}</span>}
                   <span style={{ color: cor, fontWeight: 600 }}>
-                    {p.situ !== "ativo" ? "—" : a ? <>{dias === 0 ? "Hoje" : dias === 1 ? "Ontem" : `Há ${dias} dias`}<div style={{ fontWeight: 400, fontSize: fs - 2 }}>{fmtData(a.data)}{a.obra ? ` · ${a.obra}` : ""}</div></> : `Sem RDO há +${JANELA_DIAS} dias`}
+                    {p.situ !== "ativo" ? "—" : a ? <>{dias === 0 ? "Hoje" : dias === 1 ? "Ontem" : `Há ${dias} dias`}<div style={{ fontWeight: 400, fontSize: fs - 2 }}>{fmtData(a.data)}{a.fonte ? ` · ${FONTE_LABEL[a.fonte]}` : ""}{a.obra ? ` · ${a.obra}` : ""}</div></> : nm ? <span style={{ fontWeight: 400 }}>Não cobrado de RDO</span> : `Sem registro há +${JANELA_DIAS} dias`}
                   </span>
                   <div>
                     {podeEditar && editObsId === p.id ? (
