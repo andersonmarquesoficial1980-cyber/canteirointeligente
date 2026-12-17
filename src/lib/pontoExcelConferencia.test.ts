@@ -187,7 +187,7 @@ describe("vínculo com RDO por matrícula + data", () => {
       ["101", "2026-12-11", "sem_rdo", null],
     ]);
     expect(v[1].equipesCandidatas).toEqual(["Equipe Alfa", "Equipe Beta"]);
-    expect(idx.efetivoSemChave).toBe(1);
+    expect(idx.efetivoSemChave).toBe(2); // FULANO e CICLANO: duas pessoas sem matrícula
   });
 
   it("ranking soma só as datas selecionadas e separa pendências", () => {
@@ -224,6 +224,66 @@ describe("vínculo com RDO por matrícula + data", () => {
   });
 });
 
+describe("efetivo agrupado no RDO (\"|||\")", () => {
+  const rdo = [{ id: "g1", data: "2026-12-07", equipe: "Equipe Alfa" }];
+  const lp = (mat: string): LinhaPonto => ({ ...base({ b: [] }), matricula: mat, matriculaKey: mat, data: "2026-12-07", he70: 1 });
+  const status = (idx: ReturnType<typeof indexarRdo>, mats: string[]) =>
+    vincularEquipes(mats.map(lp), idx).map((x) => [x.matriculaKey, x.status, x.equipe]);
+
+  it("cada matrícula da linha agrupada vira uma pessoa, sem juntar os números", () => {
+    const idx = indexarRdo([], rdo, [{ rdo_id: "g1", employee_id: null, matricula: "0123|||0456", nome: "FULANO|||CICLANO" }]);
+    expect(status(idx, ["123", "456", "1230456"])).toEqual([
+      ["123", "ok", "Equipe Alfa"],
+      ["456", "ok", "Equipe Alfa"],
+      ["1230456", "sem_rdo", null],
+    ]);
+    expect(idx.efetivoSemChave).toBe(0);
+  });
+
+  it("junção das matrículas não casa com outra matrícula real", () => {
+    const idx = indexarRdo([{ id: "e9", matricula: "123" }], rdo, [{ rdo_id: "g1", employee_id: null, matricula: "1|||23" }]);
+    expect(status(idx, ["123", "1", "23"])).toEqual([
+      ["123", "sem_rdo", null],
+      ["1", "ok", "Equipe Alfa"],
+      ["23", "ok", "Equipe Alfa"],
+    ]);
+  });
+
+  it("posição sem matrícula conta como pessoa sem chave; posição vazia dos dois lados não conta", () => {
+    const idx = indexarRdo([], rdo, [
+      { rdo_id: "g1", employee_id: null, matricula: "101||||||102", nome: "A|||B|||C" }, // B sem matrícula
+      { rdo_id: "g1", employee_id: null, matricula: "103", nome: "D|||E" },              // E sem matrícula
+      { rdo_id: "g1", employee_id: null, matricula: "104||||||", nome: "F|||" },          // posição final vazia
+    ]);
+    expect(status(idx, ["101", "102", "103", "104"]).map((s) => s[1])).toEqual(["ok", "ok", "ok", "ok"]);
+    expect(idx.efetivoSemChave).toBe(2);
+  });
+
+  it("ignora employee_id em linha agrupada (não gera conflito com o cadastro)", () => {
+    const idx = indexarRdo([{ id: "e1", matricula: "999" }], rdo, [{ rdo_id: "g1", employee_id: "e1", matricula: "101|||102" }]);
+    expect(status(idx, ["101", "102", "999"])).toEqual([
+      ["101", "ok", "Equipe Alfa"],
+      ["102", "ok", "Equipe Alfa"],
+      ["999", "sem_rdo", null],
+    ]);
+  });
+
+  it("linha agrupada de rascunho continua ignorada", () => {
+    const idx = indexarRdo([], [{ ...rdo[0], status_validacao: "rascunho" }], [{ rdo_id: "g1", employee_id: null, matricula: "101|||102" }]);
+    expect(status(idx, ["101"]).map((s) => s[1])).toEqual(["sem_rdo"]);
+    expect(idx.efetivoSemChave).toBe(0);
+  });
+
+  it("mesma pessoa em linha agrupada e em linha simples da mesma equipe não duplica", () => {
+    const idx = indexarRdo([], rdo, [
+      { rdo_id: "g1", employee_id: null, matricula: "101|||102" },
+      { rdo_id: "g1", employee_id: null, matricula: "101" },
+    ]);
+    const v = vincularEquipes([lp("101")], idx);
+    expect([v[0].status, v[0].equipesCandidatas]).toEqual(["ok", ["Equipe Alfa"]]);
+  });
+});
+
 describe("arquivo e período", () => {
   it("aceita só .xlsx até 10 MB", () => {
     expect(validarArquivoExcel({ name: "ponto.xlsx", size: 1000 })).toBeNull();
@@ -239,6 +299,7 @@ describe("arquivo e período", () => {
 describe("carga de referências", () => {
   it("usa apenas select e ignora efetivo de RDO rascunho/automático", async () => {
     const chamadas: string[] = [];
+    const colunas: Record<string, string> = {};
     const tabelas: Record<string, unknown[]> = {
       employees: [{ id: "e1", matricula: "1" }],
       rdo_diarios: [{ id: "r1", data: "2026-12-07", equipe: "A" }, { id: "r2", data: "2026-12-07", equipe: "B", status_validacao: "rascunho" }],
@@ -247,7 +308,7 @@ describe("carga de referências", () => {
     const sb = {
       from(t: string) {
         const q: Record<string, unknown> = {
-          select: () => { chamadas.push(`${t}.select`); return q; },
+          select: (c: string) => { chamadas.push(`${t}.select`); colunas[t] = c; return q; },
           eq: () => q, gte: () => q, lte: () => q, order: () => q,
           in: (_c: string, ids: string[]) => { chamadas.push(`${t}.in:${ids.join(",")}`); return q; },
           range: async () => ({ data: tabelas[t], error: null }),
@@ -262,5 +323,6 @@ describe("carga de referências", () => {
     const ref = await carregarReferenciasRdo(sb as unknown as ClienteLeitura, "c1", "2026-12-07", "2026-12-13");
     expect(ref.efetivo).toHaveLength(1);
     expect(chamadas).toContain("rdo_efetivo.in:r1");
+    expect(colunas.rdo_efetivo).toBe("rdo_id,employee_id,matricula,nome"); // nome: conta pessoas sem matrícula em linhas agrupadas
   });
 });

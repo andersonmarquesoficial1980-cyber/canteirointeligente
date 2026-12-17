@@ -180,7 +180,7 @@ function Resultado({ estado }: { estado: Extract<EstadoConferenciaExcel, { fase:
             {pendentes.length > LIMITE_LISTA && <p className="text-muted-foreground">Mostrando {LIMITE_LISTA} de {pendentes.length}.</p>}
           </Detalhe>
           {estado.efetivoSemChave > 0 && (
-            <p className="text-muted-foreground mt-1">{estado.efetivoSemChave} registro(s) de efetivo nos RDOs do período não têm matrícula nem funcionário vinculado e não foram usados (não há vínculo por nome).</p>
+            <p className="text-muted-foreground mt-1">{estado.efetivoSemChave} pessoa(s) citada(s) no efetivo dos RDOs do período não têm matrícula nem funcionário vinculado e não foram usadas (não há vínculo por nome).</p>
           )}
         </div>
       )}

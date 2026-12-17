@@ -443,9 +443,18 @@ export interface IndiceRdo {
   semEquipe: Set<string>;
   conflitos: Set<string>;
   matriculasRepetidas: Set<string>;
-  /** Linhas de efetivo de RDO válido sem matrícula nem funcionário (ex.: nomes agrupados "|||"). Não são usadas. */
+  /**
+   * Pessoas citadas no efetivo de RDO válido sem matrícula utilizável (nem funcionário vinculado, quando a linha
+   * é de uma pessoa só). Não são usadas: não há vínculo por nome.
+   */
   efetivoSemChave: number;
 }
+
+/** Separador usado pelo RDO para agrupar várias pessoas da mesma função numa linha de efetivo. */
+export const SEPARADOR_AGRUPADO = "|||";
+
+const partesAgrupadas = (v: string | null | undefined): string[] =>
+  v ? String(v).split(SEPARADOR_AGRUPADO).map((s) => s.trim()) : [];
 
 export function indexarRdo(empregados: EmpregadoRef[], rdos: RdoRef[], efetivo: EfetivoRef[]): IndiceRdo {
   const matPorEmp = new Map<string, string>();
@@ -477,6 +486,21 @@ export function indexarRdo(empregados: EmpregadoRef[], rdos: RdoRef[], efetivo: 
   for (const ef of efetivo) {
     const r = rdoPorId.get(ef.rdo_id);
     if (!r) continue;
+    // Linha agrupada ("A|||B"): matrícula e nome são listas alinhadas por posição. Cada matrícula é uma pessoa;
+    // normalizar o texto inteiro juntaria os números ("0123|||0456" → "1230456"). O employee_id não vale aqui
+    // (o RDO só o grava quando a linha tem uma pessoa).
+    const mats = partesAgrupadas(ef.matricula);
+    const nomes = partesAgrupadas(ef.nome);
+    if (mats.length > 1 || nomes.length > 1) {
+      const chaves = mats.map(normalizarMatricula);
+      const pessoas = Math.max(chaves.length, nomes.length);
+      for (let i = 0; i < pessoas; i++) {
+        const mat = chaves[i] || "";
+        if (mat) registrar(mat, r);
+        else if (nomes[i] || mats[i]) efetivoSemChave += 1; // posição vazia dos dois lados não é pessoa
+      }
+      continue;
+    }
     const doRdo = normalizarMatricula(ef.matricula);
     const doCadastro = ef.employee_id ? matPorEmp.get(ef.employee_id) || "" : "";
     if (doRdo && doCadastro && doRdo !== doCadastro) {
@@ -651,6 +675,6 @@ export async function carregarReferenciasRdo(sb: ClienteLeitura, companyId: stri
   const lotes: string[][] = [];
   for (let i = 0; i < ids.length; i += 100) lotes.push(ids.slice(i, i + 100));
   const efetivo = (await Promise.all(lotes.map((lote) =>
-    lerTudo<EfetivoRef>((f, t) => sb.from("rdo_efetivo").select("rdo_id,employee_id,matricula").in("rdo_id", lote).order("id").range(f, t))))).flat();
+    lerTudo<EfetivoRef>((f, t) => sb.from("rdo_efetivo").select("rdo_id,employee_id,matricula,nome").in("rdo_id", lote).order("id").range(f, t))))).flat();
   return { empregados, rdos, efetivo };
 }
