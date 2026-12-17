@@ -1,5 +1,6 @@
 import type { ComboioRefuelEntry } from "@/components/equipment/ComboioRefuelingSection";
 import type { TimeEntry } from "@/components/equipment/TimeEntriesSection";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 const STYLE = `
 body{font-family:Arial,sans-serif;margin:0;padding:20px;color:#333;background:#f9fafb}
@@ -147,22 +148,22 @@ export function buildComboioEmailReport(params: {
   html += `<h1>🛢️ Relatório Diário de Comboio — Abastecimento</h1>`;
 
   html += `<div class="summary-box"><div class="summary-grid">
-    <div class="summary-item"><div class="label">Comboio</div><div class="value" style="font-size:16px">${fleet || "—"}</div></div>
-    <div class="summary-item"><div class="label">Data</div><div class="value" style="font-size:16px">${fmtDate(date)}</div></div>
-    <div class="summary-item"><div class="label">Operador</div><div class="value" style="font-size:14px">${operator || "—"}</div></div>
-    <div class="summary-item"><div class="label">Turno</div><div class="value" style="font-size:14px">${turno || "—"}</div></div>
+    <div class="summary-item"><div class="label">Comboio</div><div class="value" style="font-size:16px">${escapeHtml(fleet || "—")}</div></div>
+    <div class="summary-item"><div class="label">Data</div><div class="value" style="font-size:16px">${escapeHtml(fmtDate(date))}</div></div>
+    <div class="summary-item"><div class="label">Operador</div><div class="value" style="font-size:14px">${escapeHtml(operator || "—")}</div></div>
+    <div class="summary-item"><div class="label">Turno</div><div class="value" style="font-size:14px">${escapeHtml(turno || "—")}</div></div>
   </div></div>`;
 
   html += `<div class="summary-box"><div class="summary-grid">
-    <div class="summary-item"><div class="label">KM Inicial</div><div class="value" style="font-size:16px">${kmIni > 0 ? fmtNum(kmIni) : "—"}</div></div>
-    <div class="summary-item"><div class="label">KM Final</div><div class="value" style="font-size:16px">${kmFin > 0 ? fmtNum(kmFin) : "—"}</div></div>
-    <div class="summary-item"><div class="label">KM Percorrido</div><div class="value" style="font-size:16px;color:#0047ab">${kmRodado > 0 ? fmtNum(kmRodado) : "—"}</div></div>
-    <div class="summary-item"><div class="label">Total Abastecido</div><div class="value" style="color:#dc2626">${fmtNum(totalAbastecido)} L</div></div>
-    <div class="summary-item"><div class="label">Saldo Final</div><div class="value" style="color:${saldoFinal < 0 ? "#dc2626" : "#166534"}">${fmtNum(saldoFinal)} L</div></div>
+    <div class="summary-item"><div class="label">KM Inicial</div><div class="value" style="font-size:16px">${escapeHtml(kmIni > 0 ? fmtNum(kmIni) : "—")}</div></div>
+    <div class="summary-item"><div class="label">KM Final</div><div class="value" style="font-size:16px">${escapeHtml(kmFin > 0 ? fmtNum(kmFin) : "—")}</div></div>
+    <div class="summary-item"><div class="label">KM Percorrido</div><div class="value" style="font-size:16px;color:#0047ab">${escapeHtml(kmRodado > 0 ? fmtNum(kmRodado) : "—")}</div></div>
+    <div class="summary-item"><div class="label">Total Abastecido</div><div class="value" style="color:#dc2626">${escapeHtml(fmtNum(totalAbastecido))} L</div></div>
+    <div class="summary-item"><div class="label">Saldo Final</div><div class="value" style="color:${saldoFinal < 0 ? "#dc2626" : "#166534"}">${escapeHtml(fmtNum(saldoFinal))} L</div></div>
   </div></div>`;
 
   if (validEntries.length > 0) {
-    html += `<h2>📋 Tabela de Atendimento (${validEntries.length})</h2>`;
+    html += `<h2>📋 Tabela de Atendimento (${escapeHtml(validEntries.length)})</h2>`;
     html += `<table><tr><th>Data</th><th>Prefixo</th><th>Equipamento Abastecido</th><th>Litros</th><th>Medição (H/KM)</th><th>Nº OGS</th><th>Endereço / Local</th><th>Serviços</th></tr>`;
     validEntries.forEach((e) => {
       const services: string[] = [];
@@ -170,28 +171,28 @@ export function buildComboioEmailReport(params: {
       if (e.isWashed) services.push("Lavagem");
       const ogs = resolveOgs(e.ogsDestination, ogsLookup);
       html += `<tr>
-        <td>${fmtDate(date)}</td>
-        <td><strong>${fleet}</strong></td>
-        <td><strong>${e.fleetFueled}</strong></td>
-        <td>${e.litersFueled ? fmtNum(Number(e.litersFueled)) : "—"}</td>
-        <td>${e.equipmentMeter ? fmtNum(Number(e.equipmentMeter)) : "—"}</td>
-        <td><strong>${ogs.num}</strong></td>
-        <td>${ogs.addr}</td>
-        <td>${services.length > 0 ? services.join(", ") : "—"}</td>
+        <td>${escapeHtml(fmtDate(date))}</td>
+        <td><strong>${escapeHtml(fleet)}</strong></td>
+        <td><strong>${escapeHtml(e.fleetFueled)}</strong></td>
+        <td>${escapeHtml(e.litersFueled ? fmtNum(Number(e.litersFueled)) : "—")}</td>
+        <td>${escapeHtml(e.equipmentMeter ? fmtNum(Number(e.equipmentMeter)) : "—")}</td>
+        <td><strong>${escapeHtml(ogs.num)}</strong></td>
+        <td>${escapeHtml(ogs.addr)}</td>
+        <td>${escapeHtml(services.length > 0 ? services.join(", ") : "—")}</td>
       </tr>`;
     });
     html += `<tr style="background:#dbeafe;font-weight:700">
       <td colspan="3">TOTAL</td>
-      <td>${fmtNum(totalAbastecido)} L</td>
+      <td>${escapeHtml(fmtNum(totalAbastecido))} L</td>
       <td colspan="4"></td>
     </tr></table>`;
   }
 
   if (observations) {
-    html += `<h2>📝 Observações</h2><p>${observations}</p>`;
+    html += `<h2>📝 Observações</h2><p>${escapeHtml(observations)}</p>`;
   }
 
-  html += `<div class="footer">Documento gerado automaticamente pelo sistema Workflux — ${new Date().toLocaleString("pt-BR")}</div>`;
+  html += `<div class="footer">Documento gerado automaticamente pelo sistema Workflux — ${escapeHtml(new Date().toLocaleString("pt-BR"))}</div>`;
   html += `</body></html>`;
   return html;
 }
@@ -226,21 +227,21 @@ export function buildCarretaEmailReport(params: {
   html += `<h1>🚛 Relatório Diário de Carreta — Transporte de Equipamentos</h1>`;
 
   html += `<div class="summary-box"><div class="summary-grid">
-    <div class="summary-item"><div class="label">Cavalo Mecânico</div><div class="value" style="font-size:16px">${fleet || "—"}</div></div>
-    <div class="summary-item"><div class="label">Prancha</div><div class="value" style="font-size:16px">${prancha || "—"}</div></div>
-    <div class="summary-item"><div class="label">Data</div><div class="value" style="font-size:16px">${fmtDate(date)}</div></div>
-    <div class="summary-item"><div class="label">Operador</div><div class="value" style="font-size:14px">${operator || "—"}</div></div>
-    <div class="summary-item"><div class="label">Turno</div><div class="value" style="font-size:14px">${turno || "—"}</div></div>
+    <div class="summary-item"><div class="label">Cavalo Mecânico</div><div class="value" style="font-size:16px">${escapeHtml(fleet || "—")}</div></div>
+    <div class="summary-item"><div class="label">Prancha</div><div class="value" style="font-size:16px">${escapeHtml(prancha || "—")}</div></div>
+    <div class="summary-item"><div class="label">Data</div><div class="value" style="font-size:16px">${escapeHtml(fmtDate(date))}</div></div>
+    <div class="summary-item"><div class="label">Operador</div><div class="value" style="font-size:14px">${escapeHtml(operator || "—")}</div></div>
+    <div class="summary-item"><div class="label">Turno</div><div class="value" style="font-size:14px">${escapeHtml(turno || "—")}</div></div>
   </div></div>`;
 
   html += `<div class="summary-box"><div class="summary-grid">
-    <div class="summary-item"><div class="label">KM Inicial</div><div class="value" style="font-size:16px">${kmIni > 0 ? fmtNum(kmIni) : "—"}</div></div>
-    <div class="summary-item"><div class="label">KM Final</div><div class="value" style="font-size:16px">${kmFin > 0 ? fmtNum(kmFin) : "—"}</div></div>
-    <div class="summary-item"><div class="label">KM Percorrido</div><div class="value" style="font-size:16px;color:#0047ab">${kmRodado > 0 ? fmtNum(kmRodado) : "—"}</div></div>
+    <div class="summary-item"><div class="label">KM Inicial</div><div class="value" style="font-size:16px">${escapeHtml(kmIni > 0 ? fmtNum(kmIni) : "—")}</div></div>
+    <div class="summary-item"><div class="label">KM Final</div><div class="value" style="font-size:16px">${escapeHtml(kmFin > 0 ? fmtNum(kmFin) : "—")}</div></div>
+    <div class="summary-item"><div class="label">KM Percorrido</div><div class="value" style="font-size:16px;color:#0047ab">${escapeHtml(kmRodado > 0 ? fmtNum(kmRodado) : "—")}</div></div>
   </div></div>`;
 
   if (validEntries.length > 0) {
-    html += `<h2>📋 Apontamento de Horas (${validEntries.length})</h2>`;
+    html += `<h2>📋 Apontamento de Horas (${escapeHtml(validEntries.length)})</h2>`;
     html += `<table><tr><th>Data</th><th>Prefixo</th><th>Equip. 01</th><th>Equip. 02</th><th>Equip. 03</th><th>Nº OGS (Origem)</th><th>Endereço (Origem)</th><th>Nº OGS (Destino)</th><th>Endereço (Destino)</th><th>Horário</th><th>Observações</th></tr>`;
     validEntries.forEach((t) => {
       const eq1 = t.transportEquip1 === "Outro" ? t.transportEquip1Custom : t.transportEquip1;
@@ -263,17 +264,17 @@ export function buildCarretaEmailReport(params: {
       if (t.transportObs) obsParts.push(t.transportObs);
 
       html += `<tr>
-        <td>${fmtDate(date)}</td>
-        <td><strong>${fleet}</strong></td>
-        <td>${eq1 || "—"}</td>
-        <td>${eq2 || "—"}</td>
-        <td>${eq3 || "—"}</td>
-        <td><strong>${orig.num}</strong></td>
-        <td>${origAddr}</td>
-        <td><strong>${dest.num}</strong></td>
-        <td>${destAddr}</td>
-        <td>${t.startTime || "—"} — ${t.endTime || "—"}</td>
-        <td>${obsParts.length > 0 ? obsParts.join(" | ") : "—"}</td>
+        <td>${escapeHtml(fmtDate(date))}</td>
+        <td><strong>${escapeHtml(fleet)}</strong></td>
+        <td>${escapeHtml(eq1 || "—")}</td>
+        <td>${escapeHtml(eq2 || "—")}</td>
+        <td>${escapeHtml(eq3 || "—")}</td>
+        <td><strong>${escapeHtml(orig.num)}</strong></td>
+        <td>${escapeHtml(origAddr)}</td>
+        <td><strong>${escapeHtml(dest.num)}</strong></td>
+        <td>${escapeHtml(destAddr)}</td>
+        <td>${escapeHtml(t.startTime || "—")} — ${escapeHtml(t.endTime || "—")}</td>
+        <td>${escapeHtml(obsParts.length > 0 ? obsParts.join(" | ") : "—")}</td>
       </tr>`;
     });
     html += `</table>`;
@@ -283,21 +284,21 @@ export function buildCarretaEmailReport(params: {
     );
     if (baseReturns.length > 0) {
       html += `<div class="summary-box" style="border-color:#dc2626;background:#fef2f2">
-        <h2 style="margin-top:0;color:#991b1b">⚠️ Retornos à Base (${baseReturns.length})</h2>`;
+        <h2 style="margin-top:0;color:#991b1b">⚠️ Retornos à Base (${escapeHtml(baseReturns.length)})</h2>`;
       baseReturns.forEach((t) => {
         const origP = resolveOgs(t.origin, ogsLookup);
         const hasManut = t.returnReason?.includes("Manutenção");
-        html += `<p>• <strong>${origP.num} (${origP.addr}) → BASE</strong> — ${hasManut ? '<span class="badge badge-red">Manutenção</span>' : '<span class="badge badge-green">Término de Obra</span>'} ${t.returnDetails || ""}</p>`;
+        html += `<p>• <strong>${escapeHtml(origP.num)} (${escapeHtml(origP.addr)}) → BASE</strong> — ${hasManut ? '<span class="badge badge-red">Manutenção</span>' : '<span class="badge badge-green">Término de Obra</span>'} ${escapeHtml(t.returnDetails || "")}</p>`;
       });
       html += `</div>`;
     }
   }
 
   if (observations) {
-    html += `<h2>📝 Observações</h2><p>${observations}</p>`;
+    html += `<h2>📝 Observações</h2><p>${escapeHtml(observations)}</p>`;
   }
 
-  html += `<div class="footer">Documento gerado automaticamente pelo sistema Workflux — ${new Date().toLocaleString("pt-BR")}</div>`;
+  html += `<div class="footer">Documento gerado automaticamente pelo sistema Workflux — ${escapeHtml(new Date().toLocaleString("pt-BR"))}</div>`;
   html += `</body></html>`;
   return html;
 }

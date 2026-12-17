@@ -5,6 +5,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, FileText, FileSpreadsheet, Printer } from "lucide-react";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 function fmtDate(d: string) {
   if (!d) return "";
@@ -89,30 +90,30 @@ function exportarPdf(dataIni: string, dataFim: string, rows: NfConcretoRow[]) {
     @media print{body{padding:8px}}
   </style></head><body>
   <h1>🏛️ Relatório de Notas Fiscais de Concreto</h1>
-  <p class="period"><strong>Período:</strong> ${fmtDate(dataIni)} a ${fmtDate(dataFim)}</p>
+  <p class="period"><strong>Período:</strong> ${escapeHtml(fmtDate(dataIni))} a ${escapeHtml(fmtDate(dataFim))}</p>
   <table>
     <tr><th>Data</th><th>Apontador</th><th>Encarregado</th><th>Empreiteiro</th><th>OGS</th><th>Contratante</th><th>Local</th><th>NF</th><th>Equipamento</th><th>Tipo de Concreto</th><th>Fornecedor</th><th>Quantidade (m³)</th></tr>`;
 
   rows.forEach((r) => {
     html += `<tr>
-      <td>${fmtDate(r.data)}</td>
-      <td>${r.apontador || "-"}</td>
-      <td>${r.encarregado || "-"}</td>
-      <td>${r.empreiteiro || "-"}</td>
-      <td>${r.obra_nome || "-"}</td>
-      <td>${r.contratante || "-"}</td>
-      <td>${r.local || "-"}</td>
-      <td>${r.nf || "-"}</td>
-      <td>${r.equipamento || "-"}</td>
-      <td>${r.tipo_concreto || "-"}</td>
-      <td>${r.fornecedor || "-"}</td>
-      <td>${r.quantidade_m3 != null ? fmtNum(r.quantidade_m3) : "-"}</td>
+      <td>${escapeHtml(fmtDate(r.data))}</td>
+      <td>${escapeHtml(r.apontador || "-")}</td>
+      <td>${escapeHtml(r.encarregado || "-")}</td>
+      <td>${escapeHtml(r.empreiteiro || "-")}</td>
+      <td>${escapeHtml(r.obra_nome || "-")}</td>
+      <td>${escapeHtml(r.contratante || "-")}</td>
+      <td>${escapeHtml(r.local || "-")}</td>
+      <td>${escapeHtml(r.nf || "-")}</td>
+      <td>${escapeHtml(r.equipamento || "-")}</td>
+      <td>${escapeHtml(r.tipo_concreto || "-")}</td>
+      <td>${escapeHtml(r.fornecedor || "-")}</td>
+      <td>${escapeHtml(r.quantidade_m3 != null ? fmtNum(r.quantidade_m3) : "-")}</td>
     </tr>`;
   });
 
   html += `<tr class="total">
     <td colspan="11">TOTAL</td>
-    <td>${fmtNum(total)} m³</td>
+    <td>${escapeHtml(fmtNum(total))} m³</td>
   </tr>`;
   html += `</table></body></html>`;
 

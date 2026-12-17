@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useSmartBack } from "@/hooks/useSmartBack";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 type ColumnKey =
   | "name"
@@ -139,7 +140,7 @@ function exportPdf(
   const headers = selectedColumns.map((c) => COLUMN_OPTIONS.find((co) => co.key === c)?.label || c);
   const title = reportTitle.trim() || "Relatório Personalizado de Funcionários";
 
-  let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${title}</title><style>
+  let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
     body{font-family:Arial,sans-serif;padding:18px;color:#111827;font-size:12px}
     h1{color:#0f172a;border-bottom:2px solid #0f172a;padding-bottom:6px;font-size:16px;margin-bottom:8px}
     p{margin:4px 0;color:#374151}
@@ -148,16 +149,16 @@ function exportPdf(
     th{background:#f3f4f6;font-weight:700}
     @media print{body{padding:8px}}
   </style></head><body>
-  <h1>👥 ${title}</h1>
-  <p><strong>Gerado em:</strong> ${new Date().toLocaleString("pt-BR")}</p>
-  ${observacao.trim() ? `<p><strong>Observação/Endereço:</strong> ${observacao.trim()}</p>` : ""}
-  <p><strong>Total de funcionários:</strong> ${selectedEmployees.length}</p>
-  <table><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr>`;
+  <h1>👥 ${escapeHtml(title)}</h1>
+  <p><strong>Gerado em:</strong> ${escapeHtml(new Date().toLocaleString("pt-BR"))}</p>
+  ${observacao.trim() ? `<p><strong>Observação/Endereço:</strong> ${escapeHtml(observacao.trim())}</p>` : ""}
+  <p><strong>Total de funcionários:</strong> ${escapeHtml(selectedEmployees.length)}</p>
+  <table><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("")}</tr>`;
 
   selectedEmployees.forEach((employee) => {
     html += "<tr>";
     selectedColumns.forEach((col) => {
-      html += `<td>${valueForColumn(col, employee, checkinDates[employee.id])}</td>`;
+      html += `<td>${escapeHtml(valueForColumn(col, employee, checkinDates[employee.id]))}</td>`;
     });
     html += "</tr>";
   });

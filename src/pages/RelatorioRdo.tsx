@@ -25,6 +25,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import JSZip from "jszip";
 import { RdoTabelaView } from "@/components/relatorios/RdoTabelaView";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 interface RdoItem {
   id: string;
@@ -840,7 +841,7 @@ function exportarPdf(
   sinalizacaoByRdoId?: Record<string, SinalizacaoHorizontalItem[]>,
   dmtByRdoId?: Record<string, DmtInfoItem[]>,
 ) {
-  let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RDO OGS ${ogs}</title><style>
+  let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RDO OGS ${escapeHtml(ogs)}</title><style>
     body{font-family:Arial,sans-serif;margin:0;padding:20px;color:#333;font-size:13px}
     h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:8px;font-size:18px;margin-bottom:4px}
     h2{color:#374151;margin-top:20px;font-size:14px;margin-bottom:6px}
@@ -879,20 +880,20 @@ function exportarPdf(
     const preenchidoRdo = (rdo as any).preenchido_por || "-";
     html += `<h1>📋 RDO - Relatório Diário de Obra</h1>
     <table class="header-table">
-      <tr><th>Data</th><td>${fmtDate(rdo.data)}</td><th>OGS</th><td>${ogs}</td></tr>
-      <tr><th>Cliente</th><td colspan="3">${clienteNome}</td></tr>
-      <tr><th>Status</th><td>${rdo.clima || "-"}</td><th>Tipo</th><td>${rdo.tipo_rdo || "-"}</td></tr>
-      <tr><th>Encarregado</th><td>${encRdo}</td><th>Turno</th><td>${rdo.turno || "-"}</td></tr>
-      <tr><th>Preenchido por</th><td colspan="3">${preenchidoRdo}</td></tr>
+      <tr><th>Data</th><td>${escapeHtml(fmtDate(rdo.data))}</td><th>OGS</th><td>${escapeHtml(ogs)}</td></tr>
+      <tr><th>Cliente</th><td colspan="3">${escapeHtml(clienteNome)}</td></tr>
+      <tr><th>Status</th><td>${escapeHtml(rdo.clima || "-")}</td><th>Tipo</th><td>${escapeHtml(rdo.tipo_rdo || "-")}</td></tr>
+      <tr><th>Encarregado</th><td>${escapeHtml(encRdo)}</td><th>Turno</th><td>${escapeHtml(rdo.turno || "-")}</td></tr>
+      <tr><th>Preenchido por</th><td colspan="3">${escapeHtml(preenchidoRdo)}</td></tr>
     </table>`;
 
     // Efetivo
     if (pessoas.length > 0) {
-      html += `<h2>👷 Efetivo (${pessoas.length})</h2>
-      <p style="font-size:12px;margin:4px 0">Horário: ${entradaGlobal} às ${saidaGlobal}</p>
+      html += `<h2>👷 Efetivo (${escapeHtml(pessoas.length)})</h2>
+      <p style="font-size:12px;margin:4px 0">Horário: ${escapeHtml(entradaGlobal)} às ${escapeHtml(saidaGlobal)}</p>
       <table><tr><th>#</th><th>Nome</th><th>Matrícula</th><th>Função</th><th>Entrada</th><th>Saída</th></tr>`;
       pessoas.forEach((p, i) => {
-        html += `<tr><td>${i + 1}</td><td>${p.nome}</td><td>${p.matricula}</td><td>${p.funcao}</td><td>${p.entrada}</td><td>${p.saida}</td></tr>`;
+        html += `<tr><td>${escapeHtml(i + 1)}</td><td>${escapeHtml(p.nome)}</td><td>${escapeHtml(p.matricula)}</td><td>${escapeHtml(p.funcao)}</td><td>${escapeHtml(p.entrada)}</td><td>${escapeHtml(p.saida)}</td></tr>`;
       });
       html += `</table>`;
     }
@@ -901,12 +902,12 @@ function exportarPdf(
     const empresasTerceiras = Object.entries(terceiros);
     if (empresasTerceiras.length > 0) {
       const totalTerceiros = empresasTerceiras.reduce((sum, [, nomes]) => sum + nomes.length, 0);
-      html += `<h2>👷‍♂️ Efetivo Terceirizado (${totalTerceiros})</h2>
+      html += `<h2>👷‍♂️ Efetivo Terceirizado (${escapeHtml(totalTerceiros)})</h2>
       <table><tr><th>#</th><th>Empresa</th><th>Funcionário</th></tr>`;
       let idxTerceiro = 1;
       empresasTerceiras.forEach(([empresa, nomes]) => {
         nomes.forEach((nome) => {
-          html += `<tr><td>${idxTerceiro++}</td><td>${empresa || "-"}</td><td>${nome || "-"}</td></tr>`;
+          html += `<tr><td>${escapeHtml(idxTerceiro++)}</td><td>${escapeHtml(empresa || "-")}</td><td>${escapeHtml(nome || "-")}</td></tr>`;
         });
       });
       html += `</table>`;
@@ -914,14 +915,14 @@ function exportarPdf(
 
     if ((rdo.observacoes_gerais || "").trim()) {
       html += `<h2>📝 Observações Gerais</h2>
-      <div style="background:#f9fafb;border-left:4px solid #1d4ed8;padding:12px 16px;margin:8px 0 12px;border-radius:0 8px 8px 0;white-space:pre-wrap">${rdo.observacoes_gerais}</div>`;
+      <div style="background:#f9fafb;border-left:4px solid #1d4ed8;padding:12px 16px;margin:8px 0 12px;border-radius:0 8px 8px 0;white-space:pre-wrap">${escapeHtml(rdo.observacoes_gerais)}</div>`;
     }
 
     // Equipamentos
     if (equipamentos.length > 0) {
-      html += `<h3>Equipamentos (${equipamentos.length})</h3><table><tr><th>Frota/CC</th><th>Equipamento</th><th>Modelo</th><th>Empresa</th></tr>`;
+      html += `<h3>Equipamentos (${escapeHtml(equipamentos.length)})</h3><table><tr><th>Frota/CC</th><th>Equipamento</th><th>Modelo</th><th>Empresa</th></tr>`;
       equipamentos.forEach(e => {
-        html += `<tr><td>${labelFrotaEquip(e)}</td><td>${e.sub_tipo || e.tipo || e.categoria || "-"}</td><td>${labelModeloEquip(e)}</td><td>${e.empresa_dona || "-"}</td></tr>`;
+        html += `<tr><td>${escapeHtml(labelFrotaEquip(e))}</td><td>${escapeHtml(e.sub_tipo || e.tipo || e.categoria || "-")}</td><td>${escapeHtml(labelModeloEquip(e))}</td><td>${escapeHtml(e.empresa_dona || "-")}</td></tr>`;
       });
       html += `</table>`;
     }
@@ -932,9 +933,9 @@ function exportarPdf(
       html += `<h2>📄 Notas Fiscais de Massa</h2>
       <table><tr><th>NF</th><th>Placa</th><th>Usina/Fornecedor</th><th>Tonelagem</th><th>Material</th></tr>`;
       nfMassa.forEach(n => {
-        html += `<tr><td>${n.nf || "-"}</td><td>${n.placa || "-"}</td><td>${n.usina || "-"}</td><td>${n.tonelagem != null ? fmtNum(n.tonelagem, 2) : "-"}</td><td>${n.tipo_material || "-"}</td></tr>`;
+        html += `<tr><td>${escapeHtml(n.nf || "-")}</td><td>${escapeHtml(n.placa || "-")}</td><td>${escapeHtml(n.usina || "-")}</td><td>${escapeHtml(n.tonelagem != null ? fmtNum(n.tonelagem, 2) : "-")}</td><td>${escapeHtml(n.tipo_material || "-")}</td></tr>`;
       });
-      html += `<tr style="font-weight:bold;background:#f3f4f6"><td colspan="3">TOTAL</td><td>${fmtNum(totalTon, 2)}</td><td></td></tr></table>`;
+      html += `<tr style="font-weight:bold;background:#f3f4f6"><td colspan="3">TOTAL</td><td>${escapeHtml(fmtNum(totalTon, 2))}</td><td></td></tr></table>`;
     }
 
     // Produção
@@ -944,9 +945,9 @@ function exportarPdf(
       html += `<h2>🛣️ Produção do Dia</h2>
       <table><tr><th>Serviço</th><th>Sentido/Faixa</th><th>Est.Ini</th><th>Est.Fim</th><th>Comp(m)</th><th>Larg(m)</th><th>Área(m²)</th><th>Esp(cm)</th><th>Volume(m³)</th><th>Densidade</th><th>Ton</th></tr>`;
       producao.forEach(p => {
-        html += `<tr><td>${p.tipo_servico || "-"}</td><td>${p.sentido_faixa || p.sentido || "-"}</td><td>${p.estaca_inicial || p.km_inicial || "-"}</td><td>${p.estaca_final || p.km_final || "-"}</td><td>${p.comprimento_m || "-"}</td><td>${p.largura_m || "-"}</td><td>${p.area_m2 ? fmtNum(toNumLib(p.area_m2), 2) : "-"}</td><td>${p.espessura_cm || "-"}</td><td>${p.volume_m3 ? fmtNum(toNumLib(p.volume_m3), 2) : "-"}</td><td>${p.densidade ? fmtNum(toNumLib(p.densidade), 2) : "-"}</td><td>${p.tonelagem != null ? fmtNum(toNumLib(p.tonelagem), 2) : "-"}</td></tr>`;
+        html += `<tr><td>${escapeHtml(p.tipo_servico || "-")}</td><td>${escapeHtml(p.sentido_faixa || p.sentido || "-")}</td><td>${escapeHtml(p.estaca_inicial || p.km_inicial || "-")}</td><td>${escapeHtml(p.estaca_final || p.km_final || "-")}</td><td>${escapeHtml(p.comprimento_m || "-")}</td><td>${escapeHtml(p.largura_m || "-")}</td><td>${escapeHtml(p.area_m2 ? fmtNum(toNumLib(p.area_m2), 2) : "-")}</td><td>${escapeHtml(p.espessura_cm || "-")}</td><td>${escapeHtml(p.volume_m3 ? fmtNum(toNumLib(p.volume_m3), 2) : "-")}</td><td>${escapeHtml(p.densidade ? fmtNum(toNumLib(p.densidade), 2) : "-")}</td><td>${escapeHtml(p.tonelagem != null ? fmtNum(toNumLib(p.tonelagem), 2) : "-")}</td></tr>`;
       });
-      html += `<tr style="font-weight:bold;background:#f3f4f6"><td colspan="6">TOTAL</td><td>${fmtNum(totalArea, 2)}</td><td></td><td></td><td></td><td>${fmtNum(totalTonProd, 2)}</td></tr></table>`;
+      html += `<tr style="font-weight:bold;background:#f3f4f6"><td colspan="6">TOTAL</td><td>${escapeHtml(fmtNum(totalArea, 2))}</td><td></td><td></td><td></td><td>${escapeHtml(fmtNum(totalTonProd, 2))}</td></tr></table>`;
     }
 
     if (sinalizacao.length > 0) {
@@ -962,16 +963,16 @@ function exportarPdf(
         const comp = Number(s.comprimento_m || 0);
         const larg = Number(s.largura_m || 0);
         const area = comp > 0 && larg > 0 ? comp * larg : null;
-        html += `<tr><td>${s.tipo || "-"}</td><td>${s.sentido || "-"}</td><td>${s.faixa || "-"}</td><td>${s.estaca_inicial || "-"}</td><td>${s.estaca_final || "-"}</td><td>${s.quantidade != null ? fmtNum(Number(s.quantidade), 2) : "-"}</td><td>${s.quantidade_taxas != null ? fmtNum(Number(s.quantidade_taxas), 2) : "-"}</td><td>${s.comprimento_m != null ? fmtNum(Number(s.comprimento_m), 2) : "-"}</td><td>${s.largura_m != null ? fmtNum(Number(s.largura_m), 2) : "-"}</td><td>${area != null ? fmtNum(area, 2) : "-"}</td></tr>`;
+        html += `<tr><td>${escapeHtml(s.tipo || "-")}</td><td>${escapeHtml(s.sentido || "-")}</td><td>${escapeHtml(s.faixa || "-")}</td><td>${escapeHtml(s.estaca_inicial || "-")}</td><td>${escapeHtml(s.estaca_final || "-")}</td><td>${escapeHtml(s.quantidade != null ? fmtNum(Number(s.quantidade), 2) : "-")}</td><td>${escapeHtml(s.quantidade_taxas != null ? fmtNum(Number(s.quantidade_taxas), 2) : "-")}</td><td>${escapeHtml(s.comprimento_m != null ? fmtNum(Number(s.comprimento_m), 2) : "-")}</td><td>${escapeHtml(s.largura_m != null ? fmtNum(Number(s.largura_m), 2) : "-")}</td><td>${escapeHtml(area != null ? fmtNum(area, 2) : "-")}</td></tr>`;
       });
-      html += `<tr style="font-weight:bold;background:#eff6ff"><td colspan="9">TOTAL ÁREA</td><td>${fmtNum(totalAreaSinalizacao, 2)}</td></tr></table>`;
+      html += `<tr style="font-weight:bold;background:#eff6ff"><td colspan="9">TOTAL ÁREA</td><td>${escapeHtml(fmtNum(totalAreaSinalizacao, 2))}</td></tr></table>`;
     }
 
     if (infosDmt.length > 0) {
       html += `<h2>📏 Informações de DMT</h2>
       <table><tr><th>#</th><th>DMT Usina (km)</th><th>DMT Canteiro (km)</th></tr>`;
       infosDmt.forEach((d, idx) => {
-        html += `<tr><td>${idx + 1}</td><td>${d.dmt_usina_km != null ? fmtNum(Number(d.dmt_usina_km), 2) : "-"}</td><td>${d.dmt_canteiro_km != null ? fmtNum(Number(d.dmt_canteiro_km), 2) : "-"}</td></tr>`;
+        html += `<tr><td>${escapeHtml(idx + 1)}</td><td>${escapeHtml(d.dmt_usina_km != null ? fmtNum(Number(d.dmt_usina_km), 2) : "-")}</td><td>${escapeHtml(d.dmt_canteiro_km != null ? fmtNum(Number(d.dmt_canteiro_km), 2) : "-")}</td></tr>`;
       });
       html += `</table>`;
     }

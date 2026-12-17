@@ -11,6 +11,7 @@ import { useNavigationTrail } from "@/hooks/useNavigationTrail";
 import { NavigationTrail } from "@/components/navigation/NavigationTrail";
 import { supabase } from "@/integrations/supabase/client";
 import { fmtNum as fmtNumLib, fmtNumCsv as fmtNumCsvLib } from "@/lib/fmt";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 interface AbastecimentoRow {
   id: string;
@@ -118,24 +119,24 @@ function exportarPdf(fleet: string, rows: AbastecimentoRow[], ini: string, fim: 
     @media print{body{padding:8px}}
   </style></head><body>
   <h1>⛽ Relatório de Abastecimento</h1>
-  <p><strong>${fleet === "TODAS" ? "Todas as Frotas" : `Frota: ${fleet}`}</strong> &nbsp;|&nbsp; Período: ${fmtDate(ini)} a ${fmtDate(fim)}</p>
+  <p><strong>${fleet === "TODAS" ? "Todas as Frotas" : `Frota: ${escapeHtml(fleet)}`}</strong> &nbsp;|&nbsp; Período: ${escapeHtml(fmtDate(ini))} a ${escapeHtml(fmtDate(fim))}</p>
   <table>
     <tr><th>Data</th><th>Frota</th><th>Tipo</th><th>Litros</th><th>Horímetro</th><th>Odômetro</th><th>OGS</th><th>Local</th><th>Fornecedor</th></tr>`;
   rows.forEach(r => {
     const { num, local } = splitOgs(r.ogs);
     html += `<tr>
-      <td>${fmtDate(r.data)}</td>
-      <td>${r.equipment_fleet || "-"}</td>
-      <td>${r.equipment_type || "-"}</td>
-      <td>${r.litros != null ? fmtNumLib(r.litros) : "-"}</td>
-      <td>${r.horimetro != null ? r.horimetro : "-"}</td>
-      <td>${r.km_odometro != null ? r.km_odometro : "-"}</td>
-      <td>${num}</td>
-      <td>${local}</td>
-      <td>${r.fornecedor || "-"}</td>
+      <td>${escapeHtml(fmtDate(r.data))}</td>
+      <td>${escapeHtml(r.equipment_fleet || "-")}</td>
+      <td>${escapeHtml(r.equipment_type || "-")}</td>
+      <td>${escapeHtml(r.litros != null ? fmtNumLib(r.litros) : "-")}</td>
+      <td>${escapeHtml(r.horimetro != null ? r.horimetro : "-")}</td>
+      <td>${escapeHtml(r.km_odometro != null ? r.km_odometro : "-")}</td>
+      <td>${escapeHtml(num)}</td>
+      <td>${escapeHtml(local)}</td>
+      <td>${escapeHtml(r.fornecedor || "-")}</td>
     </tr>`;
   });
-  html += `<tr class="total"><td colspan="3">TOTAL</td><td>${fmtNumLib(total)} L</td><td colspan="5"></td></tr>`;
+  html += `<tr class="total"><td colspan="3">TOTAL</td><td>${escapeHtml(fmtNumLib(total))} L</td><td colspan="5"></td></tr>`;
   html += `</table></body></html>`;
 
   const win = window.open("", "_blank");

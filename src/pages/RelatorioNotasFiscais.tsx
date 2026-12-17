@@ -6,6 +6,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, FileText, FileSpreadsheet, Printer } from "lucide-react";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 function fmtDate(d: string) {
   if (!d) return "";
@@ -135,29 +136,29 @@ function exportarPdf(ogs: string, dataIni: string, dataFim: string, rows: NfRow[
     @media print{body{padding:8px}}
   </style></head><body>
   <h1>📋 Relatório de Notas Fiscais de Massa</h1>
-  <p class="period"><strong>Período:</strong> ${fmtDate(dataIni)} a ${fmtDate(dataFim)}</p>
+  <p class="period"><strong>Período:</strong> ${escapeHtml(fmtDate(dataIni))} a ${escapeHtml(fmtDate(dataFim))}</p>
   <table>
     <tr><th>Data</th><th>Apontador</th><th>Encarregado</th><th>OGS</th><th>Contratante</th><th>Local</th><th>NF</th><th>Placa</th><th>Usina</th><th>Tipo Material</th><th>Tonelagem(t)</th></tr>`;
   
   rows.forEach(r => {
     html += `<tr>
-      <td>${fmtDate(r.data)}</td>
-      <td>${r.apontador || "-"}</td>
-      <td>${r.encarregado || "-"}</td>
-      <td>${r.obra_nome || "-"}</td>
-      <td>${r.contratante || "-"}</td>
-      <td>${r.local || "-"}</td>
-      <td>${nfComPrefixo(r.nf, r.usina)}</td>
-      <td>${r.placa || "-"}</td>
-      <td>${r.usina || "-"}</td>
-      <td>${r.tipo_material || "-"}</td>
-      <td>${r.tonelagem != null ? fmtNum(r.tonelagem) : "-"}</td>
+      <td>${escapeHtml(fmtDate(r.data))}</td>
+      <td>${escapeHtml(r.apontador || "-")}</td>
+      <td>${escapeHtml(r.encarregado || "-")}</td>
+      <td>${escapeHtml(r.obra_nome || "-")}</td>
+      <td>${escapeHtml(r.contratante || "-")}</td>
+      <td>${escapeHtml(r.local || "-")}</td>
+      <td>${escapeHtml(nfComPrefixo(r.nf, r.usina))}</td>
+      <td>${escapeHtml(r.placa || "-")}</td>
+      <td>${escapeHtml(r.usina || "-")}</td>
+      <td>${escapeHtml(r.tipo_material || "-")}</td>
+      <td>${escapeHtml(r.tonelagem != null ? fmtNum(r.tonelagem) : "-")}</td>
     </tr>`;
   });
   
   html += `<tr class="total">
     <td colspan="10">TOTAL</td>
-    <td>${fmtNum(total)} t</td>
+    <td>${escapeHtml(fmtNum(total))} t</td>
   </tr>`;
   html += `</table></body></html>`;
 

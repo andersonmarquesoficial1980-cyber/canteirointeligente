@@ -12,6 +12,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 interface Funcionario { id: string; nome: string; funcao: string; matricula: string; equipe: string; }
 interface Registro {
@@ -2330,7 +2331,7 @@ export default function BancoHoras() {
     const totalDepois = Number(comparativoAjustes.reduce((a, b) => a + b.total_depois, 0).toFixed(2));
     const reducaoTotal = Number(comparativoAjustes.reduce((a, b) => a + b.reducao_total, 0).toFixed(2));
 
-    let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Conferência de Ponto PDF - Antes/Depois ${mes}</title><style>
+    let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Conferência de Ponto PDF - Antes/Depois ${escapeHtml(mes)}</title><style>
       body{font-family:Arial,sans-serif;padding:16px;color:#111827;font-size:12px}
       h1{font-size:18px;color:#1d4ed8;margin:0 0 6px 0}
       p{margin:2px 0 10px 0;color:#374151}
@@ -2344,12 +2345,12 @@ export default function BancoHoras() {
     </style></head><body>`;
 
     html += `<h1>Conferência de Ponto PDF — Comparativo Antes/Depois</h1>`;
-    html += `<p><strong>Competência:</strong> ${mes} (${fmtDate(competenciaAtual)})</p>`;
+    html += `<p><strong>Competência:</strong> ${escapeHtml(mes)} (${escapeHtml(fmtDate(competenciaAtual))})</p>`;
     html += `<div class="kpi">
-      <div><strong>Colaboradores ajustados</strong><br/>${comparativoAjustes.length}</div>
-      <div><strong>HE Antes</strong><br/>${fmtDec(totalAntes)} h</div>
-      <div><strong>HE Depois</strong><br/>${fmtDec(totalDepois)} h</div>
-      <div><strong>Redução Total</strong><br/>${fmtDec(reducaoTotal)} h</div>
+      <div><strong>Colaboradores ajustados</strong><br/>${escapeHtml(comparativoAjustes.length)}</div>
+      <div><strong>HE Antes</strong><br/>${escapeHtml(fmtDec(totalAntes))} h</div>
+      <div><strong>HE Depois</strong><br/>${escapeHtml(fmtDec(totalDepois))} h</div>
+      <div><strong>Redução Total</strong><br/>${escapeHtml(fmtDec(reducaoTotal))} h</div>
     </div>`;
 
     html += `<table><tr>
@@ -2361,17 +2362,17 @@ export default function BancoHoras() {
 
     comparativoAjustes.forEach((r) => {
       html += `<tr>
-        <td>${r.colaborador}</td>
-        <td>${r.equipe} · ${r.funcao}</td>
-        <td class="num">${fmtDec(r.he70_antes)}</td>
-        <td class="num">${fmtDec(r.he70_depois)}</td>
-        <td class="num">${fmtDec(r.he100_antes)}</td>
-        <td class="num">${fmtDec(r.he100_depois)}</td>
-        <td class="num">${fmtDec(r.total_antes)}</td>
-        <td class="num">${fmtDec(r.total_depois)}</td>
-        <td class="num">${fmtDec(r.reducao_total)}</td>
-        <td>${r.motivo}</td>
-        <td>${fmtDateTime(r.atualizado_em)}</td>
+        <td>${escapeHtml(r.colaborador)}</td>
+        <td>${escapeHtml(r.equipe)} · ${escapeHtml(r.funcao)}</td>
+        <td class="num">${escapeHtml(fmtDec(r.he70_antes))}</td>
+        <td class="num">${escapeHtml(fmtDec(r.he70_depois))}</td>
+        <td class="num">${escapeHtml(fmtDec(r.he100_antes))}</td>
+        <td class="num">${escapeHtml(fmtDec(r.he100_depois))}</td>
+        <td class="num">${escapeHtml(fmtDec(r.total_antes))}</td>
+        <td class="num">${escapeHtml(fmtDec(r.total_depois))}</td>
+        <td class="num">${escapeHtml(fmtDec(r.reducao_total))}</td>
+        <td>${escapeHtml(r.motivo)}</td>
+        <td>${escapeHtml(fmtDateTime(r.atualizado_em))}</td>
       </tr>`;
     });
 

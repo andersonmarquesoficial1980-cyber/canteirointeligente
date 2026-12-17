@@ -7,6 +7,7 @@ import { useEquipamentoTipos } from "@/hooks/useEquipamentoTipos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Search, Wrench, FileSpreadsheet, Printer } from "lucide-react";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 function fmtDate(d: string): string {
   if (!d) return "";
@@ -153,23 +154,23 @@ function exportarPdf(filterType: FilterType, filterValue: string, dataIni: strin
     @media print{body{padding:8px}}
   </style></head><body>
   <h1>🔧 Localização de Equipamentos (RDO)</h1>
-  <p class="period"><strong>Período:</strong> ${fmtDate(dataIni)} a ${fmtDate(dataFim)}</p>
-  <p class="meta"><strong>Filtro:</strong> ${filterType.toUpperCase()} = ${filterValue}</p>
-  <p class="meta"><strong>Total de Registros:</strong> ${rows.length}</p>
+  <p class="period"><strong>Período:</strong> ${escapeHtml(fmtDate(dataIni))} a ${escapeHtml(fmtDate(dataFim))}</p>
+  <p class="meta"><strong>Filtro:</strong> ${escapeHtml(filterType.toUpperCase())} = ${escapeHtml(filterValue)}</p>
+  <p class="meta"><strong>Total de Registros:</strong> ${escapeHtml(rows.length)}</p>
   <table>
     <tr><th>Data</th><th>Apontador</th><th>Encarregado</th><th>OGS</th><th>Contratante</th><th>Local</th><th>Frota/CC</th><th>Equipamento</th><th>Empresa</th></tr>`;
   
   rows.forEach(r => {
     html += `<tr>
-      <td>${fmtDate(r.data)}</td>
-      <td>${r.apontador || "-"}</td>
-      <td>${r.encarregado || "-"}</td>
-      <td>${r.ogs || "-"}</td>
-      <td>${r.contratante || "-"}</td>
-      <td>${r.local || "-"}</td>
-      <td>${r.frota_label || r.frota || "-"}</td>
-      <td>${r.equipamento_info || "-"}</td>
-      <td>${r.empresa || "-"}</td>
+      <td>${escapeHtml(fmtDate(r.data))}</td>
+      <td>${escapeHtml(r.apontador || "-")}</td>
+      <td>${escapeHtml(r.encarregado || "-")}</td>
+      <td>${escapeHtml(r.ogs || "-")}</td>
+      <td>${escapeHtml(r.contratante || "-")}</td>
+      <td>${escapeHtml(r.local || "-")}</td>
+      <td>${escapeHtml(r.frota_label || r.frota || "-")}</td>
+      <td>${escapeHtml(r.equipamento_info || "-")}</td>
+      <td>${escapeHtml(r.empresa || "-")}</td>
     </tr>`;
   });
   

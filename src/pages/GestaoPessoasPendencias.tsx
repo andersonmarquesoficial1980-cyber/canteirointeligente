@@ -7,6 +7,7 @@ import { useSmartBack } from "@/hooks/useSmartBack";
 import { useToast } from "@/hooks/use-toast";
 import { ProgramarFeriasPorFuncionario } from "@/components/gestaoPessoas/ProgramarFeriasModal";
 import { isPendenciaFerias } from "@/lib/feriasPendencia";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 interface Pendencia {
   id: string;
@@ -136,16 +137,16 @@ function imprimirPendencias(rows: Pendencia[]) {
           : `Tipo informado: ${String(p.payload?.outro_tipo_solicitacao || "—")}`;
 
       return `<tr>
-        <td>${String(p.employee?.name || "—")}</td>
-        <td>${String(p.employee?.matricula || "—")}</td>
-        <td>${TIPO_LABEL[p.tipo]}</td>
-        <td>${STATUS_LABEL[p.status]}</td>
-        <td>${p.prioridade.toUpperCase()}</td>
-        <td>${fmtDate(p.data_efetiva)}</td>
-        <td>${new Date(p.created_at).toLocaleDateString("pt-BR")}</td>
-        <td>${String(p.solicitado_por_nome || "—")}</td>
-        <td>${String(p.justificativa || "—")}</td>
-        <td>${detalhe}</td>
+        <td>${escapeHtml(String(p.employee?.name || "—"))}</td>
+        <td>${escapeHtml(String(p.employee?.matricula || "—"))}</td>
+        <td>${escapeHtml(TIPO_LABEL[p.tipo])}</td>
+        <td>${escapeHtml(STATUS_LABEL[p.status])}</td>
+        <td>${escapeHtml(p.prioridade.toUpperCase())}</td>
+        <td>${escapeHtml(fmtDate(p.data_efetiva))}</td>
+        <td>${escapeHtml(new Date(p.created_at).toLocaleDateString("pt-BR"))}</td>
+        <td>${escapeHtml(String(p.solicitado_por_nome || "—"))}</td>
+        <td>${escapeHtml(String(p.justificativa || "—"))}</td>
+        <td>${escapeHtml(detalhe)}</td>
       </tr>`;
     })
     .join("");
@@ -160,7 +161,7 @@ function imprimirPendencias(rows: Pendencia[]) {
     th{background:#f3f4f6}
   </style></head><body>
   <h1>Pendências de Funcionários</h1>
-  <p>Gerado em ${new Date().toLocaleString("pt-BR")} · Total: ${rows.length}</p>
+  <p>Gerado em ${escapeHtml(new Date().toLocaleString("pt-BR"))} · Total: ${escapeHtml(rows.length)}</p>
   <table>
     <thead>
       <tr><th>Funcionário</th><th>Matrícula</th><th>Tipo</th><th>Status</th><th>Prioridade</th><th>Data efetiva</th><th>Abertura</th><th>Solicitado por</th><th>Justificativa</th><th>Detalhe</th></tr>

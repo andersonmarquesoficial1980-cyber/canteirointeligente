@@ -6,6 +6,7 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ArrowLeft, Construction, FileSpreadsheet, Printer, Search } from "lucide-react";
+import { escapeHtml } from "@/lib/escapeHtml";
 
 function fmtDate(d: string) {
   if (!d) return "";
@@ -150,7 +151,7 @@ function exportarPdf(dataIni: string, dataFim: string, rows: InfraRow[], filtros
     @media print{body{padding:6px}}
   </style></head><body>
   <h1>🏗️ Relatório de Produção de Infraestrutura</h1>
-  <p class="info"><strong>Período:</strong> ${fmtDate(dataIni)} a ${fmtDate(dataFim)}${filtros ? ` &nbsp;|&nbsp; <strong>Filtros:</strong> ${filtros}` : ""}</p>
+  <p class="info"><strong>Período:</strong> ${escapeHtml(fmtDate(dataIni))} a ${escapeHtml(fmtDate(dataFim))}${filtros ? ` &nbsp;|&nbsp; <strong>Filtros:</strong> ${escapeHtml(filtros)}` : ""}</p>
   <table>
     <tr>
       <th>Data</th><th>Apontador</th><th>OGS</th><th>Local</th>
@@ -165,30 +166,30 @@ function exportarPdf(dataIni: string, dataFim: string, rows: InfraRow[], filtros
     const area = getArea(r);
     const vol = getVol(r);
     html += `<tr>
-      <td>${fmtDate(r.data)}</td>
-      <td>${r.apontador || "-"}</td>
-      <td>${r.obra_nome || "-"}</td>
-      <td>${r.local || "-"}</td>
-      <td>${r.tipo_servico || "-"}</td>
-      <td>${sentido}</td>
-      <td>${faixa}</td>
-      <td>${getEstacaInicial(r)}</td>
-      <td>${getEstacaFinal(r)}</td>
-      <td>${r.is_retrabalho ? "SIM" : "NÃO"}</td>
-      <td class="num">${getComp(r) != null ? fmtNum(getComp(r)!) : "-"}</td>
-      <td class="num">${r.largura_m != null ? fmtNum(r.largura_m, 3) : "-"}</td>
-      <td class="num">${area != null ? fmtNum(area) : "-"}</td>
-      <td class="num">${r.espessura_cm != null ? fmtNum(r.espessura_cm, 3) : "-"}</td>
-      <td class="num">${vol != null ? fmtNum(vol, 3) : "-"}</td>
-      <td class="num">${area != null ? fmtNum(area) : "-"}</td>
+      <td>${escapeHtml(fmtDate(r.data))}</td>
+      <td>${escapeHtml(r.apontador || "-")}</td>
+      <td>${escapeHtml(r.obra_nome || "-")}</td>
+      <td>${escapeHtml(r.local || "-")}</td>
+      <td>${escapeHtml(r.tipo_servico || "-")}</td>
+      <td>${escapeHtml(sentido)}</td>
+      <td>${escapeHtml(faixa)}</td>
+      <td>${escapeHtml(getEstacaInicial(r))}</td>
+      <td>${escapeHtml(getEstacaFinal(r))}</td>
+      <td>${escapeHtml(r.is_retrabalho ? "SIM" : "NÃO")}</td>
+      <td class="num">${escapeHtml(getComp(r) != null ? fmtNum(getComp(r)!) : "-")}</td>
+      <td class="num">${escapeHtml(r.largura_m != null ? fmtNum(r.largura_m, 3) : "-")}</td>
+      <td class="num">${escapeHtml(area != null ? fmtNum(area) : "-")}</td>
+      <td class="num">${escapeHtml(r.espessura_cm != null ? fmtNum(r.espessura_cm, 3) : "-")}</td>
+      <td class="num">${escapeHtml(vol != null ? fmtNum(vol, 3) : "-")}</td>
+      <td class="num">${escapeHtml(area != null ? fmtNum(area) : "-")}</td>
     </tr>`;
   });
 
   html += `<tr class="total">
     <td colspan="12">TOTAL GERAL</td>
-    <td class="num">${fmtNum(totalArea)}</td>
+    <td class="num">${escapeHtml(fmtNum(totalArea))}</td>
     <td></td><td></td>
-    <td class="num">${fmtNum(totalArea)}</td>
+    <td class="num">${escapeHtml(fmtNum(totalArea))}</td>
   </tr>`;
   html += `</table></body></html>`;
 
