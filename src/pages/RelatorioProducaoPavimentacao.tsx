@@ -457,9 +457,9 @@ export default function RelatorioProducaoPavimentacao() {
             ) : (
               <div className="space-y-3">
                 {/* Barra de resumo + botões */}
-                <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 flex items-center justify-between flex-wrap gap-3">
+                <div className="bg-operational/5 border border-operational/20 rounded-xl px-4 py-3 flex items-center justify-between flex-wrap gap-3">
                   <div>
-                    <p className="text-sm font-bold text-primary">
+                    <p className="text-sm font-bold text-operational">
                       {rows.length} linha{rows.length !== 1 ? "s" : ""} encontrada{rows.length !== 1 ? "s" : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">
@@ -509,7 +509,7 @@ export default function RelatorioProducaoPavimentacao() {
                           <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Área(m²)</th>
                           <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Esp(cm)</th>
                           <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap">Volume(m³)</th>
-                          <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap bg-primary/10 text-primary">TOTAL</th>
+                          <th className="text-right px-3 py-2.5 border-b border-border font-semibold whitespace-nowrap bg-operational/10 text-operational">TOTAL</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -543,17 +543,17 @@ export default function RelatorioProducaoPavimentacao() {
                               <td className="px-3 py-2 border-b border-border/50 text-right font-medium">{area != null ? fmtNum(area) : "-"}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-right">{r.espessura_cm != null ? fmtNum(r.espessura_cm, 3) : "-"}</td>
                               <td className="px-3 py-2 border-b border-border/50 text-right">{vol != null ? fmtNum(vol, 3) : "-"}</td>
-                              <td className="px-3 py-2 border-b border-border/50 text-right font-bold text-primary bg-primary/5">{area != null ? fmtNum(area) : "-"}</td>
+                              <td className="px-3 py-2 border-b border-border/50 text-right font-bold text-operational bg-operational/5">{area != null ? fmtNum(area) : "-"}</td>
                             </tr>
                           );
                         })}
                         {/* Linha de total */}
                         <tr className="bg-muted/50 font-bold">
                           <td colSpan={12} className="px-3 py-2.5 text-right font-bold">TOTAL GERAL</td>
-                          <td className="px-3 py-2.5 text-right text-primary">{fmtNum(totalArea)}</td>
+                          <td className="px-3 py-2.5 text-right text-operational">{fmtNum(totalArea)}</td>
                           <td className="px-3 py-2.5"></td>
                           <td className="px-3 py-2.5"></td>
-                          <td className="px-3 py-2.5 text-right text-primary bg-primary/10">{fmtNum(totalArea)} m²</td>
+                          <td className="px-3 py-2.5 text-right text-operational bg-operational/10">{fmtNum(totalArea)} m²</td>
                         </tr>
                       </tbody>
                     </table>

@@ -250,7 +250,7 @@ export default function ReuniaoPessoas() {
           <p style={{ fontSize: 12, color: "#64748b", margin: 0 }}>
             {loading ? "Carregando…" : `${linhas.length} pessoa(s)`} · último apontamento = última presença em RDO, diário, RDO Técnico ou Programador nos últimos {JANELA_DIAS} dias
             {atualizadoEm ? ` · atualizado ${atualizadoEm.toLocaleTimeString("pt-BR")}` : ""}
-            {" · "}<button type="button" onClick={() => void carregar()} style={{ color: "#2563eb", fontWeight: 600, cursor: "pointer", background: "none", border: "none", padding: 0 }}>atualizar</button>
+            {" · "}<button type="button" onClick={() => void carregar()} style={{ color: "hsl(var(--primary))", fontWeight: 600, cursor: "pointer", background: "none", border: "none", padding: 0 }}>atualizar</button>
           </p>
 
           <div style={{ flex: 1, overflow: "auto", background: "#fff", borderRadius: 14, boxShadow: "0 2px 12px rgba(0,0,0,.07)" }}>

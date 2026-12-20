@@ -319,7 +319,7 @@ export default function UnifiedEquipmentView() {
             ) : (
               <div className="bg-card rounded-xl border border-border overflow-hidden">
                 <div className="px-4 py-3 border-b border-border flex items-center justify-between flex-wrap gap-2">
-                  <p className="text-sm font-bold text-primary">📊 {tab.label} — {consolidatedRows.length} registros</p>
+                  <p className="text-sm font-bold text-operational">📊 {tab.label} — {consolidatedRows.length} registros</p>
                   <div className="flex items-center gap-2">
                     {consolidatedRows.some(r => r.meterMismatch) && (
                       <Badge variant="outline" className="text-[10px] border-orange-500 text-orange-500 gap-1">

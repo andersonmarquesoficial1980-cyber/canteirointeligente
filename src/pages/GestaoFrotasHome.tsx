@@ -1320,7 +1320,7 @@ export default function GestaoFrotasHome() {
                       if (!med) return null;
                       return (
                         <div className="flex items-center gap-1 mt-1">
-                          <span className="text-[10px] font-semibold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+                          <span className="text-[10px] font-semibold text-operational bg-operational/10 px-2 py-0.5 rounded-full">
                             {med.tipo === "odômetro" ? "📍" : "⏱"} {med.tipo === "odômetro" ? `${med.valor.toLocaleString("pt-BR")} km` : `${med.valor.toLocaleString("pt-BR")} h`}
                           </span>
                           <span className="text-[10px] text-muted-foreground">em {fmtDate(med.data)}</span>

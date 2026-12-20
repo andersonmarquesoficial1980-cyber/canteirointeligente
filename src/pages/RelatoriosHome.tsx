@@ -362,11 +362,11 @@ export default function RelatoriosHome() {
           <>
             <button
               onClick={() => navigate(withReturnTo(`/equipamentos/exportar-protheus${origemQueryPrefix}`))}
-              className="w-full flex items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 hover:bg-blue-100 transition-colors text-left"
+              className="w-full flex items-center gap-3 rounded-xl border border-primary/30 bg-accent px-4 py-3 hover:bg-primary/10 transition-colors text-left"
             >
               <FileSpreadsheet className="w-6 h-6 text-primary shrink-0" aria-hidden="true" />
               <div className="flex-1">
-                <p className="text-sm font-bold text-blue-700">Exportar para Protheus</p>
+                <p className="text-sm font-bold text-accent-foreground">Exportar para Protheus</p>
                 <p className="text-xs text-muted-foreground">Exportação de diários para o ERP</p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground/40" />

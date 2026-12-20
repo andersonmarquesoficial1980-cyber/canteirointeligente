@@ -270,7 +270,7 @@ export default function EquipmentHome() {
               <Truck className="w-5 h-5 text-primary" />
               <h2 className="text-lg font-display font-extrabold text-[hsl(215_80%_22%)]">Ordens de Transporte</h2>
               {ordens.length > 0 && (
-                <span className="text-xs bg-primary/10 text-primary font-bold rounded-full px-2 py-0.5">{ordens.length}</span>
+                <span className="text-xs bg-operational/10 text-operational font-bold rounded-full px-2 py-0.5">{ordens.length}</span>
               )}
             </div>
             {ordens.length === 0 ? (

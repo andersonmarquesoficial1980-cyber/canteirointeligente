@@ -129,19 +129,19 @@ export default function StepManchaAreia({ entries, onChange }: StepManchaAreiaPr
 
             {/* Auto-calculated */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
+              <div className="bg-operational/10 border border-operational/30 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">Dm</p>
-                <p className="text-xl font-bold text-primary">
+                <p className="text-xl font-bold text-operational">
                   {dm !== null ? dm.toFixed(1) : "—"}
                 </p>
-                <p className="text-xs text-primary/70">mm</p>
+                <p className="text-xs text-operational/70">mm</p>
               </div>
-              <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
+              <div className="bg-operational/10 border border-operational/30 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">Hs</p>
-                <p className="text-xl font-bold text-primary">
+                <p className="text-xl font-bold text-operational">
                   {hs !== null ? hs.toFixed(2) : "—"}
                 </p>
-                <p className="text-xs text-primary/70">mm</p>
+                <p className="text-xs text-operational/70">mm</p>
               </div>
             </div>
           </div>

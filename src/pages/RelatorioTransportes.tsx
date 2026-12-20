@@ -331,7 +331,7 @@ export default function RelatorioTransportes() {
                           <p className="text-xs text-muted-foreground">{d.operator_name} • Prancha: {d.attachment_type || "—"} • Turno: {d.period}</p>
                           {(kmIni > 0 || kmFin > 0) && (
                             <p className="text-xs text-muted-foreground">
-                              KM: {kmIni} → {kmFin} <span className="text-primary font-semibold">({kmFin - kmIni} km)</span>
+                              KM: {kmIni} → {kmFin} <span className="text-operational font-semibold">({kmFin - kmIni} km)</span>
                             </p>
                           )}
                         </div>

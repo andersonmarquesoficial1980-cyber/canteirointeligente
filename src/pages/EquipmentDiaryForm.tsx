@@ -3531,13 +3531,13 @@ export default function EquipmentDiaryForm() {
                     Desempenho do turno
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 [overflow-wrap:anywhere]">
-                    <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
+                    <div className="bg-operational/10 border border-operational/30 rounded-lg p-3 text-center">
                       <p className="text-[10px] text-muted-foreground uppercase">Total M³</p>
-                      <p className="text-xl font-bold text-primary">{totalM3.toFixed(2)}</p>
+                      <p className="text-xl font-bold text-operational">{totalM3.toFixed(2)}</p>
                     </div>
-                    <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
+                    <div className="bg-operational/10 border border-operational/30 rounded-lg p-3 text-center">
                       <p className="text-[10px] text-muted-foreground uppercase">Total Bits</p>
-                      <p className="text-xl font-bold text-primary">{totalBits}</p>
+                      <p className="text-xl font-bold text-operational">{totalBits}</p>
                     </div>
                     <div className="bg-accent/10 border border-accent/30 rounded-lg p-3 text-center">
                       <p className="text-[10px] text-muted-foreground uppercase">Rendimento</p>

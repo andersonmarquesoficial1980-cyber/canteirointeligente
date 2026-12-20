@@ -336,7 +336,7 @@ export default function RelatorioNotasFiscais() {
             <div className="flex items-center justify-between px-1">
               <p className="text-xs text-muted-foreground">{rows.length} nota(s) encontrada(s)</p>
               {rows.length > 0 && (
-                <p className="text-sm font-bold text-primary">Total: {fmtNum(totalTon)} t</p>
+                <p className="text-sm font-bold text-operational">Total: {fmtNum(totalTon)} t</p>
               )}
             </div>
             
@@ -400,9 +400,9 @@ export default function RelatorioNotasFiscais() {
                           <td className="px-3 py-2 text-right font-semibold">{fmtNum(r.tonelagem)}</td>
                         </tr>
                       ))}
-                      <tr className="bg-primary/5 border-t border-border">
+                      <tr className="bg-operational/5 border-t border-border">
                         <td colSpan={11} className="px-3 py-2 font-bold text-sm text-right">TOTAL</td>
-                        <td className="px-3 py-2 text-right font-bold text-primary">{fmtNum(totalTon)} t</td>
+                        <td className="px-3 py-2 text-right font-bold text-operational">{fmtNum(totalTon)} t</td>
                       </tr>
                     </tbody>
                   </table>

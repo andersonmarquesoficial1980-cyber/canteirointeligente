@@ -533,9 +533,9 @@ export default function RelatorioAbastecimento() {
         ) : (
           <>
             {/* Resumo */}
-            <div className="rdo-card bg-primary/5 border-primary/20 flex items-center justify-between">
+            <div className="rdo-card bg-operational/5 border-operational/20 flex items-center justify-between">
               <span className="text-sm text-muted-foreground">{rows.length} abastecimento{rows.length !== 1 ? "s" : ""}</span>
-              <span className="text-sm font-bold text-primary">Total: {fmtNumLib(totalLitros)} L</span>
+              <span className="text-sm font-bold text-operational">Total: {fmtNumLib(totalLitros)} L</span>
             </div>
 
             {/* Tabela compacta */}
@@ -562,7 +562,7 @@ export default function RelatorioAbastecimento() {
                           <td className="py-2 px-3 whitespace-nowrap">{fmtDate(r.data)}</td>
                           <td className="py-2 px-3 font-medium">{r.equipment_fleet || "-"}</td>
                           <td className="py-2 px-3 text-muted-foreground">{r.equipment_type || "-"}</td>
-                          <td className="py-2 px-3 text-right font-semibold text-primary">{r.litros != null ? fmtNumLib(r.litros) : "-"}</td>
+                          <td className="py-2 px-3 text-right font-semibold text-operational">{r.litros != null ? fmtNumLib(r.litros) : "-"}</td>
                           <td className="py-2 px-3 text-right">{r.horimetro != null ? r.horimetro : "-"}</td>
                           <td className="py-2 px-3 text-right">{r.km_odometro != null ? r.km_odometro : "-"}</td>
                           <td className="py-2 px-3 font-medium">{num}</td>
@@ -570,9 +570,9 @@ export default function RelatorioAbastecimento() {
                         </tr>
                       );
                     })}
-                    <tr className="bg-primary/5 font-bold border-t-2 border-primary/30">
+                    <tr className="bg-operational/5 font-bold border-t-2 border-operational/30">
                       <td colSpan={3} className="py-2 px-3">TOTAL</td>
-                      <td className="py-2 px-3 text-right text-primary">{fmtNumLib(totalLitros)}</td>
+                      <td className="py-2 px-3 text-right text-operational">{fmtNumLib(totalLitros)}</td>
                       <td colSpan={4} />
                     </tr>
                   </tbody>

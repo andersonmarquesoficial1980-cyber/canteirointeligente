@@ -651,7 +651,7 @@ export default function TrajetoVT() {
                                 ? "bg-orange-100 text-orange-700"
                                 : farePerStep[idx] === "Integrado"
                                   ? "bg-green-100 text-green-700"
-                                  : "bg-primary/10 text-primary"
+                                  : "bg-operational/10 text-operational"
                             }`}>
                               {farePerStep[idx]}
                             </span>
@@ -724,7 +724,7 @@ export default function TrajetoVT() {
                 </div>
                 <div className="flex justify-between text-base font-bold border-t pt-2">
                   <span>Custo mensal (22 dias):</span>
-                  <span className="text-primary">R$ {custoMensal.toFixed(2).replace(".", ",")}</span>
+                  <span className="text-operational">R$ {custoMensal.toFixed(2).replace(".", ",")}</span>
                 </div>
                 <p className="text-[10px] text-muted-foreground mt-1">
                   {result.fareSource === "google"

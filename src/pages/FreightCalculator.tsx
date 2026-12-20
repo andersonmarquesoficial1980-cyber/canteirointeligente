@@ -215,17 +215,17 @@ function CalculatorForm() {
       {/* Route result */}
       {routeCalculated && distanceKm !== null && (
         <div className="grid grid-cols-2 gap-3">
-          <Card className="bg-primary/5 border-primary/20">
+          <Card className="bg-operational/5 border-operational/20">
             <CardContent className="p-3 text-center">
-              <Route className="h-5 w-5 text-primary mx-auto mb-1" />
-              <p className="text-2xl font-bold text-primary">{distanceKm} km</p>
+              <Route className="h-5 w-5 text-operational mx-auto mb-1" />
+              <p className="text-2xl font-bold text-operational">{distanceKm} km</p>
               <p className="text-xs text-muted-foreground">Distância</p>
             </CardContent>
           </Card>
-          <Card className="bg-primary/5 border-primary/20">
+          <Card className="bg-operational/5 border-operational/20">
             <CardContent className="p-3 text-center">
-              <Clock className="h-5 w-5 text-primary mx-auto mb-1" />
-              <p className="text-2xl font-bold text-primary">
+              <Clock className="h-5 w-5 text-operational mx-auto mb-1" />
+              <p className="text-2xl font-bold text-operational">
                 {durationMin ? formatDuration(durationMin) : "—"}
               </p>
               <p className="text-xs text-muted-foreground">Tempo Estimado</p>
@@ -355,7 +355,7 @@ function CalculatorForm() {
             )}
             <div className="flex justify-between text-lg font-bold border-t pt-2">
               <span>Total Frete</span>
-              <span className="text-primary">{formatCurrency(totalFrete)}</span>
+              <span className="text-operational">{formatCurrency(totalFrete)}</span>
             </div>
           </CardContent>
         </Card>
@@ -446,7 +446,7 @@ function HistoryTab() {
               </div>
               <div className="flex justify-between items-center pt-1 border-t">
                 <span className="text-xs text-muted-foreground">Total</span>
-                <span className="text-lg font-bold text-primary">{formatCurrency(h.total_frete)}</span>
+                <span className="text-lg font-bold text-operational">{formatCurrency(h.total_frete)}</span>
               </div>
             </CardContent>
           </Card>

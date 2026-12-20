@@ -1449,7 +1449,7 @@ export default function RelatorioRdo() {
                         <p className="text-xs text-muted-foreground">Turno: {item.turno || "-"} • Clima: {item.clima || "-"}</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full font-semibold">
+                        <span className="text-[10px] bg-operational/10 text-operational px-2 py-0.5 rounded-full font-semibold">
                           {pessoas.length} pessoas
                         </span>
                         {isOpen ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}

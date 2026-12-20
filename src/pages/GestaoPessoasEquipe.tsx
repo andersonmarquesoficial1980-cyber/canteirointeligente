@@ -1667,7 +1667,7 @@ export default function GestaoPessoasEquipe() {
                         <button
                           onClick={() => exportarPdf("equipe")}
                           disabled={equipeExportSelecionada === "__todas__"}
-                          className="h-8 px-2.5 rounded-lg border border-sky-300 text-sky-700 bg-sky-50 text-[11px] font-semibold hover:bg-sky-100 transition-colors whitespace-nowrap disabled:opacity-50"
+                          className="h-8 px-2.5 rounded-lg border border-primary/30 text-accent-foreground bg-accent text-[11px] font-semibold hover:bg-primary/10 transition-colors whitespace-nowrap disabled:opacity-50"
                           title="Exportar PDF da equipe selecionada"
                         >
                           <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>

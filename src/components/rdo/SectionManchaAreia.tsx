@@ -106,13 +106,13 @@ export default function SectionManchaAreia({ teveEnsaio, onToggleEnsaio, entries
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
-                  <div className="bg-primary/10 border border-primary/30 rounded-lg p-2 text-center">
+                  <div className="bg-operational/10 border border-operational/30 rounded-lg p-2 text-center">
                     <p className="text-[10px] text-muted-foreground">Dm</p>
-                    <p className="text-lg font-bold text-primary">{dm ? dm.toFixed(1) : "—"} mm</p>
+                    <p className="text-lg font-bold text-operational">{dm ? dm.toFixed(1) : "—"} mm</p>
                   </div>
-                  <div className="bg-primary/10 border border-primary/30 rounded-lg p-2 text-center">
+                  <div className="bg-operational/10 border border-operational/30 rounded-lg p-2 text-center">
                     <p className="text-[10px] text-muted-foreground">Hs</p>
-                    <p className="text-lg font-bold text-primary">{hs ? hs.toFixed(2) : "—"} mm</p>
+                    <p className="text-lg font-bold text-operational">{hs ? hs.toFixed(2) : "—"} mm</p>
                   </div>
                 </div>
               </div>

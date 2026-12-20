@@ -72,7 +72,7 @@ export default function ProgramacoesDoDia({ companyId: companyIdOverride }: { co
     <button type="button" aria-expanded={open} onClick={() => setOpen(v => !v)} className="flex w-full items-center gap-2 text-left text-foreground">
       <HardHat className="h-4 w-4 shrink-0 text-primary" />
       <span className="min-w-0 flex-1 font-semibold text-sm">Programação de Obras</span>
-      {grupos.map(g => <span key={g.data} className="rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">{g.data === hoje ? "Hoje" : "Amanhã"}: {g.rows.length}</span>)}
+      {grupos.map(g => <span key={g.data} className="rounded-md bg-operational/10 px-2 py-0.5 text-xs font-medium text-operational">{g.data === hoje ? "Hoje" : "Amanhã"}: {g.rows.length}</span>)}
       <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
     </button>
     {error && <p role="alert" className="text-xs text-destructive">Não foi possível carregar a programação: {error}</p>}

@@ -393,7 +393,7 @@ export default function RelatorioProgramacoes() {
           {/* linha 1: totais */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="bg-card border border-border rounded-xl p-3 text-center">
-              <p className="text-2xl font-bold text-primary">{kpis.total}</p>
+              <p className="text-2xl font-bold text-operational">{kpis.total}</p>
               <p className="text-xs text-muted-foreground mt-0.5">Total programadas</p>
             </div>
             <div className="bg-card border border-green-200 rounded-xl p-3 text-center">
@@ -441,7 +441,7 @@ export default function RelatorioProgramacoes() {
                         </div>
                         <div className="h-1.5 bg-muted rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-primary rounded-full transition-all"
+                            className="h-full bg-operational rounded-full transition-all"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
@@ -464,7 +464,7 @@ export default function RelatorioProgramacoes() {
                   .map(([tipo, qtd]) => (
                     <div key={tipo} className="bg-muted rounded-lg px-2.5 py-1 text-xs flex items-center gap-1.5">
                       <span className="font-medium">{tipo}</span>
-                      <span className="bg-background rounded-full px-1.5 py-0.5 text-[10px] font-bold text-primary">{qtd}</span>
+                      <span className="bg-background rounded-full px-1.5 py-0.5 text-[10px] font-bold text-operational">{qtd}</span>
                     </div>
                   ))}
               </div>

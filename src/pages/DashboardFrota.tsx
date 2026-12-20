@@ -320,7 +320,7 @@ export default function DashboardFrota({ embedded = false }: { embedded?: boolea
               <div className="flex gap-1.5">
                 {["todos", ...Object.keys(statusCount)].map((st) => (
                   <button key={st} onClick={() => setFiltroTabela(st)}
-                    className={`text-[11px] px-2.5 py-1 rounded-full border ${filtroTabela === st ? "bg-sky-500 text-white border-sky-400" : "text-slate-300 border-white/15 hover:bg-white/10"}`}>
+                    className={`text-[11px] px-2.5 py-1 rounded-full border ${filtroTabela === st ? "bg-primary text-white border-primary" : "text-slate-300 border-white/15 hover:bg-white/10"}`}>
                     {st === "todos" ? `Todos (${diarios.length})` : `${STATUS_META[st]?.label || st} (${statusCount[st]})`}
                   </button>
                 ))}

@@ -263,7 +263,7 @@ export default function SectionProducaoCauq({
                   <Input
                     value={calcTon(trecho) ? calcTon(trecho).replace(".", ",") : ""}
                     readOnly
-                    className="h-11 bg-primary/10 border-primary/30 rounded-xl text-primary font-semibold cursor-not-allowed"
+                    className="h-11 bg-operational/10 border-operational/30 rounded-xl text-operational font-semibold cursor-not-allowed"
                     placeholder="Auto"
                   />
                 </div>
@@ -286,13 +286,13 @@ export default function SectionProducaoCauq({
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <span className="rdo-label">Total via NF (auto)</span>
-                <div className="h-11 bg-muted/50 border border-border rounded-xl flex items-center px-3 text-base font-bold text-primary">
+                <div className="h-11 bg-muted/50 border border-border rounded-xl flex items-center px-3 text-base font-bold text-operational">
                   {totalNF > 0 ? `${totalNF.toFixed(2).replace(".", ",")} t` : "—"}
                 </div>
               </div>
               <div className="space-y-1.5">
                 <span className="rdo-label">Total calculado (trechos)</span>
-                <div className="h-11 bg-primary/10 border border-primary/30 rounded-xl flex items-center px-3 text-base font-bold text-primary">
+                <div className="h-11 bg-operational/10 border border-operational/30 rounded-xl flex items-center px-3 text-base font-bold text-operational">
                   {totalTonCalculado > 0 ? `${totalTonCalculado.toFixed(2).replace(".", ",")} t` : "—"}
                 </div>
               </div>

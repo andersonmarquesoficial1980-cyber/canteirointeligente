@@ -266,7 +266,7 @@ function CalculadoraTab({
               </div>
               <div className="flex justify-between text-base font-bold border-t pt-2">
                 <span>Custo mensal (22 dias):</span>
-                <span className="text-primary">R$ {custoMensal.toFixed(2).replace(".", ",")}</span>
+                <span className="text-operational">R$ {custoMensal.toFixed(2).replace(".", ",")}</span>
               </div>
             </div>
           </CardContent>
@@ -309,7 +309,7 @@ function CalculadoraTab({
                 <p className="text-xs text-muted-foreground">{s.funcao}</p>
               </div>
               {mensal > 0 ? (
-                <Badge className="bg-primary/10 text-primary border-primary/20 shrink-0">
+                <Badge className="bg-operational/10 text-operational border-operational/20 shrink-0">
                   R$ {mensal.toFixed(0)}/mês
                 </Badge>
               ) : (

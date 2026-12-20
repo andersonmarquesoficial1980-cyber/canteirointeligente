@@ -289,7 +289,7 @@ export default function StepEfetivo({ entries, onChange, globalEntrada, globalSa
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="rdo-label">
-                    Nomes * {selectedCount > 0 && <span className="text-primary font-bold">({selectedCount})</span>}
+                    Nomes * {selectedCount > 0 && <span className="text-operational font-bold">({selectedCount})</span>}
                   </span>
                   {funcionariosFiltrados.length > 0 && (
                     <button
@@ -382,7 +382,7 @@ export default function StepEfetivo({ entries, onChange, globalEntrada, globalSa
             <h3 className="text-sm font-display font-extrabold flex items-center gap-1.5" style={{ color: "hsl(220 70% 20%)" }}>
               📊 Resumo da Equipe
             </h3>
-            <span className="text-xl font-display font-extrabold text-primary">{totalPessoas} pessoas</span>
+            <span className="text-xl font-display font-extrabold text-operational">{totalPessoas} pessoas</span>
           </div>
         </div>
       )}

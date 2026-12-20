@@ -129,7 +129,7 @@ export function RdoTabelaView({ ogs, ini, fim, rdoList, efetivoByRdoId }: Props)
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap rounded-xl border bg-blue-50/60 px-4 py-3">
         <div>
-          <p className="text-sm font-bold text-primary">{linhas.length} RDO(s) encontrados{filtroEnc ? ` de ${todas.length}` : ""}</p>
+          <p className="text-sm font-bold text-operational">{linhas.length} RDO(s) encontrados{filtroEnc ? ` de ${todas.length}` : ""}</p>
           <p className="text-xs text-muted-foreground">OGS {ogs} • {fmtData(ini)} a {fmtData(fim)}{filtroEnc ? ` • ${filtroEnc}` : ""}</p>
         </div>
         <label className="flex items-center gap-2 text-xs text-muted-foreground">

@@ -178,19 +178,19 @@ export default function StepProducao({ entries, onChange }: StepProducaoProps) {
 
             {/* Auto-calculated results */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
+              <div className="bg-operational/10 border border-operational/30 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">Área</p>
-                <p className="text-2xl font-bold text-primary">
+                <p className="text-2xl font-bold text-operational">
                   {area !== null ? area.toFixed(2) : "—"}
                 </p>
-                <p className="text-xs text-primary/70">m²</p>
+                <p className="text-xs text-operational/70">m²</p>
               </div>
-              <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
+              <div className="bg-operational/10 border border-operational/30 rounded-lg p-3 text-center">
                 <p className="text-xs text-muted-foreground">Volume</p>
-                <p className="text-2xl font-bold text-primary">
+                <p className="text-2xl font-bold text-operational">
                   {volume !== null ? volume.toFixed(3) : "—"}
                 </p>
-                <p className="text-xs text-primary/70">m³</p>
+                <p className="text-xs text-operational/70">m³</p>
               </div>
             </div>
           </div>

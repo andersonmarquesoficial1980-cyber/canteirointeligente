@@ -680,7 +680,7 @@ export default function GestaoFrotasRastreamento() {
             <button
               onClick={() => executarAutoPatio(true)}
               disabled={autoRunLoading}
-              className="h-8 px-3 rounded-lg border border-blue-200 bg-blue-50 text-blue-700 text-xs font-semibold hover:bg-blue-100 disabled:opacity-60"
+              className="h-8 px-3 rounded-lg border border-primary/30 bg-accent text-accent-foreground text-xs font-semibold hover:bg-primary/10 disabled:opacity-60"
             >
               {autoRunLoading ? "Processando..." : "Prévia (sem gravar)"}
             </button>

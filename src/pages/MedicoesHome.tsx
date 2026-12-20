@@ -375,7 +375,7 @@ export default function MedicoesHome() {
                     </div>
                     <div className="flex gap-4 text-center">
                       <div>
-                        <p className="text-2xl font-bold text-primary">{equipamentos.length}</p>
+                        <p className="text-2xl font-bold text-operational">{equipamentos.length}</p>
                         <p className="text-xs text-muted-foreground">Equipamentos</p>
                       </div>
                       <div>

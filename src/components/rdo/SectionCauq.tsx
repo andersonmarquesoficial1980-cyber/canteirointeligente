@@ -215,7 +215,7 @@ export default function SectionCauq({ entries, onChange, tipoRdo, semNota, onTog
           {totalTon > 0 && (
             <div className="rdo-card border-l-4 border-l-emerald-500 text-center">
               <p className="text-xs text-muted-foreground">Total</p>
-              <p className="text-2xl font-display font-bold text-primary">{totalTon.toFixed(2)} t</p>
+              <p className="text-2xl font-display font-bold text-operational">{totalTon.toFixed(2)} t</p>
             </div>
           )}
         </>

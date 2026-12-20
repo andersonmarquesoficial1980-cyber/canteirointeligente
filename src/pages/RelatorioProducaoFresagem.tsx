@@ -334,10 +334,10 @@ export default function RelatorioProducaoFresagem() {
         {dados && !loading && !erro && (
           <div className="space-y-3">
             {/* Resumo + exportação */}
-            <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 space-y-3">
+            <div className="bg-operational/5 border border-operational/20 rounded-xl px-4 py-3 space-y-3">
               <div className="flex items-start justify-between flex-wrap gap-3">
                 <div className="text-sm">
-                  <p className="font-bold text-primary">{resumo.total} conferência{resumo.total !== 1 ? "s" : ""} de fresagem</p>
+                  <p className="font-bold text-operational">{resumo.total} conferência{resumo.total !== 1 ? "s" : ""} de fresagem</p>
                   <p className="text-xs text-muted-foreground">
                     RDO: <strong>{fmtNum(resumo.areaRdo)} m²</strong> · Diário: <strong>{fmtNum(resumo.areaDiario)} m²</strong> ·
                     Diferença: <strong>{fmtDif(resumo.areaDiario - resumo.areaRdo)} m²</strong>

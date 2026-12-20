@@ -144,7 +144,7 @@ export default function DocumentosIntegracao() {
             onClick={analisarComIA}
             disabled={analisando || totalPendentes === 0}
             variant="outline"
-            className="flex-1 h-11 gap-2 rounded-xl font-display font-bold border-blue-200 text-blue-700 hover:bg-blue-50"
+            className="flex-1 h-11 gap-2 rounded-xl font-display font-bold border-primary/30 text-accent-foreground hover:bg-accent"
           >
             {analisando ? <><Loader2 className="w-4 h-4 animate-spin" /> Analisando...</> : <><Brain className="w-4 h-4" /> Analisar com IA</>}
           </Button>

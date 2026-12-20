@@ -193,7 +193,7 @@ export default function SectionInfraestrutura({
                         <span className="text-xs text-muted-foreground">É Retrabalho?</span>
                       </div>
                       <div className="flex flex-col items-end gap-0.5">
-                        {area > 0 && <span className="text-sm font-bold text-primary">Área: {area.toFixed(2)} m²</span>}
+                        {area > 0 && <span className="text-sm font-bold text-operational">Área: {area.toFixed(2)} m²</span>}
                         {volume > 0 && <span className="text-sm font-bold" style={{ color: "hsl(215 100% 40%)" }}>Volume: {volume.toFixed(3)} m³</span>}
                       </div>
                     </div>

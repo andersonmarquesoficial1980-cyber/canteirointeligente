@@ -527,7 +527,7 @@ export default function RelatorioCarreteiros() {
                     </div>
                     <div className="flex gap-6 text-center">
                       <div>
-                        <p className="text-2xl font-bold text-primary">{totalViagens}</p>
+                        <p className="text-2xl font-bold text-operational">{totalViagens}</p>
                         <p className="text-xs text-muted-foreground">Viagens</p>
                       </div>
                       <div>

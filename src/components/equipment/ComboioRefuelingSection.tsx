@@ -358,9 +358,9 @@ export default function ComboioRefuelingSection({
           RESUMO DO TANQUE
         </h3>
         <div className="grid grid-cols-3 gap-3">
-          <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 text-center">
+          <div className="bg-operational/10 border border-operational/20 rounded-xl p-3 text-center">
             <p className="text-[10px] text-muted-foreground uppercase font-bold">Saldo Inicial</p>
-            <p className="text-xl font-extrabold text-primary">
+            <p className="text-xl font-extrabold text-operational">
               {Number(saldoInicial) ? Number(saldoInicial).toLocaleString("pt-BR") : "—"}
             </p>
             <p className="text-[10px] text-muted-foreground">litros</p>

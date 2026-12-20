@@ -957,7 +957,7 @@ function MaquinasManager() {
                   </div>
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button onClick={() => navigate(`/equipamentos/prontuario/${m.id}`)} className="text-blue-600 p-1" title="Prontuário"><FileText className="w-4 h-4" /></button>
+                  <button onClick={() => navigate(`/equipamentos/prontuario/${m.id}`)} className="text-primary p-1" title="Prontuário"><FileText className="w-4 h-4" /></button>
                   <button onClick={() => startEdit(m)} className="text-primary p-1"><Pencil className="w-4 h-4" /></button>
                   <button onClick={() => remove(m.id)} className="text-destructive p-1"><Trash2 className="w-4 h-4" /></button>
                 </div>
@@ -1782,11 +1782,11 @@ function UsersManager() {
                 <button
                   onClick={() => handleImpersonate(u)}
                   disabled={impersonating === u.user_id}
-                  className="text-blue-500 hover:text-blue-600 p-1.5"
+                  className="text-primary hover:text-accent-foreground p-1.5"
                   title="Entrar como este usuário"
                 >
                   {impersonating === u.user_id
-                    ? <span className="w-4 h-4 inline-block animate-spin border-2 border-blue-500 border-t-transparent rounded-full" />
+                    ? <span className="w-4 h-4 inline-block animate-spin border-2 border-primary border-t-transparent rounded-full" />
                     : <LogIn className="w-4 h-4" />}
                 </button>
                 <button onClick={() => setDeactivating(u)} className={isInactive ? "text-green-600 p-1.5" : "text-destructive p-1.5"} title={isInactive ? "Reativar" : "Desativar"}>
@@ -3091,7 +3091,7 @@ function InsumosMaterialManager() {
         </div>
 
         <div className="h-2 w-full rounded-full bg-muted overflow-hidden">
-          <div className="h-full bg-primary transition-all" style={{ width: `${diagnosticoMigracao.progresso}%` }} />
+          <div className="h-full bg-operational transition-all" style={{ width: `${diagnosticoMigracao.progresso}%` }} />
         </div>
 
         <div className="space-y-2">
@@ -4367,7 +4367,7 @@ function TarifasVTManager() {
               </div>
             ) : (
               <div className="flex items-center gap-3">
-                <span className="text-sm font-bold text-primary">R$ {t.valor_unitario.toFixed(2).replace(".", ",")}</span>
+                <span className="text-sm font-bold text-operational">R$ {t.valor_unitario.toFixed(2).replace(".", ",")}</span>
                 <button onClick={() => { setEditingId(t.id); setEditValue(String(t.valor_unitario).replace(".", ",")); }} className="text-muted-foreground hover:text-foreground p-1.5">
                   <Pencil className="w-3.5 h-3.5" />
                 </button>

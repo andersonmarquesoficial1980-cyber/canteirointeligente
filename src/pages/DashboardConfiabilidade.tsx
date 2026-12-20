@@ -145,7 +145,7 @@ export default function DashboardConfiabilidade() {
               <div className="flex gap-1">
                 {(["vibroacabadora", "fresadora"] as const).map(t => (
                   <button key={t} onClick={() => setParam("tipo", t === "vibroacabadora" ? "" : t)} aria-pressed={tipoGrafico === t}
-                    className={`rounded-md px-2 py-1 text-xs ${tipoGrafico === t ? "bg-indigo-600 text-white" : "bg-white/5 text-slate-400"}`}>
+                    className={`rounded-md px-2 py-1 text-xs ${tipoGrafico === t ? "bg-primary text-white" : "bg-white/5 text-slate-400"}`}>
                     {t === "vibroacabadora" ? "Vibroacabadora (t)" : "Fresadora (m)"}
                   </button>
                 ))}

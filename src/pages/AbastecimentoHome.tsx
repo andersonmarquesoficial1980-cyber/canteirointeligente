@@ -1083,7 +1083,7 @@ export default function AbastecimentoHome() {
 
           <button
             onClick={() => { resetModalCarga(); setModalCarga(true); }}
-            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
+            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-primary/60"
           >
             <div className="flex items-center justify-center gap-3">
               <Fuel className="w-6 h-6" />
@@ -1093,7 +1093,7 @@ export default function AbastecimentoHome() {
 
           <button
             onClick={() => setModalAfericao(true)}
-            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
+            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-primary/60"
           >
             <div className="flex items-center justify-center gap-3">
               <Fuel className="w-6 h-6" />
@@ -1196,7 +1196,7 @@ export default function AbastecimentoHome() {
                               <div className="flex gap-1 ml-1">
                                 <button
                                   onClick={() => abrirEdicaoReposicao(a.rawReposicao!)}
-                                  className="p-1.5 rounded-lg hover:bg-blue-50 text-blue-500 hover:text-blue-700 transition-colors"
+                                  className="p-1.5 rounded-lg hover:bg-accent text-primary hover:text-accent-foreground transition-colors"
                                   title="Editar entrada"
                                 >
                                   <Pencil className="w-3.5 h-3.5" />
@@ -1239,7 +1239,7 @@ export default function AbastecimentoHome() {
                             <div className="flex gap-1 ml-1">
                               <button
                                 onClick={() => abrirEdicao(a.rawAbastecimento!)}
-                                className="p-1.5 rounded-lg hover:bg-blue-50 text-blue-500 hover:text-blue-700 transition-colors"
+                                className="p-1.5 rounded-lg hover:bg-accent text-primary hover:text-accent-foreground transition-colors"
                                 title="Editar"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
@@ -1259,7 +1259,7 @@ export default function AbastecimentoHome() {
                           <Truck className="w-4 h-4 text-primary shrink-0" />
                           <span className="text-sm font-bold">{a.equipment_fleet}</span>
                           {a.equipment_type && <span className="text-xs text-muted-foreground">({a.equipment_type})</span>}
-                          <span className="ml-auto text-sm font-bold text-primary">{fmtNum(a.litros)} L</span>
+                          <span className="ml-auto text-sm font-bold text-operational">{fmtNum(a.litros)} L</span>
                         </div>
 
                         {(a.ogs || medicao || a.comboio_fleet) && (

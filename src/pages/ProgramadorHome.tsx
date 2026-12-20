@@ -1318,7 +1318,7 @@ export default function ProgramadorHome() {
                                       if (risco === 1) return <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">ATENÇÃO</span>;
                                       return null;
                                     })()}
-                                    {mudou && <span className="text-[10px] font-bold text-primary">ALTERADO</span>}
+                                    {mudou && <span className="text-[10px] font-bold text-operational">ALTERADO</span>}
                                   </div>
                                 </div>
                                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(142px,160px)] gap-1.5 w-full xl:w-[390px] 2xl:w-[440px] shrink-0">
@@ -1410,7 +1410,7 @@ export default function ProgramadorHome() {
                                       if (risco === 1) return <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-700">ATENÇÃO</span>;
                                       return null;
                                     })()}
-                                    {mudou && <span className="text-[10px] font-bold text-primary">ALTERADO</span>}
+                                    {mudou && <span className="text-[10px] font-bold text-operational">ALTERADO</span>}
                                   </div>
                                 </div>
                                 <div className="grid grid-cols-[minmax(0,1fr)_minmax(142px,160px)] gap-1.5 w-full xl:w-[390px] 2xl:w-[440px] shrink-0">

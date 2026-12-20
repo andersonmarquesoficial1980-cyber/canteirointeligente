@@ -1272,7 +1272,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
             <h2 className="text-sm font-semibold">Vale Transporte (VT)</h2>
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-border bg-card p-4 text-center col-span-2">
-                <p className="text-3xl font-bold text-primary">{vtTotal != null ? fmtBRL(vtTotal) : "—"}</p>
+                <p className="text-3xl font-bold text-operational">{vtTotal != null ? fmtBRL(vtTotal) : "—"}</p>
                 <p className="text-xs text-muted-foreground mt-1">Custo mensal estimado com VT</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 text-center">
@@ -1327,7 +1327,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
                     </div>
                     <div className="rounded-lg border border-border p-2 text-center bg-muted/30">
                       <p className="text-xs text-muted-foreground">Custo total mensal</p>
-                      <p className="text-sm font-bold text-primary">{fmtBRL(custoMdo.custo_total_mensal)}</p>
+                      <p className="text-sm font-bold text-operational">{fmtBRL(custoMdo.custo_total_mensal)}</p>
                     </div>
                   </div>
 

@@ -691,7 +691,7 @@ export default function ExportarProtheus() {
       <div className="max-w-lg mx-auto px-4 py-8 space-y-6">
         <div className="bg-white rounded-2xl border border-border p-6 space-y-5">
           <div className="flex items-center gap-3 pb-2 border-b border-border">
-            <FileSpreadsheet className="w-6 h-6 text-blue-600" />
+            <FileSpreadsheet className="w-6 h-6 text-primary" />
             <div>
               <p className="font-display font-bold text-base">Exportação por Período</p>
               <p className="text-xs text-muted-foreground">Gera planilha pronta para importar no Protheus</p>
@@ -748,7 +748,7 @@ export default function ExportarProtheus() {
                 </DropdownMenuContent>
               </DropdownMenu>
               {subtiposSelecionados.length > 0 && (
-                <p className="text-sm font-semibold text-blue-700">subtipo(s) = {subtipoLabel.toLowerCase()}</p>
+                <p className="text-sm font-semibold text-accent-foreground">subtipo(s) = {subtipoLabel.toLowerCase()}</p>
               )}
             </div>
           )}
@@ -813,7 +813,7 @@ export default function ExportarProtheus() {
               onClick={handlePrevisualizar}
               disabled={loadingPreview || loading || loadingValidation || !isFormValid}
               variant="outline"
-              className="flex-1 h-12 gap-2 text-base font-display font-bold rounded-xl border-blue-600 text-blue-600 hover:bg-blue-50"
+              className="flex-1 h-12 gap-2 text-base font-display font-bold rounded-xl border-primary text-primary hover:bg-accent"
             >
               {loadingPreview ? (
                 <><Loader2 className="w-5 h-5 animate-spin" /> Carregando...</>
@@ -952,9 +952,9 @@ export default function ExportarProtheus() {
           </div>
         )}
 
-        <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-sm text-blue-800 space-y-2">
+        <div className="bg-accent border border-primary/30 rounded-2xl p-4 text-sm text-accent-foreground space-y-2">
           <p className="font-semibold">ℹ️ Estrutura da planilha</p>
-          <ul className="list-disc list-inside space-y-1 text-blue-700 text-xs">
+          <ul className="list-disc list-inside space-y-1 text-accent-foreground text-xs">
             <li>Colunas base: Data, Operador{TEM_AUXILIAR.includes(tipoExportBase) ? ", Auxiliar" : ""}, Frota, OGS, etc.</li>
             <li>10 blocos fixos de Apontamento de Horas (Início/Término/Item/OBS)</li>
             {tipoExportBase === "Fresadora" && <li>Bits: Tipo Fresagem + Aplicou/Status/Qtd/Horímetro/Fornecedor</li>}

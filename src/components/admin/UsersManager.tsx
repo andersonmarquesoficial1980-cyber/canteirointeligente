@@ -382,11 +382,11 @@ export default function UsersManager() {
                 <button
                   onClick={() => handleImpersonate(u)}
                   disabled={impersonating === u.user_id}
-                  className="text-blue-500 hover:text-blue-600 p-1.5"
+                  className="text-primary hover:text-accent-foreground p-1.5"
                   title="Entrar como este usuário"
                 >
                   {impersonating === u.user_id
-                    ? <span className="w-4 h-4 inline-block animate-spin border-2 border-blue-500 border-t-transparent rounded-full" />
+                    ? <span className="w-4 h-4 inline-block animate-spin border-2 border-primary border-t-transparent rounded-full" />
                     : <LogIn className="w-4 h-4" />}
                 </button>
                 <button onClick={() => setDeactivating(u)} className={isInactive ? "text-green-600 p-1.5" : "text-destructive p-1.5"} title={isInactive ? "Reativar" : "Desativar"}>

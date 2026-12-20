@@ -21,6 +21,12 @@ function contrast(a: string, b: string) {
 }
 
 describe('Identidade visual conservadora — legibilidade dos tokens', () => {
+  it('mantém o azul dos indicadores independente da cor da marca', () => {
+    expect(token('operational').map(channel => Math.round(channel * 255))).toEqual([21, 94, 239]);
+    const config = readFileSync(path.resolve(process.cwd(), 'tailwind.config.ts'), 'utf8');
+    expect(config).toContain('operational: "hsl(var(--operational))"');
+    expect(contrast('operational', 'background')).toBeGreaterThanOrEqual(4.5);
+  });
   it('usa Inter em títulos e corpo, com cabeçalho sóbrio sem degradê', () => {
     const config = readFileSync(path.resolve(process.cwd(), 'tailwind.config.ts'), 'utf8');
     expect(config).toContain("display: ['Inter'");

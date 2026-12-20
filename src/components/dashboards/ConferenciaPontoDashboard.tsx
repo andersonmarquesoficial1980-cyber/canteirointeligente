@@ -471,7 +471,7 @@ function Ranking({ painel }: { painel: PainelPonto }) {
                 <td className="py-1.5 pr-2 tabular-nums">{i + 1}º</td>
                 <td className="py-1.5 pr-2">{r.equipe}</td>
                 <td className="py-1.5 pr-2 hidden sm:table-cell" aria-hidden>
-                  <div className="h-2.5 rounded-full bg-muted"><div className={`h-2.5 rounded-full ${i === 0 ? "bg-primary" : "bg-primary/50"}`} style={{ width: `${(r.heTotal / max) * 100}%` }} /></div>
+                  <div className="h-2.5 rounded-full bg-muted"><div className={`h-2.5 rounded-full ${i === 0 ? "bg-operational" : "bg-operational/50"}`} style={{ width: `${(r.heTotal / max) * 100}%` }} /></div>
                 </td>
                 <td className="py-1.5 pr-2 text-right tabular-nums">{hm(r.heTotal)}</td>
                 <td className="py-1.5 pr-2 text-right tabular-nums">{hm(r.he70)}</td>
