@@ -67,7 +67,7 @@ export default function CarreteirosQRPrint() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header — não aparece na impressão */}
-      <header className="sticky top-0 z-30 bg-header-gradient text-primary-foreground px-4 py-3 flex items-center gap-3 shadow-md print:hidden">
+      <header className="sticky top-0 z-30 bg-header-gradient text-primary-foreground px-4 py-3 flex flex-wrap items-center gap-3 shadow-md print:hidden">
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-white/10 transition">
           <ArrowLeft className="h-5 w-5" />
         </button>
@@ -78,7 +78,7 @@ export default function CarreteirosQRPrint() {
         </div>
         {selecionados.size > 0 && (
           <button onClick={imprimir}
-            className="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 transition rounded-lg px-3 py-1.5 text-xs font-bold">
+            className="ml-auto flex items-center gap-1.5 bg-white/20 hover:bg-white/30 transition rounded-lg px-3 py-1.5 text-xs font-bold">
             <Printer size={14} /> Imprimir ({selecionados.size})
           </button>
         )}
