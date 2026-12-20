@@ -263,7 +263,7 @@ export default function CarreteirosQRScan() {
   if (done) return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 24, background: done === "saida" ? "#eff6ff" : "#f0fdf4" }}>
       <CheckCircle2 size={64} color={done === "saida" ? "#0055AA" : "#16a34a"} />
-      <p style={{ marginTop: 16, fontSize: 20, fontWeight: 900, color: done === "saida" ? "#0055AA" : "#16a34a", fontFamily: "Montserrat" }}>
+      <p style={{ marginTop: 16, fontSize: 20, fontWeight: 900, color: done === "saida" ? "#0055AA" : "#16a34a", fontFamily: "Inter, system-ui, sans-serif" }}>
         {done === "saida" ? "Saída Registrada!" : "Chegada Registrada!"}
       </p>
       <p style={{ fontSize: 14, color: "#6b7280", marginTop: 8, textAlign: "center" }}>
