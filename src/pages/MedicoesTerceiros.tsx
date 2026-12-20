@@ -359,10 +359,10 @@ export default function MedicoesTerceiros() {
 
               {/* Manutenções */}
               {manutencoes.length > 0 && (
-                <div className={`p-3 rounded-xl border-2 transition-all ${cobrarManut ? "border-blue-400 bg-blue-50" : "border-border"}`}>
+                <div className={`p-3 rounded-xl border-2 transition-all ${cobrarManut ? "border-primary bg-accent" : "border-border"}`}>
                   <div className="flex items-center gap-2">
                     <button onClick={() => setCobrarManut(v => !v)}
-                      className={`w-5 h-5 rounded flex items-center justify-center ${cobrarManut ? "bg-blue-600" : "border-2 border-border"}`}>
+                      className={`w-5 h-5 rounded flex items-center justify-center ${cobrarManut ? "bg-primary text-primary-foreground" : "border-2 border-border"}`}>
                       {cobrarManut && <Check className="w-3 h-3 text-white" />}
                     </button>
                     <span className="text-sm font-medium">{manutencoes.length} manutenção(ões)</span>

@@ -145,10 +145,10 @@ function SubChip({ label, count, ativo, onClick }: {
   return (
     <button onClick={onClick} style={{
       width: "100%", padding: "6px 10px", borderRadius: 9, marginBottom: 3,
-      background: ativo ? "#1d4ed8" : "rgba(255,255,255,0.03)",
+      background: ativo ? "hsl(var(--primary))" : "rgba(255,255,255,0.03)",
       border: ativo ? "none" : "1px solid rgba(255,255,255,0.05)",
       cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between",
-      boxShadow: ativo ? "0 2px 8px rgba(29,78,216,0.35)" : "none",
+      boxShadow: ativo ? "0 2px 8px hsl(var(--primary) / 0.35)" : "none",
     }}>
       <span style={{
         fontSize: 11, fontWeight: ativo ? 700 : 400,

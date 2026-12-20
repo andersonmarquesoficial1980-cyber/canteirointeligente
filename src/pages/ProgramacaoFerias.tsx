@@ -914,9 +914,9 @@ export default function ProgramacaoFerias() {
                   disabled={naoConfirmarSaving}
                   style={{
                     borderRadius: 999,
-                    border: "1px solid #dbeafe",
-                    background: "#eff6ff",
-                    color: "#1d4ed8",
+                    border: "1px solid hsl(var(--border))",
+                    background: "hsl(var(--accent))",
+                    color: "hsl(var(--accent-foreground))",
                     fontSize: 11,
                     fontWeight: 700,
                     padding: "6px 10px",

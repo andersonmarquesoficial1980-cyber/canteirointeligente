@@ -2701,8 +2701,8 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
                 style={{
                   height: 34,
                   borderRadius: 8,
-                  border: "1px solid #1d4ed8",
-                  background: (salvandoProgramacao || selecionados.length === 0) ? "#93c5fd" : "#1d4ed8",
+                  border: "1px solid hsl(var(--primary))",
+                  background: (salvandoProgramacao || selecionados.length === 0) ? "hsl(var(--primary) / 0.45)" : "hsl(var(--primary))",
                   color: "white",
                   padding: "0 12px",
                   fontSize: 12,

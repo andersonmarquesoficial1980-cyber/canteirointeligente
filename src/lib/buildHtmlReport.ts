@@ -272,7 +272,7 @@ ${canteiroData.atividadesCanteiro}
 
   if (observacoesGerais?.trim()) {
     html += `<h2>📝 Observações Gerais</h2>
-<div style="background:#f9fafb;border-left:4px solid #1d4ed8;padding:12px 16px;margin:12px 0;border-radius:0 8px 8px 0;white-space:pre-wrap">${observacoesGerais}</div>`;
+<div style="background:#F2F6F9;border-left:4px solid #006C88;padding:12px 16px;margin:12px 0;border-radius:0 8px 8px 0;white-space:pre-wrap">${observacoesGerais}</div>`;
   }
 
   html += `<hr><p style="color:#9ca3af;font-size:12px;margin-top:20px">Relatório gerado automaticamente pelo Workflux</p></body></html>`;

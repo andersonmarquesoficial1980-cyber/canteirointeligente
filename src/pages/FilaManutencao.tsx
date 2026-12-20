@@ -116,17 +116,17 @@ export default function FilaManutencao() {
 
   return (
     <div className="min-h-screen bg-zinc-950 text-zinc-100">
-      <header className="sticky top-0 z-40 bg-zinc-900/95 backdrop-blur border-b border-zinc-800 px-6 py-4">
-        <div className="flex items-center gap-3">
-          <button onClick={goBack} className="text-zinc-300 hover:text-white p-2 rounded-lg hover:bg-zinc-800 transition-colors">
+      <header className="sticky top-0 z-40 bg-header-gradient text-primary-foreground px-3 sm:px-6 py-4">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <button onClick={goBack} className="text-white/90 hover:text-white p-2 rounded-lg hover:bg-white/10 transition-colors">
             <ArrowLeft className="w-6 h-6" />
           </button>
-          <Wrench className="w-8 h-8 text-yellow-400" />
-          <div className="flex-1">
-            <h1 className="text-3xl font-display font-bold">Fila de Manutenção</h1>
-            <p className="text-base text-zinc-400">{demandasOrdenadas.length} demanda(s) aberta(s)</p>
+          <Wrench className="w-8 h-8 text-[var(--brand-yellow)]" />
+          <div className="flex-1 min-w-[9rem]">
+            <h1 className="text-lg sm:text-3xl font-display font-bold">Fila de Manutenção</h1>
+            <p className="text-sm sm:text-base text-white/80">{demandasOrdenadas.length} demanda(s) aberta(s)</p>
           </div>
-          <Button onClick={load} variant="outline" className="border-zinc-700 text-zinc-200 hover:bg-zinc-800 hover:text-white">
+          <Button onClick={load} variant="outline" className="ml-auto border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white">
             <RefreshCw className="w-4 h-4 mr-2" /> Atualizar
           </Button>
         </div>

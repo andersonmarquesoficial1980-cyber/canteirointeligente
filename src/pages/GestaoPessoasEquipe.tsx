@@ -1455,7 +1455,7 @@ export default function GestaoPessoasEquipe() {
       head: [["DATA", "NOME", "FUNÇÃO", "EQUIPE ATUAL", "STATUS"]],
       body: linhas.map((r) => [r.DATA, r.NOME, r["FUNÇÃO"], r["EQUIPE ATUAL"], r.STATUS]),
       styles: { fontSize: 8, cellPadding: 1.8, lineColor: [180, 180, 180], lineWidth: 0.1 },
-      headStyles: { fillColor: [176, 0, 32], textColor: [255, 255, 255], fontStyle: "bold" },
+      headStyles: { fillColor: [9, 34, 57], textColor: [255, 255, 255], fontStyle: "bold" },
       columnStyles: {
         0: { cellWidth: 24 },
         1: { cellWidth: 86 },

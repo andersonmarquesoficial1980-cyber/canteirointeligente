@@ -915,7 +915,7 @@ function exportarPdf(
 
     if ((rdo.observacoes_gerais || "").trim()) {
       html += `<h2>📝 Observações Gerais</h2>
-      <div style="background:#f9fafb;border-left:4px solid #1d4ed8;padding:12px 16px;margin:8px 0 12px;border-radius:0 8px 8px 0;white-space:pre-wrap">${escapeHtml(rdo.observacoes_gerais)}</div>`;
+      <div style="background:#F2F6F9;border-left:4px solid #006C88;padding:12px 16px;margin:8px 0 12px;border-radius:0 8px 8px 0;white-space:pre-wrap">${escapeHtml(rdo.observacoes_gerais)}</div>`;
     }
 
     // Equipamentos
