@@ -141,7 +141,7 @@ export default function RdoHeader({
       </h2>
 
       {/* Data + Turno */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <span className="rdo-label">Data *</span>
           <Input
@@ -168,7 +168,7 @@ export default function RdoHeader({
       </div>
 
       {/* OGS + Status */}
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">
           <span className="rdo-label flex items-center gap-1">
             <Building2 className="w-3.5 h-3.5" /> OGS (Obra) *
@@ -214,7 +214,7 @@ export default function RdoHeader({
       <div className="grid grid-cols-1 gap-4">
         <div className="space-y-1.5">
           <span className="rdo-label">Preenchido por</span>
-          <div className="h-12 rounded-xl border border-border bg-muted/50 flex items-center px-3 gap-2">
+          <div className="min-h-12 rounded-xl border border-border bg-muted/50 flex flex-wrap items-center px-3 py-2 gap-2 [overflow-wrap:anywhere]">
             <span className="text-sm text-muted-foreground">{data.preenchido_por || "—"}</span>
             <span className="ml-auto text-[10px] text-muted-foreground bg-muted rounded px-1.5 py-0.5">automático</span>
           </div>

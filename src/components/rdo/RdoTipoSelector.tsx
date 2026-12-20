@@ -22,13 +22,13 @@ export default function RdoTipoSelector({ value, onChange }: RdoTipoSelectorProp
         <Layers className="w-5 h-5 text-primary" />
         Tipo de RDO
       </h2>
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(9rem,30%)),1fr))] gap-3">
         {TIPOS.map(t => (
           <button
             key={t.value}
             type="button"
             onClick={() => onChange(t.value)}
-            className={`p-4 rounded-xl border-2 text-center transition-all duration-200 ${
+            className={`min-w-0 px-2 py-3 sm:p-4 [overflow-wrap:anywhere] rounded-xl border-2 text-center transition-all duration-200 ${
               value === t.value
                 ? "bg-primary text-primary-foreground border-primary shadow-card"
                 : "bg-white text-foreground border-border hover:border-primary/40 hover:shadow-sm"

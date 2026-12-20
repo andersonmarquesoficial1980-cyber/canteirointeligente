@@ -45,7 +45,7 @@ export default function BitManagementSection({ bits, onChange, meterInitial }: P
 
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-bold text-white uppercase tracking-wide border-b border-border pb-2 flex items-center gap-2">
+      <h3 className="text-sm font-bold text-foreground uppercase tracking-wide border-b border-border pb-2 flex items-center gap-2">
         <Wrench className="w-4 h-4 text-primary" />
         Gestão de Bits
       </h3>
@@ -55,21 +55,21 @@ export default function BitManagementSection({ bits, onChange, meterInitial }: P
         return (
           <div key={bit.id} className="space-y-2 border border-border rounded-md p-2 bg-secondary/20">
             {/* Linha 1: Quantidade (40%) + Marca (60%) */}
-            <div className="grid grid-cols-[2fr_3fr_36px] gap-2 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-[2fr_3fr_44px] gap-2 items-end">
               <div className="space-y-1">
-                <span className="text-[10px] font-semibold text-accent uppercase">Quantidade</span>
+                <span className="text-xs font-semibold text-accent uppercase">Quantidade</span>
                 <Input
                   type="number"
                   inputMode="numeric"
                   value={bit.quantity}
                   onChange={(e) => update(idx, "quantity", e.target.value)}
-                  className="bg-secondary border-border h-9 text-xs"
+                  className="bg-secondary border-border min-h-11 h-auto text-base"
                 />
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-semibold text-accent uppercase">Marca</span>
+                <span className="text-xs font-semibold text-accent uppercase">Marca</span>
                 <Select value={bit.brand} onValueChange={(v) => update(idx, "brand", v)}>
-                  <SelectTrigger className="bg-secondary border-border h-9 text-xs">
+                  <SelectTrigger className="bg-secondary border-border min-h-11 h-auto text-base">
                     <SelectValue placeholder="Selecione..." />
                   </SelectTrigger>
                   <SelectContent>
@@ -79,17 +79,17 @@ export default function BitManagementSection({ bits, onChange, meterInitial }: P
                   </SelectContent>
                 </Select>
               </div>
-              <Button variant="ghost" size="icon" className="h-9 w-9 text-muted-foreground hover:text-destructive" onClick={() => remove(idx)}>
+              <Button variant="ghost" size="icon" aria-label="Remover troca de bits" className="h-11 w-11 justify-self-end text-muted-foreground hover:text-destructive" onClick={() => remove(idx)}>
                 <Trash2 className="w-3.5 h-3.5" />
               </Button>
             </div>
 
             {/* Linha 2: Status + Horímetro */}
-            <div className="grid grid-cols-2 gap-2 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-end">
               <div className="space-y-1">
-                <span className="text-[10px] font-semibold text-accent uppercase">Status do Bits</span>
+                <span className="text-xs font-semibold text-accent uppercase">Status do Bits</span>
                 <Select value={bit.status} onValueChange={(v) => update(idx, "status", v)}>
-                  <SelectTrigger className="bg-secondary border-border h-9 text-xs">
+                  <SelectTrigger className="bg-secondary border-border min-h-11 h-auto text-base">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -100,17 +100,17 @@ export default function BitManagementSection({ bits, onChange, meterInitial }: P
                 </Select>
               </div>
               <div className="space-y-1">
-                <span className="text-[10px] font-semibold text-accent uppercase">Horímetro na Aplicação</span>
+                <span className="text-xs font-semibold text-accent uppercase">Horímetro na Aplicação</span>
                 <Input
                   type="number"
                   inputMode="decimal"
                   value={bit.horimeter}
                   onChange={(e) => update(idx, "horimeter", e.target.value)}
                   placeholder="0"
-                  className={`bg-secondary h-9 text-xs ${hError ? "border-destructive ring-1 ring-destructive" : "border-border"}`}
+                  className={`bg-secondary min-h-11 h-auto text-base ${hError ? "border-destructive ring-1 ring-destructive" : "border-border"}`}
                 />
                 {hError && (
-                  <p className="text-[10px] text-destructive font-medium">{hError}</p>
+                  <p className="text-xs text-destructive font-medium">{hError}</p>
                 )}
               </div>
             </div>
@@ -118,7 +118,7 @@ export default function BitManagementSection({ bits, onChange, meterInitial }: P
         );
       })}
 
-      <Button type="button" variant="outline" size="sm" className="w-full gap-1.5 text-xs border-dashed" onClick={add}>
+      <Button type="button" variant="outline" size="sm" className="w-full min-h-11 h-auto whitespace-normal gap-1.5 text-sm border-dashed" onClick={add}>
         <Plus className="w-3.5 h-3.5" /> Inserir troca de bits
       </Button>
     </div>

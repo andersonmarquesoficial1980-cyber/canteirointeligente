@@ -2146,13 +2146,13 @@ export default function RdoForm() {
   return (
     <div className="min-h-screen bg-page flex flex-col">
       {/* Gradient Header */}
-      <header className="sticky top-0 z-50 bg-header-gradient px-4 py-3 shadow-lg">
-        <div className="flex items-center gap-3">
+      <header className="sm:sticky top-0 z-50 bg-header-gradient px-2 sm:px-4 py-2 sm:py-3 shadow-lg">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-3">
           <button onClick={goBack} className="text-white/80 hover:text-white p-2 rounded-lg hover:bg-white/10 transition-colors">
             <ArrowLeft className="w-6 h-6" />
           </button>
           <LogoHomeButton className="w-10 h-10 rounded-full border-2 border-white/30 shadow-md" />
-          <div className="flex-1">
+          <div className="order-last basis-full flex flex-wrap items-baseline gap-x-2 sm:order-none sm:block sm:flex-1">
             <h1 className="text-lg font-display font-bold text-white">RDO Digital</h1>
             <p className="text-xs text-white/70">Relatório Diário de Obra</p>
           </div>
@@ -2161,7 +2161,7 @@ export default function RdoForm() {
             variant="outline"
             onClick={handleSaveDraft}
             disabled={savingDraft || bloquearSalvarRascunhoEmRegistroEnviado || (!header.obra_nome && !isPatioRdo)}
-            className="bg-white/15 border-white/30 text-white hover:bg-white/25 gap-1.5 text-xs font-bold rounded-lg"
+            className="ml-auto px-2 sm:px-3 min-h-11 h-auto whitespace-normal bg-white/15 border-white/30 text-white hover:bg-white/25 gap-1.5 text-xs font-bold rounded-lg"
           >
             <Save className="w-4 h-4" />
             {savingDraft ? "Salvando..." : "Rascunho"}
@@ -2169,7 +2169,7 @@ export default function RdoForm() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-y-auto pb-28 space-y-4 pt-4">
+      <div className="flex-1 space-y-4 py-4">
 
         {/* PASSO 1: Tipo de RDO — sempre primeiro */}
         <div className="px-4">
@@ -2433,12 +2433,12 @@ export default function RdoForm() {
       </div>
 
       {!shouldBlockByDeadline && (
-        <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-sm border-t border-border px-4 py-4 space-y-2 shadow-[0_-4px_20px_-4px_hsl(215_60%_50%/0.1)]">
+        <div className="field-footer bg-white border-t border-border px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] space-y-2 shadow-[0_-4px_20px_-4px_hsl(215_60%_50%/0.1)]">
           {(tipoRdo === "CAUQ" || tipoRdo === "PV" || tipoRdo === "AEROPAV") && (
             <Button
               type="button"
               onClick={handleWhatsAppResume}
-              className="w-full h-12 text-base gap-2 font-semibold bg-[#25D366] hover:bg-[#1da851] text-white rounded-xl"
+              className="w-full min-h-12 h-auto whitespace-normal text-base gap-2 font-semibold bg-[#25D366] hover:bg-[#1da851] text-white rounded-xl"
             >
               <MessageCircle className="w-5 h-5" /> 📱 Gerar Resumo WhatsApp
             </Button>
@@ -2448,24 +2448,24 @@ export default function RdoForm() {
               type="button"
               onClick={handleSaveAndNewStreet}
               disabled={saving || !header.obra_nome || !header.turno}
-              className="w-full h-12 text-base gap-2 font-semibold rounded-xl border-2 border-primary bg-white text-primary hover:bg-primary/5"
+              className="w-full min-h-12 h-auto whitespace-normal text-base gap-2 font-semibold rounded-xl border-2 border-primary bg-white text-primary hover:bg-primary/5"
             >
               <RotateCw className="w-5 h-5" /> Salvar e Iniciar Nova Rua
             </Button>
           )}
-          <div className="flex gap-2">
+          <div className="flex flex-col sm:flex-row gap-2">
             <Button
               onClick={handleSaveDraft}
               disabled={savingDraft || bloquearSalvarRascunhoEmRegistroEnviado || (!header.obra_nome && !isPatioRdo)}
               variant="outline"
-              className="flex-1 h-12 text-sm gap-2 font-display font-bold rounded-xl border-2 border-primary text-primary hover:bg-primary/5"
+              className="sm:flex-1 min-h-12 h-auto whitespace-normal text-sm gap-2 font-display font-bold rounded-xl border-2 border-primary text-primary hover:bg-primary/5"
             >
               <Save className="w-4 h-4" /> {savingDraft ? "Salvando..." : "Salvar Rascunho"}
             </Button>
             <Button
               onClick={handleSubmit}
               disabled={saving}
-              className="flex-1 h-12 text-sm gap-2 font-display font-bold rounded-xl bg-header-gradient hover:opacity-90 transition-opacity"
+              className="sm:flex-1 min-h-12 h-auto whitespace-normal text-sm gap-2 font-display font-bold rounded-xl bg-header-gradient hover:opacity-90 transition-opacity"
             >
               <Send className="w-4 h-4" /> {saving ? "Enviando..." : "Enviar RDO"}
             </Button>

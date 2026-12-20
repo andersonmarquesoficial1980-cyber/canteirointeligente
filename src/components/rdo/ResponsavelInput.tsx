@@ -174,7 +174,7 @@ export function ResponsavelInput({ value, onChange, placeholder = "Nome do encar
           onFocus={() => { setInputFocus(true); setAberto(true); }}
           onBlur={() => setInputFocus(false)}
           placeholder={placeholder}
-          className="flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
+          className="min-w-0 flex-1 text-sm bg-transparent outline-none text-foreground placeholder:text-muted-foreground"
         />
         {value ? (
           <button

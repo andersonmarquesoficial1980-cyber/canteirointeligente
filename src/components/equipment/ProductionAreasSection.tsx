@@ -164,11 +164,11 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-bold text-white uppercase tracking-wide">
+      <div className="flex flex-wrap gap-2 items-center justify-between">
+        <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">
           Produção — Áreas Fresadas
         </h3>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {frota && date && (
             <Button
               type="button"
@@ -176,7 +176,7 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
               size="sm"
               onClick={handlePuxarRdo}
               disabled={loadingRdo}
-              className="h-7 text-xs gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
+              className="min-h-11 h-auto whitespace-normal text-sm gap-1.5 border-primary/40 text-primary hover:bg-primary/10"
             >
               {loadingRdo
                 ? <Loader2 className="w-3 h-3 animate-spin" />
@@ -184,7 +184,7 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
               Puxar do RDO
             </Button>
           )}
-          <div className="flex gap-3 text-xs text-muted-foreground">
+          <div className="flex flex-wrap gap-3 [overflow-wrap:anywhere] text-sm text-muted-foreground">
             <span>Σ M² = <strong className="text-foreground">{totalM2.toFixed(1)}</strong></span>
             <span>Σ M³ = <strong className="text-foreground">{totalM3.toFixed(2)}</strong></span>
           </div>
@@ -213,53 +213,54 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
       )}
 
       {/* Table header */}
-      <div className="grid grid-cols-[1fr_1fr_1fr_70px_70px_40px] gap-1 text-[10px] font-bold text-accent uppercase px-1">
-        <span>COMP (m)</span>
-        <span>LARG (m)</span>
-        <span>ESP (cm)</span>
-        <span>M²</span>
-        <span>M³</span>
-        <span></span>
-      </div>
-      <p className="text-[10px] text-muted-foreground px-1 -mt-1">Espessura em centímetros: 5 cm = <strong>5</strong> (não 0,05). Abaixo de 1 cm só em microfresagem.</p>
+      <p className="text-xs text-muted-foreground">Espessura em centímetros: 5 cm = <strong>5</strong> (não 0,05). Abaixo de 1 cm só em microfresagem.</p>
 
       {areas.map((area, idx) => {
         const m2 = calcM2(area);
         const m3 = calcM3(area);
         return (
-          <div key={area.id} className="grid grid-cols-[1fr_1fr_1fr_70px_70px_40px] gap-1 items-center">
-            <NumericInput
-              value={area.comp}
-              onChange={(e) => update(idx, "comp", e.target.value)}
-              placeholder="0"
-              className="bg-secondary border-border h-9 text-xs"
-            />
-            <NumericInput
-              value={area.larg}
-              onChange={(e) => update(idx, "larg", e.target.value)}
-              placeholder="0"
-              className="bg-secondary border-border h-9 text-xs"
-            />
-            <NumericInput
-              value={area.esp}
-              onChange={(e) => update(idx, "esp", e.target.value)}
-              placeholder="0"
-              className="bg-secondary border-border h-9 text-xs"
-            />
-            <span className="text-xs text-foreground text-center font-medium">
-              {m2 !== null ? m2.toFixed(1) : "—"}
-            </span>
-            <span className="text-xs text-foreground text-center font-medium">
-              {m3 !== null ? m3.toFixed(2) : "—"}
-            </span>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive" onClick={() => remove(idx)}>
-              <Trash2 className="w-3.5 h-3.5" />
-            </Button>
+          <div key={area.id} className="space-y-3 rounded-xl border p-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="min-w-0 space-y-1 text-sm font-medium">
+                <span>Comprimento (m)</span>
+                <NumericInput
+                  value={area.comp}
+                  onChange={(e) => update(idx, "comp", e.target.value)}
+                  placeholder="0"
+                  className="bg-secondary border-border min-h-11 h-auto text-base"
+                />
+              </label>
+              <label className="min-w-0 space-y-1 text-sm font-medium">
+                <span>Largura (m)</span>
+                <NumericInput
+                  value={area.larg}
+                  onChange={(e) => update(idx, "larg", e.target.value)}
+                  placeholder="0"
+                  className="bg-secondary border-border min-h-11 h-auto text-base"
+                />
+              </label>
+              <label className="min-w-0 space-y-1 text-sm font-medium">
+                <span>Espessura (cm)</span>
+                <NumericInput
+                  value={area.esp}
+                  onChange={(e) => update(idx, "esp", e.target.value)}
+                  placeholder="0"
+                  className="bg-secondary border-border min-h-11 h-auto text-base"
+                />
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-sm font-medium [overflow-wrap:anywhere]">
+              <span>{m2 !== null ? m2.toFixed(1) : "—"} m²</span>
+              <span>{m3 !== null ? m3.toFixed(2) : "—"} m³</span>
+              <Button variant="ghost" size="icon" aria-label="Remover área" className="ml-auto h-11 w-11 text-muted-foreground hover:text-destructive" onClick={() => remove(idx)}>
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            </div>
           </div>
         );
       })}
 
-      <Button type="button" variant="outline" size="sm" className="w-full gap-1.5 text-xs border-dashed" onClick={add}>
+      <Button type="button" variant="outline" size="sm" className="w-full h-auto min-h-11 whitespace-normal gap-1.5 text-sm border-dashed" onClick={add}>
         <Plus className="w-3.5 h-3.5" /> Adicionar área
       </Button>
     </div>

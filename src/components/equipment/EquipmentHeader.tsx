@@ -25,21 +25,21 @@ export default function EquipmentHeader({ title, backTo = "/equipamentos" }: Pro
   };
 
   return (
-    <header className="flex items-center justify-between px-4 py-3 bg-header-gradient sticky top-0 z-50 shadow-lg">
-      <div className="flex items-center gap-3">
+    <header className="flex flex-wrap items-center justify-between gap-1 px-4 py-3 bg-header-gradient sm:sticky top-0 z-50 shadow-lg">
+      <div className="flex min-w-0 items-center gap-1 sm:gap-3">
         <Button variant="ghost" size="icon" onClick={goBack} className="text-primary-foreground hover:bg-white/15">
           <ArrowLeft className="w-5 h-5" />
         </Button>
-        <div className="relative">
+        <div className="relative shrink-0">
           <img src={logoCi} alt="Workflux" className="h-11 object-contain drop-shadow-lg" />
           <div className="absolute inset-0 rounded-full bg-white/20 blur-md -z-10 scale-110" />
         </div>
-        <div>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
           <span className="block font-display font-extrabold text-sm text-primary-foreground leading-tight">Workflux</span>
           <span className="block text-[11px] text-primary-foreground/80 font-medium leading-tight">{title}</span>
         </div>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="ml-auto flex items-center gap-1">
         {isAdmin && (
           <Button variant="ghost" size="icon" onClick={() => navigate("/admin/configuracoes")} className="text-primary-foreground hover:bg-white/15">
             <Settings className="w-4 h-4" />

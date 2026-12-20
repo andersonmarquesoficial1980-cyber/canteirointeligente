@@ -2942,7 +2942,7 @@ export default function EquipmentDiaryForm() {
         backTo={isEditMode ? "/meus-lancamentos" : "/equipamentos"}
       />
 
-      <div className="flex-1 p-4 space-y-5 pb-36 max-w-lg mx-auto w-full">
+      <div className="flex-1 p-4 space-y-5 max-w-lg mx-auto w-full">
         {isEditMode && (
           <div className={`border rounded-xl px-4 py-3 flex items-center gap-2 ${isEditingDraft ? "bg-blue-500/15 border-blue-500/40" : "bg-amber-500/15 border-amber-500/40"}`}>
             <Pencil className={`w-4 h-4 flex-shrink-0 ${isEditingDraft ? "text-blue-400" : "text-amber-400"}`} />
@@ -3530,7 +3530,7 @@ export default function EquipmentDiaryForm() {
                   <h3 className="text-sm font-bold text-foreground uppercase tracking-wide border-b border-border pb-2">
                     DESEMPENHO DO TURNO
                   </h3>
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 [overflow-wrap:anywhere]">
                     <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
                       <p className="text-[10px] text-muted-foreground uppercase">Total M³</p>
                       <p className="text-xl font-bold text-primary">{totalM3.toFixed(2)}</p>
@@ -4070,8 +4070,8 @@ export default function EquipmentDiaryForm() {
           </div>
         )}
 
-        {/* Fixed bottom buttons */}
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t border-border space-y-2">
+        {/* Ações no fluxo do formulário */}
+        <div className="field-footer pt-4 pb-[env(safe-area-inset-bottom,0px)] border-t border-border">
           <div className="max-w-lg mx-auto space-y-2">
             <button
               type="button"
@@ -4084,7 +4084,7 @@ export default function EquipmentDiaryForm() {
             <Button
               onClick={() => handleSave(false)}
               disabled={saving}
-              className="w-full font-extrabold text-base py-6 rounded-2xl bg-header-gradient hover:opacity-90 shadow-lg glow-primary"
+              className="w-full min-h-12 h-auto whitespace-normal font-extrabold text-base py-3 rounded-2xl bg-header-gradient hover:opacity-90 shadow-lg glow-primary"
             >
               <Send className="w-5 h-5 mr-2" />
               {saving
@@ -4099,7 +4099,7 @@ export default function EquipmentDiaryForm() {
                 onClick={() => handleSave(true)}
                 disabled={saving}
                 variant="outline"
-                className="w-full text-sm py-3"
+                className="w-full min-h-11 h-auto whitespace-normal text-sm py-3"
               >
                 <Save className="w-4 h-4 mr-2" />
                 Salvar Rascunho
