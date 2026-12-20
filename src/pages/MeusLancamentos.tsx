@@ -1076,7 +1076,7 @@ export default function MeusLancamentos() {
                   <div className="flex gap-2 shrink-0">
                     <button
                       onClick={() => handleEditarLancamento(r)}
-                      className="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-colors"
+                      className="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors"
                     >
                       Continuar
                     </button>
@@ -1100,7 +1100,7 @@ export default function MeusLancamentos() {
                   <div className="flex gap-2 shrink-0">
                     <button
                       onClick={() => navigate(`/obras/rdo?edit=${r.id}&returnTo=${returnTo}`)}
-                      className="px-3 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg hover:bg-blue-700 transition-colors"
+                      className="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors"
                     >
                       Continuar
                     </button>

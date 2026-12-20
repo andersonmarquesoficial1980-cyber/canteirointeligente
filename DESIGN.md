@@ -3,14 +3,17 @@ version: alpha
 name: Workflux Industrial
 description: Gestão de campo para pavimentação e infraestrutura; uma identidade, dois ritmos.
 colors:
-  primary: "#155EEF"
-  structure: "#102A43"
-  text: "#172B3A"
-  secondary: "#526477"
-  surface: "#F4F6F8"
+  primary: "#006C88"
+  cyan: "#00C9DC"
+  yellow: "#FFBF35"
+  selected-strong: "#0A344E"
+  structure: "#092239"
+  text: "#092239"
+  secondary: "#496377"
+  surface: "#F2F6F9"
   white: "#FFFFFF"
-  selected: "#EAF1FF"
-  selected-text: "#1649AD"
+  selected: "#E9F6F9"
+  selected-text: "#005E77"
   success: "#176247"
   danger: "#B42318"
   legacy-accent-text: "#8A4B00"
@@ -83,9 +86,11 @@ Lote 1 implementado em branch isolada: tokens compartilhados, fonte Inter, redu�
 
 ## Colors
 
-Azul de ação #155EEF; azul profundo #102A43 para estrutura. Superfícies claras. Verde para confirmação e vermelho para erro; alertas âmbar sempre com texto. O token accent é seleção/hover azul-claro, não alerta.
+Azul petróleo de ação #006C88; azul profundo #092239 para estrutura. Superfícies claras. Verde para confirmação e vermelho para erro; alertas âmbar sempre com texto. O token accent é seleção/hover ciano-claro, não alerta.
+A faixa inferior dos cabeçalhos usa azul, ciano e amarelo. A seleção ativa do RDO usa fundo #0A344E e um visto amarelo. As curvas de nível ficam restritas às páginas de acesso.
+
 Contrastes devem ser medidos por par efetivamente renderizado. Transparência, imagens e cores locais precisam de auditoria específica. A validação dos tokens não certifica todas as telas.
-O texto `text-accent` dos formulários legados usa âmbar escuro (#8A4B00), separado do fundo `bg-accent` azul-claro. Não aplicar a cor de fundo aos rótulos de equipamentos, avarias e manutenção.
+O texto `text-accent` dos formulários legados usa âmbar escuro (#8A4B00), separado do fundo `bg-accent` ciano-claro. Não aplicar a cor de fundo aos rótulos de equipamentos, avarias e manutenção.
 
 ## Typography
 

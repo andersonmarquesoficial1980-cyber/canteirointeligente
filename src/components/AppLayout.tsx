@@ -15,8 +15,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
             <div className="flex items-center">
               <SidebarTrigger className="ml-1 text-primary-foreground hover:bg-white/15" />
               <div className="relative ml-3">
-                <img src={logoCi} alt="CI" className="h-10 object-contain drop-shadow-lg" />
-                <div className="absolute inset-0 rounded-full bg-white/20 blur-md -z-10 scale-110" />
+                <img src={logoCi} alt="Workflux" className="h-10 object-contain wf-mark" />
               </div>
               <div className="ml-2">
                 {companyLogo ? (

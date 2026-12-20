@@ -1000,7 +1000,7 @@ export default function RelatorioControleLancamentos() {
 
       <div className="min-h-screen bg-gray-50">
         {/* HEADER */}
-        <div className="bg-gradient-to-r from-slate-800 to-slate-700 text-white shadow-lg no-print">
+        <div className="bg-header-gradient wf-stripe text-white shadow-lg no-print">
           <div className={`${containerCls} py-4 flex items-center gap-3`}>
             <button onClick={goBack} className="p-2 hover:bg-white/10 rounded-lg transition-colors">
               <ArrowLeft size={20} />

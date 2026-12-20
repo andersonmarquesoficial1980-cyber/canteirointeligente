@@ -57,11 +57,11 @@ export default function Home() {
       {/* Brand */}
       <div className="mb-8 text-center space-y-3 relative z-10 flex flex-col items-center">
         {/* Marca preservada neste lote; sem efeitos decorativos */}
-        <div className="relative inline-block">
+        <div className="relative inline-block bg-header-gradient rounded-2xl">
           <img
             src={logoCi}
             alt="Workflux"
-            className="h-14 w-14 mx-auto object-contain rounded-lg"
+            className="h-14 w-14 mx-auto object-contain wf-mark"
           />
         </div>
 
@@ -75,7 +75,7 @@ export default function Home() {
           </div>
         ) : (
           <div>
-            <h1 className="text-foreground text-3xl font-display font-semibold tracking-tight">
+            <h1 className="text-foreground text-3xl font-display font-bold tracking-tight">
               Workflux
             </h1>
             <p className="text-base text-muted-foreground">
@@ -104,12 +104,12 @@ export default function Home() {
       </button>
 
       {/* Mobile: manter cartões em coluna única. */}
-      <div className="flex flex-col gap-3 w-full max-w-2xl relative z-10">
+      <div className="wf-module-list flex flex-col gap-3 w-full max-w-2xl relative z-10">
         {/* Aviso: usuário logado mas sem perfil cadastrado no sistema */}
         {semPerfil && !loading && (
-          <div className="rounded-2xl border border-yellow-500/40 bg-yellow-500/10 px-5 py-4 text-sm text-yellow-300 space-y-1">
+          <div className="rounded-2xl border border-yellow-500/40 bg-yellow-500/10 px-5 py-4 text-sm text-amber-900 space-y-1">
             <p className="font-semibold">⚠️ Acesso pendente de configuração</p>
-            <p className="text-yellow-300/80">Seu usuário ainda não foi configurado no sistema. Entre em contato com o administrador da sua empresa para liberar o acesso.</p>
+            <p className="text-amber-900">Seu usuário ainda não foi configurado no sistema. Entre em contato com o administrador da sua empresa para liberar o acesso.</p>
           </div>
         )}
         {/* Loading skeleton enquanto permissões carregam */}
@@ -129,12 +129,12 @@ export default function Home() {
                 <button
                   key={mod.id}
                   onClick={() => navigate(mod.route)}
-                  className="group relative flex items-center gap-4 rounded-xl border border-border bg-card text-card-foreground p-4 min-h-20 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
+                  className="wf-module group relative flex w-full items-center gap-4 rounded-xl border border-border bg-card text-card-foreground p-4 min-h-20 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
                 >
                   <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-accent shrink-0">
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
-                  <div className="text-left">
+                  <div className="min-w-0 [overflow-wrap:anywhere] text-left">
                     <span className="block text-base leading-snug font-display font-semibold tracking-tight">{mod.label}</span>
                     <span className="block text-sm text-muted-foreground mt-1">{mod.subtitle}</span>
                   </div>
@@ -148,12 +148,12 @@ export default function Home() {
         {isSuperAdmin && (
           <button
             onClick={() => navigate("/super-admin")}
-            className="group relative flex items-center gap-4 rounded-xl border border-border bg-card text-card-foreground p-4 min-h-20 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
+            className="wf-module group relative flex w-full items-center gap-4 rounded-xl border border-border bg-card text-card-foreground p-4 min-h-20 transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 cursor-pointer"
           >
             <div className="flex items-center justify-center w-12 h-12 rounded-lg bg-accent shrink-0">
               <Crown className="w-6 h-6 text-primary" />
             </div>
-            <div className="text-left">
+            <div className="min-w-0 [overflow-wrap:anywhere] text-left">
               <span className="block text-base leading-snug font-display font-semibold tracking-tight">Super Admin</span>
               <span className="block text-sm text-muted-foreground mt-1">Gestão de Empresas Clientes</span>
             </div>

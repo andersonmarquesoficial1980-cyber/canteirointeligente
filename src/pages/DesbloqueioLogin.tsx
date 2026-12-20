@@ -5,7 +5,7 @@
  */
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import logoCi from "@/assets/logo-workflux.png";
+import { WorkfluxSignature } from "@/components/WorkfluxSignature";
 
 const LOGIN_ATTEMPTS_KEY = "wf_login_attempts";
 const LOGIN_BLOCKED_UNTIL_KEY = "wf_login_blocked_until";
@@ -26,12 +26,11 @@ export default function DesbloqueioLogin() {
 
   return (
     <div
-      className="min-h-screen flex flex-col items-center justify-center p-6 gap-6"
-      style={{ background: "hsl(var(--primary))" }}
+      className="wf-access min-h-screen flex flex-col items-center justify-center p-4"
     >
-      <img src={logoCi} alt="Workflux" className="h-24 object-contain drop-shadow-xl" />
+      <WorkfluxSignature />
 
-      <div className="w-full max-w-sm bg-white rounded-3xl p-8 text-center shadow-2xl space-y-4">
+      <div className="w-full max-w-sm bg-card rounded-[18px] p-6 text-center shadow-2xl space-y-4">
         {done ? (
           <>
             <div className="text-5xl">🔓</div>

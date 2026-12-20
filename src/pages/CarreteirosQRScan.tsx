@@ -248,7 +248,7 @@ export default function CarreteirosQRScan() {
 
   if (loading) return (
     <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", background: "#f8fafc" }}>
-      <Loader2 size={32} color="#0055AA" className="animate-spin" />
+      <Loader2 size={32} color="#006C88" className="animate-spin" />
     </div>
   );
 
@@ -287,7 +287,7 @@ export default function CarreteirosQRScan() {
   return (
     <div style={{ minHeight: "100vh", background: "#f8fafc", paddingBottom: 32 }}>
       {/* Header */}
-      <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", padding: "16px", display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ background: "var(--brand-header)", padding: "16px", display: "flex", alignItems: "center", gap: 12 }}>
         <LogoHomeButton style={{ height: 32 }} />
         <div>
           <p style={{ color: "white", fontWeight: 800, fontSize: 14, fontFamily: "Montserrat" }}>WF Carreteiros</p>
@@ -324,7 +324,7 @@ export default function CarreteirosQRScan() {
 
         {/* Info do caminhão */}
         <div style={{ background: "white", borderRadius: 16, padding: 16, marginBottom: 16, boxShadow: "0 2px 12px rgba(0,0,0,0.06)", display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 12, background: "linear-gradient(135deg,#0055AA,#00C6FF)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div style={{ width: 52, height: 52, borderRadius: 12, background: "linear-gradient(135deg,#006C88,#00C6FF)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             <Truck size={24} color="white" />
           </div>
           <div>

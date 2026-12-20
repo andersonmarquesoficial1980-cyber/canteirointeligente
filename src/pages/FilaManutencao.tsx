@@ -186,7 +186,7 @@ export default function FilaManutencao() {
                   <Button
                     onClick={() => assumir(demanda.id)}
                     disabled={savingId === demanda.id || demanda.status === "em_execucao" || demanda.status === "aceita"}
-                    className="h-12 px-6 text-base bg-blue-600 hover:bg-blue-700"
+                    className="h-12 px-6 text-base bg-primary hover:bg-primary/90"
                   >
                     Assumir
                   </Button>

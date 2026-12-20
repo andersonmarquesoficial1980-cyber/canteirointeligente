@@ -148,10 +148,9 @@ export default function DashboardFrota({ embedded = false }: { embedded?: boolea
   };
 
   return (
-    <div className={embedded ? "flex flex-col rounded-xl overflow-hidden" : "min-h-screen flex flex-col"} style={{ background: "#0f172a" }}>
+    <div className={embedded ? "flex flex-col rounded-xl overflow-hidden" : "min-h-screen flex flex-col"} style={{ background: "#092239" }}>
       {/* Header */}
-      {!embedded && <header className="flex items-center justify-between px-8 py-4 border-b border-white/10"
-        style={{ background: "rgba(15,23,42,0.95)" }}>
+      {!embedded && <header className="flex items-center justify-between px-8 py-4 bg-header-gradient">
         <div className="flex items-center gap-4">
           <button onClick={goBack}
             className="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-white/10 transition-colors">
@@ -329,7 +328,7 @@ export default function DashboardFrota({ embedded = false }: { embedded?: boolea
             </div>
             <div className="overflow-auto max-h-96">
               <table className="w-full text-xs">
-                <thead className="text-slate-400 text-left sticky top-0" style={{ background: "#0f172a" }}>
+                <thead className="text-slate-400 text-left sticky top-0" style={{ background: "#092239" }}>
                   <tr><th className="py-1.5 pr-3">Frota</th><th className="pr-3">Tipo</th><th className="pr-3">Status</th><th className="pr-3">Operador / Motorista</th><th className="pr-3">OGS</th><th className="pr-3">Último abastecimento</th></tr>
                 </thead>
                 <tbody>

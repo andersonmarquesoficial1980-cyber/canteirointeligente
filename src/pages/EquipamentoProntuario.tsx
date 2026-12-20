@@ -186,7 +186,7 @@ export default function EquipamentoProntuario() {
   return (
     <div className="min-h-screen bg-background pb-10">
       {/* Header */}
-      <div className="bg-gradient-to-r from-primary to-primary/80 text-primary-foreground px-4 pt-12 pb-6">
+      <div className="bg-header-gradient wf-stripe text-primary-foreground px-4 pt-12 pb-6">
         <div className="flex items-center gap-3 mb-3">
           <button onClick={goBack} className="hover:bg-white/15 p-2 rounded-lg">
             <ArrowLeft className="w-5 h-5" />

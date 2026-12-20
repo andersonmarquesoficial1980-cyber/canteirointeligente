@@ -543,7 +543,7 @@ function TabelaEquipamentos({
             )}
             <div style={{ position: presentationMode ? "sticky" : "static", left: presentationMode ? (workshopMode ? 48 : 0) : undefined, zIndex: presentationMode ? 5 : undefined, background: presentationMode ? rowBg : undefined, paddingRight: 6 }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
-                <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: presentationMode ? (presentationTvMode ? 17 : 16) : 12, color: "#0A0F2C", wordBreak: "break-word", lineHeight: 1.2, display: "block" }}>{e.centro_custo || e.frota || e.placa || "—"}</span>
+                <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: presentationMode ? (presentationTvMode ? 17 : 16) : 12, color: "#092239", wordBreak: "break-word", lineHeight: 1.2, display: "block" }}>{e.centro_custo || e.frota || e.placa || "—"}</span>
                 {placaExib && (
                   <span title="Placa" style={{ display: "inline-block", padding: "0 5px", borderRadius: 4, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#0f172a", fontWeight: 700, letterSpacing: 0.5, whiteSpace: "nowrap", lineHeight: 1.5, fontSize: presentationMode ? (presentationTvMode ? 13 : 12) : 10 }}>{placaExib}</span>
                 )}
@@ -2254,7 +2254,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: presentationClean ? 6 : 10, flexWrap: "wrap", gap: 8 }}>
           <div>
             {!presentationClean && (
-              <h2 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: "#0A0F2C", margin: 0 }}>
+              <h2 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: "#092239", margin: 0 }}>
                 {workshopMode ? "Controle de Equipamentos" : chipLabel}
               </h2>
             )}
@@ -2785,7 +2785,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
         )}
         {!loading && kpiSel.custo > 0 && filtroStatus !== "operacional" && (
           <div style={{ marginTop: 16, background: "white", borderRadius: 14, padding: "14px 18px", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
-            <h3 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, marginBottom: 10, display: "flex", alignItems: "center", gap: 6, color: "#0A0F2C" }}>
+            <h3 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, marginBottom: 10, display: "flex", alignItems: "center", gap: 6, color: "#092239" }}>
               <Package size={13} color="#ea580c" /> Locados por Empresa
             </h3>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -2824,7 +2824,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
       <div style={{ position: "fixed", inset: 0, zIndex: 9999, display: "flex", flexDirection: "column", fontFamily: "Inter, sans-serif", overflow: "hidden" }}>
 
         {/* ── HEADER ── */}
-        <header style={{ height: HEADER_H, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, paddingInline: 14, background: "linear-gradient(135deg, #0A0F2C 0%, #0055AA 100%)", boxShadow: "0 2px 12px rgba(0,0,0,0.4)", zIndex: 9998 }}>
+        <header style={{ height: HEADER_H, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, paddingInline: 14, background: "var(--brand-header)", boxShadow: "0 2px 12px rgba(0,0,0,0.4)", zIndex: 9998 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
             <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 700, fontSize: 12, color: "white", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
               Painel Executivo · {kpis.total} equip. · {formatBRL(kpis.custoMensal)}/mês
@@ -3030,7 +3030,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
               style={{ border: "none", borderBottom: "1.5px solid #e2e8f0", outline: "none", fontSize: 14, width: "100%", background: "transparent", color: "#0A0F2C", fontFamily: "Inter, sans-serif", paddingBottom: 4, boxSizing: "border-box" }}
             />
             <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-              <button onClick={confirmarTexto} style={{ flex: 1, padding: "7px 0", background: "#0055AA", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, fontWeight: 700 }}>✓ Confirmar</button>
+              <button onClick={confirmarTexto} style={{ flex: 1, padding: "7px 0", background: "#006C88", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, fontWeight: 700 }}>✓ Confirmar</button>
               <button onClick={() => setTextInput(null)} style={{ padding: "7px 14px", background: "#f1f5f9", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, color: "#64748b" }}>✕</button>
             </div>
           </div>
@@ -3157,7 +3157,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
 
 function SideChip({ label, count, ativo, manut, onClick }: { label: string; count: number; ativo: boolean; manut: number; onClick: () => void }) {
   return (
-    <button onClick={onClick} style={{ width: "100%", padding: "8px 10px", borderRadius: 9, marginBottom: 4, background: ativo ? "#0055AA" : "rgba(255,255,255,0.04)", border: ativo ? "none" : "1px solid rgba(255,255,255,0.06)", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.12s", boxShadow: ativo ? "0 2px 10px rgba(0,85,170,0.35)" : "none" }}>
+    <button onClick={onClick} style={{ width: "100%", padding: "8px 10px", borderRadius: 9, marginBottom: 4, background: ativo ? "#006C88" : "rgba(255,255,255,0.04)", border: ativo ? "none" : "1px solid rgba(255,255,255,0.06)", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.12s", boxShadow: ativo ? "0 2px 10px rgba(0,85,170,0.35)" : "none" }}>
       <span style={{ fontSize: 12, fontWeight: ativo ? 700 : 500, color: ativo ? "white" : "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, marginRight: 6 }}>{label}</span>
       <div style={{ display: "flex", gap: 4, alignItems: "center", flexShrink: 0 }}>
         {manut > 0 && <span style={{ fontSize: 10, background: "#f59e0b", color: "white", borderRadius: 20, padding: "1px 6px", fontWeight: 700 }}>⚠️{manut}</span>}

@@ -392,7 +392,7 @@ export default function RelatoriosHome() {
               <div><h2 className="text-xl font-semibold">Encontre o relatório que precisa</h2><p className="mt-2 text-sm text-muted-foreground">Consulte a operação por obra, equipamento ou equipe. Os filtros e períodos continuam disponíveis em cada relatório.</p></div>
               <div className="flex gap-4 items-center"><label className="relative flex-1 max-w-xl"><span className="sr-only">Buscar relatório</span><Search aria-hidden="true" className="absolute left-4 top-3.5 h-5 w-5 text-muted-foreground" /><input type="search" value={reportSearch} onChange={e=>setReportSearch(e.target.value)} placeholder="Ex.: pavimentação, diesel, funcionários…" className="w-full h-12 pl-12 pr-4 rounded-lg border border-input bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring" /></label>{reportSearch && <button type="button" onClick={()=>setReportSearch("")} className="min-h-11 px-3 text-sm text-primary rounded-md hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">Limpar busca</button>}<span role="status" className="text-sm text-muted-foreground">{visibleReports.length} relatórios</span></div>
             </div> : <p className="text-sm font-semibold text-muted-foreground px-1 mb-3">Que tipo de relatório você precisa?</p>}
-            <div className={isDesktop ? "grid grid-cols-2 xl:grid-cols-3 gap-4" : "space-y-2"} data-report-grid>
+            <div className={isDesktop ? "grid grid-cols-[repeat(auto-fit,minmax(min(100%,max(18rem,30%)),1fr))] gap-4" : "space-y-2"} data-report-grid>
             {visibleReports.map(t => (
               <button
                 key={t.id}
@@ -421,12 +421,12 @@ export default function RelatoriosHome() {
                   }
                   selecionarTipo(t.id);
                 }}
-                className="w-full text-left rdo-card hover:border-primary/50 transition-colors flex items-center gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="w-full text-left rdo-card hover:border-primary/50 transition-colors flex items-center gap-2 sm:gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="w-12 h-12 rounded-lg bg-accent text-primary flex items-center justify-center shrink-0">
                   <t.icon className="w-6 h-6" aria-hidden="true" />
                 </span>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                   <p className="font-display font-semibold text-base">{t.label}</p>
                   <p className="text-sm text-muted-foreground mt-1">{t.desc}</p>
                 </div>

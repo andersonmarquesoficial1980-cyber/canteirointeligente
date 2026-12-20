@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000" fill="none" stroke="#66e4ec" stroke-opacity=".19">
+  <defs><path id="level" d="M -180 0 C -200 -90 -140 -190 -40 -150 S 40 -90 155 -130 S 260 70 160 102 S 40 190 -20 130 S -160 120 -180 0Z"/>
+  <g id="terrain">
+    <use href="#level" transform="rotate(-60) scale(0.35)"/>
+    <use href="#level" transform="rotate(-58.55) scale(0.426)"/>
+    <use href="#level" transform="rotate(-57.1) scale(0.502)"/>
+    <use href="#level" transform="rotate(-55.65) scale(0.578)"/>
+    <use href="#level" transform="rotate(-54.2) scale(0.654)"/>
+    <use href="#level" transform="rotate(-52.75) scale(0.73)"/>
+    <use href="#level" transform="rotate(-51.3) scale(0.806)"/>
+    <use href="#level" transform="rotate(-49.85) scale(0.882)"/>
+    <use href="#level" transform="rotate(-48.4) scale(0.958)"/>
+    <use href="#level" transform="rotate(-46.95) scale(1.034)"/>
+    <use href="#level" transform="rotate(-45.5) scale(1.11)"/>
+    <use href="#level" transform="rotate(-44.05) scale(1.186)"/>
+    <use href="#level" transform="rotate(-42.6) scale(1.262)"/>
+    <use href="#level" transform="rotate(-41.15) scale(1.338)"/>
+    <use href="#level" transform="rotate(-39.7) scale(1.414)"/>
+    <use href="#level" transform="rotate(-38.25) scale(1.49)"/>
+    <use href="#level" transform="rotate(-36.8) scale(1.566)"/>
+    <use href="#level" transform="rotate(-35.35) scale(1.642)"/>
+    <use href="#level" transform="rotate(-33.9) scale(1.718)"/>
+    <use href="#level" transform="rotate(-32.45) scale(1.794)"/>
+    <use href="#level" transform="rotate(-31) scale(1.87)"/>
+    <use href="#level" transform="rotate(-29.55) scale(1.946)"/>
+    <use href="#level" transform="rotate(-28.1) scale(2.022)"/>
+    <use href="#level" transform="rotate(-26.65) scale(2.098)"/>
+    <use href="#level" transform="rotate(-25.2) scale(2.174)"/>
+    <use href="#level" transform="rotate(-23.75) scale(2.25)"/>
+  </g>
+  </defs>
+  <use href="#terrain" x="900" y="80"/>
+  <use href="#terrain" x="123" y="890"/>
+</svg>

@@ -1073,7 +1073,7 @@ export default function AbastecimentoHome() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <button
             onClick={() => { resetForm(); setModal(true); }}
-            className="w-full bg-gradient-to-br from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-primary/50"
+            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-primary/50"
           >
             <div className="flex items-center justify-center gap-3">
               <Plus className="w-6 h-6" />
@@ -1083,7 +1083,7 @@ export default function AbastecimentoHome() {
 
           <button
             onClick={() => { resetModalCarga(); setModalCarga(true); }}
-            className="w-full bg-gradient-to-br from-blue-600 to-blue-500 hover:from-blue-600/90 hover:to-blue-500/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
+            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
           >
             <div className="flex items-center justify-center gap-3">
               <Fuel className="w-6 h-6" />
@@ -1093,7 +1093,7 @@ export default function AbastecimentoHome() {
 
           <button
             onClick={() => setModalAfericao(true)}
-            className="w-full bg-gradient-to-br from-blue-600 to-blue-500 hover:from-blue-600/90 hover:to-blue-500/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
+            className="w-full bg-primary hover:bg-primary/90 text-white rounded-2xl p-4 shadow-md hover:shadow-lg transition-all border border-blue-500/60"
           >
             <div className="flex items-center justify-center gap-3">
               <Fuel className="w-6 h-6" />

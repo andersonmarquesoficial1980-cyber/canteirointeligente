@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Lock, CheckCircle } from "lucide-react";
-import logoCi from "@/assets/logo-workflux.png";
+import { WorkfluxSignature } from "@/components/WorkfluxSignature";
 
 export default function UpdatePassword() {
   const { toast } = useToast();
@@ -34,23 +34,9 @@ export default function UpdatePassword() {
   };
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden"
-      style={{ background: "hsl(var(--primary))" }}
-    >
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse at 50% 30%, hsl(215 100% 65% / 0.3) 0%, transparent 70%)" }}
-      />
-
-      <div className="relative z-10 mb-10">
-        <img src={logoCi} alt="Workflux" className="h-28 sm:h-36 mx-auto object-contain drop-shadow-2xl" />
-      </div>
-
-      <div
-        className="relative z-10 w-full max-w-sm bg-card rounded-3xl p-8 space-y-6"
-        style={{ boxShadow: "0 25px 60px -12px rgba(0,0,0,0.35)" }}
-      >
+    <div className="wf-access min-h-screen flex flex-col items-center justify-center p-4">
+      <WorkfluxSignature />
+      <div className="w-full max-w-sm bg-card rounded-[18px] p-[clamp(20px,6vw,32px)] space-y-6 shadow-[0_12px_35px_#00111e40]">
         {done ? (
           <div className="text-center space-y-4 py-6">
             <CheckCircle className="w-14 h-14 text-green-500 mx-auto" />
@@ -60,10 +46,9 @@ export default function UpdatePassword() {
         ) : (
           <>
             <div className="text-center space-y-1">
-              <h1 className="text-xl font-display font-extrabold tracking-widest uppercase text-foreground">
+              <h1 className="text-left text-2xl font-display font-bold tracking-[-.035em] text-foreground">
                 Nova Senha
               </h1>
-              <div className="mx-auto h-1 w-16 rounded-full" style={{ background: "hsl(var(--primary))" }} />
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -112,7 +97,7 @@ export default function UpdatePassword() {
         )}
       </div>
 
-      <p className="relative z-10 mt-8 text-xs text-primary-foreground/70 tracking-wide">
+      <p className="mt-6 text-center text-xs text-[#c8dce5] tracking-wide">
         Fremix Pavimentação © 2026 — Powered by Workflux
       </p>
     </div>

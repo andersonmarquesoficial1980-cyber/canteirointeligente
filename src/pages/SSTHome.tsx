@@ -57,7 +57,7 @@ export default function SSTHome() {
       </header>
 
       {/* Programações do dia */}
-      <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", padding: "16px" }}>
+      <div style={{ background: "var(--brand-header)", padding: "16px" }}>
         <div style={{ maxWidth: 760, margin: "0 auto" }}>
           <ProgramacoesDoDia />
         </div>

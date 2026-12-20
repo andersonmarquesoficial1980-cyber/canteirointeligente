@@ -347,7 +347,7 @@ export default function SSTFuncionariosDocs() {
                         </span>
                       )}
                       {totalDocs > 0 && (
-                        <span style={{ background: "#f0f7ff", color: "#0055AA", borderRadius: 20, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>
+                        <span style={{ background: "#f0f7ff", color: "#006C88", borderRadius: 20, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>
                           {totalDocs} doc{totalDocs !== 1 ? "s" : ""}
                         </span>
                       )}
@@ -363,7 +363,7 @@ export default function SSTFuncionariosDocs() {
         /* ── DOCUMENTOS DO FUNCIONÁRIO ── */
         <div style={{ maxWidth: 760, margin: "0 auto", padding: 16 }}>
           {/* Card do funcionário */}
-          <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", borderRadius: 14, padding: "14px 16px", marginBottom: 16 }}>
+          <div style={{ background: "var(--brand-header)", borderRadius: 14, padding: "14px 16px", marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <div>
                 <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 10, fontWeight: 600, letterSpacing: 0.8, textTransform: "uppercase" }}>Funcionário</p>
@@ -420,7 +420,7 @@ export default function SSTFuncionariosDocs() {
               <p style={{ color: "#6b7280", fontSize: 14, fontWeight: 600 }}>Nenhum documento cadastrado</p>
               <p style={{ color: "#9ca3af", fontSize: 12, marginTop: 4 }}>Adicione os documentos necessários para integração</p>
               <button onClick={() => setModalNovoDoc(true)}
-                style={{ marginTop: 16, background: "#0055AA", color: "white", border: "none", borderRadius: 10, padding: "10px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+                style={{ marginTop: 16, background: "#006C88", color: "white", border: "none", borderRadius: 10, padding: "10px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
                 Adicionar Documento
               </button>
             </div>

@@ -24,7 +24,7 @@ export default defineConfig(({ mode }) => ({
         name: "Workflux",
         short_name: "Workflux",
         description: "Gestão de Campo - Workflux",
-        theme_color: "#1e3a5f",
+        theme_color: "#092239",
         background_color: "#ffffff",
         display: "standalone",
         start_url: "/",

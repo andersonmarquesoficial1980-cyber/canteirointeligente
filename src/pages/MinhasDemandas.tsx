@@ -261,7 +261,7 @@ export default function MinhasDemandas() {
               {/* Ações */}
               {d.status === "pendente" && (
                 <Button size="sm" onClick={() => avancarStatus(d, "aceita")} disabled={saving === d.id}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl text-xs h-9">
+                  className="w-full bg-primary hover:bg-primary/90 text-white font-bold rounded-xl text-xs h-9">
                   {saving === d.id ? "Atualizando..." : "✅ Confirmar Recebimento"}
                 </Button>
               )}

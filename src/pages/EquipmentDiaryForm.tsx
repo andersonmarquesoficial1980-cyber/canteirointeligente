@@ -3527,8 +3527,8 @@ export default function EquipmentDiaryForm() {
 
               return (totalM3 > 0 || totalBits > 0) ? (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-bold text-foreground uppercase tracking-wide border-b border-border pb-2">
-                    DESEMPENHO DO TURNO
+                  <h3 className="text-[1.0625rem] font-bold text-foreground tracking-tight border-b border-border pb-2">
+                    Desempenho do turno
                   </h3>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 [overflow-wrap:anywhere]">
                     <div className="bg-primary/10 border border-primary/30 rounded-lg p-3 text-center">
@@ -3862,7 +3862,7 @@ export default function EquipmentDiaryForm() {
             <button
               type="button"
               onClick={() => window.location.href = "/abastecimento"}
-              className="w-full py-2 px-4 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition-colors"
+              className="w-full py-2 px-4 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
             >
               Ir para WF Abastecimento →
             </button>
@@ -4076,7 +4076,7 @@ export default function EquipmentDiaryForm() {
             <button
               type="button"
               onClick={() => setShowOcorrenciaModal(true)}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border-2 border-dashed border-orange-400 text-orange-500 font-bold text-sm hover:bg-orange-50 transition-colors"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl border-2 border-dashed border-[#d2953b] bg-[#fff9ef] text-[#8a4600] font-bold text-sm hover:bg-orange-100 transition-colors"
             >
               <TriangleAlert className="w-4 h-4" />
               Reportar Problema no Equipamento

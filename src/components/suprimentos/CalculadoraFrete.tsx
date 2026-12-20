@@ -196,7 +196,7 @@ export function CalculadoraFrete() {
               />
             </div>
 
-            <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" className="w-full bg-primary hover:bg-primary/90">
               Calcular Custo Comparativo
             </Button>
           </form>

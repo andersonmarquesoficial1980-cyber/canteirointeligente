@@ -31,12 +31,11 @@ export default function EquipmentHeader({ title, backTo = "/equipamentos" }: Pro
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div className="relative shrink-0">
-          <img src={logoCi} alt="Workflux" className="h-11 object-contain drop-shadow-lg" />
-          <div className="absolute inset-0 rounded-full bg-white/20 blur-md -z-10 scale-110" />
+          <img src={logoCi} alt="Workflux" className="h-11 object-contain wf-mark" />
         </div>
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="block font-display font-extrabold text-sm text-primary-foreground leading-tight">Workflux</span>
-          <span className="block text-[11px] text-primary-foreground/80 font-medium leading-tight">{title}</span>
+          <span className="block font-display font-extrabold text-base tracking-tight text-primary-foreground leading-tight">Workflux</span>
+          <span className="block text-[.8125rem] text-[#c0dbe5] font-medium leading-tight">{title}</span>
         </div>
       </div>
       <div className="ml-auto flex items-center gap-1">

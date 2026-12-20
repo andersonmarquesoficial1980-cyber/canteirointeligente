@@ -2151,10 +2151,10 @@ export default function RdoForm() {
           <button onClick={goBack} className="text-white/80 hover:text-white p-2 rounded-lg hover:bg-white/10 transition-colors">
             <ArrowLeft className="w-6 h-6" />
           </button>
-          <LogoHomeButton className="w-10 h-10 rounded-full border-2 border-white/30 shadow-md" />
+          <LogoHomeButton className="w-10 h-10 wf-mark" />
           <div className="order-last basis-full flex flex-wrap items-baseline gap-x-2 sm:order-none sm:block sm:flex-1">
             <h1 className="text-lg font-display font-bold text-white">RDO Digital</h1>
-            <p className="text-xs text-white/70">Relatório Diário de Obra</p>
+            <p className="text-[.8125rem] text-[#c0dbe5]">Relatório Diário de Obra</p>
           </div>
           <Button
             size="sm"
@@ -2438,7 +2438,7 @@ export default function RdoForm() {
             <Button
               type="button"
               onClick={handleWhatsAppResume}
-              className="w-full min-h-12 h-auto whitespace-normal text-base gap-2 font-semibold bg-[#25D366] hover:bg-[#1da851] text-white rounded-xl"
+              className="w-full min-h-12 h-auto whitespace-normal text-base gap-2 font-semibold bg-[#147451] hover:bg-[#105f42] text-white rounded-xl"
             >
               <MessageCircle className="w-5 h-5" /> 📱 Gerar Resumo WhatsApp
             </Button>

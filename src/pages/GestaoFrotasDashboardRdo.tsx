@@ -213,7 +213,7 @@ function TabelaRdo({ rows, modoSnapshot }: { rows: RdoRow[]; modoSnapshot: boole
             background: i % 2 === 0 ? "white" : "#fafbfc",
           }}>
             {/* Frota */}
-            <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, color: "#0A0F2C", alignSelf: "center" }}>
+            <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, color: "#092239", alignSelf: "center" }}>
               {cells[0] || "—"}
             </span>
             {/* Tipo */}
@@ -799,7 +799,7 @@ export default function GestaoFrotasDashboardRdo() {
           {/* Título + info */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
             <div>
-              <h2 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: "#0A0F2C", margin: 0 }}>
+              <h2 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: "#092239", margin: 0 }}>
                 {mostraSemRdo ? "⚠️ Sem Apontamento no Período" : chipLabel}
               </h2>
               <p style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
@@ -893,7 +893,7 @@ export default function GestaoFrotasDashboardRdo() {
                   background: i % 2 === 0 ? "white" : "#fafbfc",
                   borderLeft: "4px solid #fca5a5",
                 }}>
-                  <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, color: "#0A0F2C", alignSelf: "center" }}>
+                  <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, color: "#092239", alignSelf: "center" }}>
                     {e.frota}
                   </span>
                   <span style={{ fontSize: 11, color: "#374151", fontWeight: 600, alignSelf: "center" }}>{e.tipo}</span>

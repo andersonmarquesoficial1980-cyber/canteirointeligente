@@ -186,13 +186,13 @@ export default function SSTObrasVisualizacao() {
                     onMouseLeave={e => e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.05)"}
                   >
                     <div style={{ width: 44, height: 44, borderRadius: 12, background: "#f0f7ff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                      <Building2 size={20} color="#0055AA" />
+                      <Building2 size={20} color="#006C88" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <p style={{ fontSize: 14, fontWeight: 700, color: "#1e293b" }}>{obra.nome_obra}</p>
                         {obra.concessionaria && (
-                          <span style={{ background: "#f0f7ff", color: "#0055AA", borderRadius: 20, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
+                          <span style={{ background: "#f0f7ff", color: "#006C88", borderRadius: 20, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
                             {obra.concessionaria}
                           </span>
                         )}
@@ -227,7 +227,7 @@ export default function SSTObrasVisualizacao() {
         /* DETALHE — Lista funcionários somente leitura */
         <div style={{ maxWidth: 760, margin: "0 auto", padding: 16 }}>
           {/* Resumo */}
-          <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", borderRadius: 14, padding: "14px 16px", marginBottom: 16 }}>
+          <div style={{ background: "var(--brand-header)", borderRadius: 14, padding: "14px 16px", marginBottom: 16 }}>
             <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
               <div>
                 {obraSelecionada.local && <p style={{ color: "rgba(255,255,255,0.45)", fontSize: 11 }}>{obraSelecionada.local}</p>}
@@ -274,7 +274,7 @@ export default function SSTObrasVisualizacao() {
                   }}>
                     <div style={{
                       width: 38, height: 38, borderRadius: 10, flexShrink: 0,
-                      background: "linear-gradient(135deg,#0055AA,#0077DD)",
+                      background: "linear-gradient(135deg,#006C88,#005671)",
                       display: "flex", alignItems: "center", justifyContent: "center",
                       color: "white", fontSize: 14, fontWeight: 800
                     }}>

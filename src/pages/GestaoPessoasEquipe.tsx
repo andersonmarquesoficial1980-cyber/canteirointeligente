@@ -246,7 +246,7 @@ function LinhaFuncionario({
         ) : (
           <div style={{
             width: 36, height: 36, borderRadius: "50%", flexShrink: 0,
-            background: "linear-gradient(135deg,#0055AA,#0077DD)",
+            background: "linear-gradient(135deg,#006C88,#005671)",
             display: "flex", alignItems: "center", justifyContent: "center",
             color: "white", fontSize: 14, fontWeight: 800,
           }}>
@@ -1505,7 +1505,7 @@ export default function GestaoPessoasEquipe() {
       </header>
 
       {/* Resumo */}
-      <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", padding: "16px" }}>
+      <div style={{ background: "var(--brand-header)", padding: "16px" }}>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap", maxWidth: 760, margin: "0 auto" }}>
           {[
             { label: "Total",        value: todos.length,                                                                     cor: "#00C6FF" },

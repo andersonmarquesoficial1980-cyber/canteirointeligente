@@ -179,7 +179,7 @@ export default function OcorrenciaDetalhe() {
   return (
     <div className="min-h-screen bg-background pb-10">
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 pt-12 pb-5">
+      <div className="bg-header-gradient wf-stripe text-white px-4 pt-12 pb-5">
         <div className="flex items-center gap-3">
           <button onClick={goBack} className="hover:bg-white/15 p-2 rounded-lg">
             <ArrowLeft className="w-5 h-5" />

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import logoCi from "@/assets/logo-workflux.png";
+import { WorkfluxSignature } from "@/components/WorkfluxSignature";
 
 export default function Verificar2FA() {
   const navigate = useNavigate();
@@ -44,10 +44,10 @@ export default function Verificar2FA() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-5 py-12 bg-background">
-      <div className="w-full max-w-sm space-y-6">
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 py-12 wf-access">
+      <WorkfluxSignature />
+      <div className="w-full max-w-sm space-y-6 bg-card p-5 rounded-[18px]">
         <div className="text-center space-y-3">
-          <img src={logoCi} alt="Workflux" className="h-20 mx-auto object-contain" />
           <div className="flex items-center justify-center gap-2">
             <Shield className="w-5 h-5 text-primary" />
             <h1 className="text-lg font-display font-bold">Verificação em 2 Fatores</h1>
@@ -66,7 +66,7 @@ export default function Verificar2FA() {
             value={code}
             onChange={e => setCode(e.target.value.replace(/\D/g, ""))}
             onKeyDown={e => e.key === "Enter" && verificar()}
-            className="h-16 text-center text-3xl font-mono tracking-[0.6em] rounded-xl border-2"
+            className="h-16 text-center text-[clamp(20px,7vw,30px)] font-mono tracking-[0.45em] rounded-xl border-2"
             autoFocus
           />
           <Button

@@ -95,7 +95,7 @@ export default function SSTInspecoes() {
       </header>
 
       {/* Resumo */}
-      {!loading && !loadError && <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", padding: "16px" }}>
+      {!loading && !loadError && <div style={{ background: "var(--brand-header)", padding: "16px" }}>
         <div style={{ display: "flex", gap: 10, maxWidth: 760, margin: "0 auto" }}>
           {[
             { label: "Total",      value: total,      cor: "#00C6FF" },
@@ -120,7 +120,7 @@ export default function SSTInspecoes() {
             <ClipboardCheck size={48} color="#d1d5db" style={{ margin: "0 auto 12px" }} />
             <p style={{ color: "#6b7280", fontSize: 14, fontWeight: 600 }}>Nenhuma inspeção registrada</p>
             <button onClick={() => navigate(`/sst/nova${origemQuery}`)}
-              style={{ marginTop: 16, background: "#0055AA", color: "white", border: "none", borderRadius: 10, padding: "10px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+              style={{ marginTop: 16, background: "#006C88", color: "white", border: "none", borderRadius: 10, padding: "10px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
               Registrar primeira inspeção
             </button>
           </div>

@@ -165,10 +165,10 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2 items-center justify-between">
-        <h3 className="text-sm font-bold text-foreground uppercase tracking-wide">
+        <h3 className="text-[1.0625rem] font-bold text-foreground tracking-tight">
           Produção — Áreas Fresadas
         </h3>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
           {frota && date && (
             <Button
               type="button"
@@ -184,9 +184,9 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
               Puxar do RDO
             </Button>
           )}
-          <div className="flex flex-wrap gap-3 [overflow-wrap:anywhere] text-sm text-muted-foreground">
-            <span>Σ M² = <strong className="text-foreground">{totalM2.toFixed(1)}</strong></span>
-            <span>Σ M³ = <strong className="text-foreground">{totalM3.toFixed(2)}</strong></span>
+          <div className="flex w-full flex-wrap justify-between gap-3 rounded-lg bg-[#0a344e] px-4 py-3 [overflow-wrap:anywhere] text-sm text-[#c0e2ed]">
+            <span>Σ M² = <strong className="text-white text-lg">{totalM2.toFixed(1)}</strong></span>
+            <span>Σ M³ = <strong className="text-white text-lg">{totalM3.toFixed(2)}</strong></span>
           </div>
         </div>
       </div>
@@ -213,43 +213,43 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
       )}
 
       {/* Table header */}
-      <p className="text-xs text-muted-foreground">Espessura em centímetros: 5 cm = <strong>5</strong> (não 0,05). Abaixo de 1 cm só em microfresagem.</p>
+      <p className="text-sm text-muted-foreground">Espessura em centímetros: 5 cm = <strong>5</strong> (não 0,05). Abaixo de 1 cm só em microfresagem.</p>
 
       {areas.map((area, idx) => {
         const m2 = calcM2(area);
         const m3 = calcM3(area);
         return (
-          <div key={area.id} className="space-y-3 rounded-xl border p-3">
+          <div key={area.id} className="space-y-3 rounded-xl border p-4 bg-card shadow-card">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <label className="min-w-0 space-y-1 text-sm font-medium">
+              <label className="min-w-0 space-y-1 text-sm font-semibold">
                 <span>Comprimento (m)</span>
                 <NumericInput
                   value={area.comp}
                   onChange={(e) => update(idx, "comp", e.target.value)}
                   placeholder="0"
-                  className="bg-secondary border-border min-h-11 h-auto text-base"
+                  className="bg-secondary border-input min-h-11 h-auto text-lg font-semibold"
                 />
               </label>
-              <label className="min-w-0 space-y-1 text-sm font-medium">
+              <label className="min-w-0 space-y-1 text-sm font-semibold">
                 <span>Largura (m)</span>
                 <NumericInput
                   value={area.larg}
                   onChange={(e) => update(idx, "larg", e.target.value)}
                   placeholder="0"
-                  className="bg-secondary border-border min-h-11 h-auto text-base"
+                  className="bg-secondary border-input min-h-11 h-auto text-lg font-semibold"
                 />
               </label>
-              <label className="min-w-0 space-y-1 text-sm font-medium">
+              <label className="min-w-0 space-y-1 text-sm font-semibold">
                 <span>Espessura (cm)</span>
                 <NumericInput
                   value={area.esp}
                   onChange={(e) => update(idx, "esp", e.target.value)}
                   placeholder="0"
-                  className="bg-secondary border-border min-h-11 h-auto text-base"
+                  className="bg-secondary border-input min-h-11 h-auto text-lg font-semibold"
                 />
               </label>
             </div>
-            <div className="flex flex-wrap items-center gap-3 text-sm font-medium [overflow-wrap:anywhere]">
+            <div className="flex w-full flex-wrap items-center justify-between gap-3 text-sm font-bold border-t pt-1.5 text-accent-foreground [overflow-wrap:anywhere]">
               <span>{m2 !== null ? m2.toFixed(1) : "—"} m²</span>
               <span>{m3 !== null ? m3.toFixed(2) : "—"} m³</span>
               <Button variant="ghost" size="icon" aria-label="Remover área" className="ml-auto h-11 w-11 text-muted-foreground hover:text-destructive" onClick={() => remove(idx)}>
@@ -260,7 +260,7 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
         );
       })}
 
-      <Button type="button" variant="outline" size="sm" className="w-full h-auto min-h-11 whitespace-normal gap-1.5 text-sm border-dashed" onClick={add}>
+      <Button type="button" variant="outline" size="sm" className="w-full h-auto min-h-11 whitespace-normal gap-1.5 text-sm border-dashed border-primary/50 text-primary font-semibold" onClick={add}>
         <Plus className="w-3.5 h-3.5" /> Adicionar área
       </Button>
     </div>

@@ -114,7 +114,7 @@ function LinhaFuncionario({ f, index, onClickFuncionario, mostrarSalario }: {
         padding: "10px 16px",
         borderBottom: "1px solid #f1f5f9",
         background: isEnc ? "#eff6ff" : index % 2 === 0 ? "white" : "#fafbfc",
-        borderLeft: isEnc ? "3px solid #0055AA" : "3px solid transparent",
+        borderLeft: isEnc ? "3px solid #006C88" : "3px solid transparent",
         cursor: "pointer",
         gap: 8,
         alignItems: "center",
@@ -124,8 +124,8 @@ function LinhaFuncionario({ f, index, onClickFuncionario, mostrarSalario }: {
       onMouseLeave={e => { e.currentTarget.style.background = isEnc ? "#eff6ff" : index % 2 === 0 ? "white" : "#fafbfc"; }}
     >
       <span style={{ fontSize: 11, color: "#94a3b8", textAlign: "center" }}>{index + 1}</span>
-      <span style={{ fontSize: 12, fontFamily: "Montserrat", fontWeight: 700, color: "#0A0F2C" }}>{f.matricula || "—"}</span>
-      <span style={{ fontSize: 13, color: isEnc ? "#0055AA" : "#1e293b", fontWeight: isEnc ? 700 : 500 }}>{f.name}</span>
+      <span style={{ fontSize: 12, fontFamily: "Montserrat", fontWeight: 700, color: "#092239" }}>{f.matricula || "—"}</span>
+      <span style={{ fontSize: 13, color: isEnc ? "#006C88" : "#1e293b", fontWeight: isEnc ? 700 : 500 }}>{f.name}</span>
       <span style={{ fontSize: 11, color: "#6b7280" }}>{f.role}</span>
       {mostrarSalario && (
         <>
@@ -167,7 +167,7 @@ function GrupoColapsavel({ titulo, itens, corTema, onClickFuncionario, mostrarSa
         }}
       >
         <div style={{ width: 8, height: 8, borderRadius: "50%", background: corTema, flexShrink: 0 }} />
-        <span style={{ flex: 1, fontFamily: "Montserrat", fontWeight: 700, fontSize: 13, color: "#0A0F2C" }}>{titulo}</span>
+        <span style={{ flex: 1, fontFamily: "Montserrat", fontWeight: 700, fontSize: 13, color: "#092239" }}>{titulo}</span>
         <span style={{
           background: `${corTema}18`, color: corTema, borderRadius: 20,
           padding: "2px 10px", fontSize: 12, fontWeight: 700, fontFamily: "Montserrat"
@@ -326,10 +326,10 @@ function BuscaFuncionario({ todos, onSelect }: { todos: Funcionario[]; onSelect:
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = i % 2 === 0 ? "white" : "#fafbfc"; }}
             >
               <div style={{
-                width: 34, height: 34, borderRadius: "50%", background: "#0055AA18",
+                width: 34, height: 34, borderRadius: "50%", background: "#006C8818",
                 display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0,
               }}>
-                <User size={16} color="#0055AA" />
+                <User size={16} color="#006C88" />
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <p style={{ fontSize: 13, fontWeight: 600, color: "#1e293b", marginBottom: 1 }}>{f.name}</p>
@@ -610,7 +610,7 @@ export default function GestaoPessoasDashboard() {
       )}
 
       {/* Programações do dia */}
-      <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", padding: "16px" }}>
+      <div style={{ background: "var(--brand-header)", padding: "16px" }}>
         <div style={{ maxWidth: isDesktop ? 1152 : 760, margin: "0 auto" }}>
           <ProgramacoesDoDia />
         </div>

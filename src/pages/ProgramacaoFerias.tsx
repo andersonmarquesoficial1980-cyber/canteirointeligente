@@ -755,7 +755,7 @@ export default function ProgramacaoFerias() {
       </header>
 
       {/* Painel resumo */}
-      <div style={{ background: "linear-gradient(135deg, #0A0F2C, #0D1B4B)", padding: "16px" }}>
+      <div style={{ background: "var(--brand-header)", padding: "16px" }}>
         <div style={{ display: "flex", gap: 10, maxWidth: 760, margin: "0 auto" }}>
           {[
             { label: "Total", value: employees.length, cor: "#00C6FF" },

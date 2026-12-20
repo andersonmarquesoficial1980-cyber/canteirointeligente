@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { LogIn, Mail, Lock, ArrowLeft, User, Eye, EyeOff } from "lucide-react";
-import logoCi from "@/assets/logo-workflux.png";
+import { WorkfluxSignature } from "@/components/WorkfluxSignature";
 
 // Fallback por host: garante login curto mesmo se a lista de empresas falhar/carregar tarde.
 const HOST_LOGIN_DOMAIN_FALLBACK: Record<string, string> = {
@@ -167,10 +167,9 @@ export default function Login() {
         >
           <ArrowLeft className="w-4 h-4" /> Voltar ao login
         </button>
-        <h1 className="text-xl font-display font-extrabold tracking-widest uppercase text-foreground">
+        <h1 className="text-left text-2xl font-display font-bold tracking-[-.035em] text-foreground">
           Recuperar Senha
         </h1>
-        <div className="mx-auto h-1 w-16 rounded-full" style={{ background: "hsl(var(--primary))" }} />
       </div>
 
       {resetSent ? (
@@ -217,15 +216,14 @@ export default function Login() {
   ) : (
     <>
       {isBlocked && (
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-200">
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-medium text-amber-900">
           Muitas tentativas. Aguarde {blockedMinutes} minuto{blockedMinutes === 1 ? "" : "s"} para tentar novamente.
         </div>
       )}
       <div className="text-center space-y-1">
-        <h1 className="text-xl font-display font-extrabold tracking-widest uppercase text-foreground">
+        <h1 className="text-left text-2xl font-display font-bold tracking-[-.035em] text-foreground">
           Acesso ao Sistema
         </h1>
-        <div className="mx-auto h-1 w-16 rounded-full" style={{ background: "hsl(var(--primary))" }} />
       </div>
 
       <form onSubmit={handleAuth} className="space-y-5">
@@ -306,28 +304,14 @@ export default function Login() {
   );
 
   return (
-    <div
-      className="min-h-screen flex flex-col items-center justify-center p-4 relative overflow-hidden"
-      style={{ background: "hsl(var(--primary))" }}
-    >
-      <div
-        className="absolute inset-0 pointer-events-none"
-        style={{ background: "radial-gradient(ellipse at 50% 30%, hsl(215 100% 65% / 0.3) 0%, transparent 70%)" }}
-      />
-
-      <div className="relative z-10 mb-10">
-        <img src={logoCi} alt="Workflux" className="h-28 sm:h-36 mx-auto object-contain drop-shadow-2xl" />
-      </div>
-
-      <div
-        className="relative z-10 w-full max-w-sm bg-card rounded-3xl p-8 space-y-6"
-        style={{ boxShadow: "0 25px 60px -12px rgba(0,0,0,0.35)" }}
-      >
+    <div className="wf-access min-h-screen flex flex-col items-center justify-center p-4">
+      <WorkfluxSignature />
+      <div className="w-full max-w-sm bg-card rounded-[18px] p-[clamp(20px,6vw,32px)] space-y-6 shadow-[0_12px_35px_#00111e40]">
         {cardContent}
       </div>
 
       {/* Footer */}
-      <p className="relative z-10 mt-8 text-xs text-primary-foreground/70 tracking-wide">
+      <p className="mt-6 text-center text-xs text-[#c8dce5] tracking-wide">
         Fremix Pavimentação © 2026 — Powered by Workflux
       </p>
     </div>

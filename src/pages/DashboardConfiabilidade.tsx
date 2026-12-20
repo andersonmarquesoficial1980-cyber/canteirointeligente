@@ -91,8 +91,8 @@ export default function DashboardConfiabilidade() {
   const campo = "w-full rounded-lg border border-white/15 bg-slate-800 px-2 py-1.5 text-sm text-slate-100";
 
   return (
-    <div className="flex min-h-screen flex-col" style={{ background: "#0f172a" }}>
-      <header className="border-b border-white/10 px-6 py-3" style={{ background: "rgba(15,23,42,0.95)" }}>
+    <div className="flex min-h-screen flex-col" style={{ background: "#092239" }}>
+      <header className="px-6 py-3 bg-header-gradient">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button onClick={goBack} aria-label="Voltar" className="rounded-lg p-2 text-slate-400 hover:bg-white/10 hover:text-white"><ArrowLeft className="h-5 w-5" /></button>

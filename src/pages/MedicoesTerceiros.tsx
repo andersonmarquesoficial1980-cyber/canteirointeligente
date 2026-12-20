@@ -241,7 +241,7 @@ export default function MedicoesTerceiros() {
   return (
     <div className="min-h-screen bg-background pb-10">
       {isDesktop ? <DesktopMedicoesTerceirosHeader goBack={goBack} step={step} setStep={setStep} historyCount={historico.length} /> : (
-      <div className="bg-gradient-to-r from-violet-600 to-violet-500 text-white px-4 pt-12 pb-5">
+      <div className="bg-header-gradient wf-stripe text-white px-4 pt-12 pb-5">
         <div className="flex items-center gap-3 mb-3">
           <button onClick={goBack} className="hover:bg-white/15 p-2 rounded-lg">
             <ArrowLeft className="w-5 h-5" />

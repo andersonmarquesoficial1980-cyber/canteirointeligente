@@ -52,7 +52,7 @@ export default function SSTIntegracaoHome() {
       </header>
 
       {/* Banner */}
-      <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", padding: "20px 16px" }}>
+      <div style={{ background: "var(--brand-header)", padding: "20px 16px" }}>
         <div style={{ maxWidth: 760, margin: "0 auto" }}>
           <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase" }}>
             WF Segurança do Trabalho

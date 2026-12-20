@@ -223,10 +223,9 @@ export default function DashboardObras() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col" style={{ background: "#0f172a", fontFamily: "'Inter', sans-serif" }}>
+    <div className="min-h-screen flex flex-col" style={{ background: "#092239", fontFamily: "'Inter', sans-serif" }}>
       {/* Header */}
-      <header className="flex items-center justify-between px-8 py-4 border-b border-white/10"
-        style={{ background: "rgba(15,23,42,0.95)" }}>
+      <header className="flex items-center justify-between px-8 py-4 bg-header-gradient">
         <div className="flex items-center gap-4">
           <button onClick={goBack}
             className="text-slate-400 hover:text-white transition-colors p-2 rounded-lg hover:bg-white/10">

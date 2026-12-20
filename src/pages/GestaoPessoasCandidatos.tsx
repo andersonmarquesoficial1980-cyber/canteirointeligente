@@ -128,7 +128,7 @@ export default function GestaoPessoasCandidatos() {
         </button>
       </header>
 
-      <div style={{ background: "linear-gradient(135deg,#0A0F2C,#0D1B4B)", padding: "16px" }}>
+      <div style={{ background: "var(--brand-header)", padding: "16px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5,minmax(0,1fr))", gap: 8, maxWidth: 940, margin: "0 auto" }}>
           {[
             { l: "Total", v: stats.total, c: "#00C6FF" },

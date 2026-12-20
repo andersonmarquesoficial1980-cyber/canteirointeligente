@@ -95,14 +95,14 @@ export default function Configurar2FA() {
   }
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className="min-h-screen bg-page">
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
         {!isObrigatorio && (
           <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg">
             <ArrowLeft className="w-5 h-5" />
           </button>
         )}
-        <img src={logoCi} alt="Workflux" className="h-10 object-contain" />
+        <img src={logoCi} alt="Workflux" className="h-10 object-contain wf-mark" />
         <div className="flex-1">
           <span className="block font-display font-extrabold text-sm text-primary-foreground">Autenticação em 2 Fatores</span>
           <span className="block text-[11px] text-primary-foreground/80">2FA — TOTP (Google Authenticator, Authy)</span>

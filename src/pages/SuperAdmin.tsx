@@ -443,7 +443,7 @@ export default function SuperAdmin() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-50 border-b border-blue-900/50 bg-gradient-to-r from-slate-950 via-blue-950 to-slate-950 px-4 py-3 shadow-lg">
+      <header className="sticky top-0 z-50 border-b border-blue-900/50 bg-header-gradient px-4 py-3 shadow-lg">
         <div className="mx-auto flex w-full max-w-7xl items-center gap-3">
           <img src={logoCi} alt="Workflux" className="h-11 w-11 rounded-full border border-blue-300/30" />
           <div className="flex-1">
