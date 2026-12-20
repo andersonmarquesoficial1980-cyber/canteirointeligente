@@ -1503,7 +1503,7 @@ export default function RelatorioRdo() {
                     {pessoas.length > 0 && (
                       <div>
                         <p className="text-xs font-display font-bold text-primary uppercase mb-1">
-                          👷 Efetivo ({pessoas.length}) — {entradaGlobal} às {saidaGlobal}
+                          👷 Efetivo <span className="text-operational">({pessoas.length})</span> — {entradaGlobal} às {saidaGlobal}
                         </p>
                         <div className="overflow-x-auto">
                           <table className="w-full text-xs">
@@ -1567,7 +1567,7 @@ export default function RelatorioRdo() {
                     {/* Equipamentos */}
                     {equipamentos.length > 0 && (
                       <div>
-                        <p className="text-xs font-display font-bold text-primary uppercase mb-1">🚜 Equipamentos ({equipamentos.length})</p>
+                        <p className="text-xs font-display font-bold text-primary uppercase mb-1">🚜 Equipamentos <span className="text-operational">({equipamentos.length})</span></p>
                         <div className="overflow-x-auto">
                           <table className="w-full text-xs">
                             <thead>
@@ -1695,7 +1695,7 @@ export default function RelatorioRdo() {
 
                       return (
                         <div>
-                          <p className="text-xs font-display font-bold text-primary uppercase mb-1">🛣️ Sinalização Horizontal ({sinalizacao.length})</p>
+                          <p className="text-xs font-display font-bold text-primary uppercase mb-1">🛣️ Sinalização Horizontal <span className="text-operational">({sinalizacao.length})</span></p>
                           <div className="overflow-x-auto">
                             <table className="w-full text-xs">
                               <thead>

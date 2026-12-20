@@ -272,7 +272,7 @@ export default function VisualizarRdo() {
             {efetivo.length > 0 && (
               <div className="rdo-card space-y-2">
                 <p className="text-sm font-display font-bold text-primary">
-                  👷 EFETIVO ({efetivo.length}) — {entradaGlobal} ÀS {saidaGlobal}
+                  👷 EFETIVO <span className="text-operational">({efetivo.length})</span> — {entradaGlobal} ÀS {saidaGlobal}
                 </p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border-collapse">
@@ -335,7 +335,7 @@ export default function VisualizarRdo() {
             {/* Equipamentos */}
             {equipamentos.length > 0 && (
               <div className="rdo-card space-y-2">
-                <p className="text-sm font-display font-bold text-primary">🚜 EQUIPAMENTOS ({equipamentos.length})</p>
+                <p className="text-sm font-display font-bold text-primary">🚜 EQUIPAMENTOS <span className="text-operational">({equipamentos.length})</span></p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border-collapse">
                     <thead>
@@ -494,7 +494,7 @@ export default function VisualizarRdo() {
             {/* Sinalização Horizontal */}
             {sinalizacaoHorizontal.length > 0 && (
               <div className="rdo-card space-y-2">
-                <p className="text-sm font-display font-bold text-primary">🛣️ SINALIZAÇÃO HORIZONTAL ({sinalizacaoHorizontal.length})</p>
+                <p className="text-sm font-display font-bold text-primary">🛣️ SINALIZAÇÃO HORIZONTAL <span className="text-operational">({sinalizacaoHorizontal.length})</span></p>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border-collapse">
                     <thead>
@@ -587,11 +587,11 @@ export default function VisualizarRdo() {
                 <div className="mt-0.5">
                   {rdo.validado_encarregado ? <CheckCircle2 className="w-4 h-4 text-green-600" />
                   : rdo.nao_aprovado_encarregado ? <XCircle className="w-4 h-4 text-red-600" />
-                  : <Clock className="w-4 h-4 text-muted-foreground" />}
+                  : <Clock className="w-4 h-4 text-operational-neutral" />}
                 </div>
                 <div className="flex-1">
                   <p className="font-semibold text-foreground">Encarregado</p>
-                  <p className={`text-xs mt-0.5 ${rdo.validado_encarregado ? "text-green-700" : rdo.nao_aprovado_encarregado ? "text-red-700" : "text-muted-foreground"}`}>
+                  <p className={`text-xs mt-0.5 ${rdo.validado_encarregado ? "text-green-700" : rdo.nao_aprovado_encarregado ? "text-red-700" : "text-operational-neutral"}`}>
                     {rdo.validado_encarregado ? "Aprovado" : rdo.nao_aprovado_encarregado ? "Não aprovado" : "Aguardando validação"}
                   </p>
                   {rdo.nao_aprovado_encarregado && rdo.motivo_rejeicao_enc && (
@@ -608,11 +608,11 @@ export default function VisualizarRdo() {
                 <div className="mt-0.5">
                   {rdo.status_validacao === "validado" ? <CheckCircle2 className="w-4 h-4 text-green-600" />
                   : rdo.status_validacao === "rejeitado" ? <XCircle className="w-4 h-4 text-red-600" />
-                  : <Clock className="w-4 h-4 text-muted-foreground" />}
+                  : <Clock className="w-4 h-4 text-operational-neutral" />}
                 </div>
                 <div className="flex-1">
                   <p className="font-semibold text-foreground">Engenheiro</p>
-                  <p className={`text-xs mt-0.5 ${rdo.status_validacao === "validado" ? "text-green-700" : rdo.status_validacao === "rejeitado" ? "text-red-700" : "text-muted-foreground"}`}>
+                  <p className={`text-xs mt-0.5 ${rdo.status_validacao === "validado" ? "text-green-700" : rdo.status_validacao === "rejeitado" ? "text-red-700" : "text-operational-neutral"}`}>
                     {rdo.status_validacao === "validado" ? "Validado" : rdo.status_validacao === "rejeitado" ? "Rejeitado" : "Aguardando validação"}
                   </p>
                   {rdo.status_validacao === "rejeitado" && rdo.motivo_rejeicao_eng && (

@@ -220,7 +220,7 @@ export default function DashboardChecklists() {
                                   {det.itens.map((it, k) => (
                                     <li key={k} className={`text-xs rounded-lg px-2 py-1 ${it.status === "nao_ok" ? "bg-red-50 border border-red-200" : ""}`}>
                                       <div className="flex items-start gap-2">
-                                        <span className={`shrink-0 font-bold w-14 ${it.status === "nao_ok" ? "text-red-600" : it.status === "ok" ? "text-green-700" : "text-muted-foreground"}`}>
+                                        <span className={`shrink-0 font-bold w-14 ${it.status === "nao_ok" ? "text-red-600" : it.status === "ok" ? "text-green-700" : "text-operational-neutral"}`}>
                                           {it.status === "nao_ok" ? "NÃO CONF." : it.status === "ok" ? "OK" : "N/A"}
                                         </span>
                                         <span className="flex-1">{it.itemName}</span>

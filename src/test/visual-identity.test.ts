@@ -27,6 +27,12 @@ describe('Identidade visual conservadora — legibilidade dos tokens', () => {
     expect(config).toContain('operational: "hsl(var(--operational))"');
     expect(contrast('operational', 'background')).toBeGreaterThanOrEqual(4.5);
   });
+  it('preserva o cinza original dos estados operacionais neutros', () => {
+    expect(token('operational-neutral').map(channel => Math.round(channel * 255))).toEqual([82, 100, 119]);
+    const config = readFileSync(path.resolve(process.cwd(), 'tailwind.config.ts'), 'utf8');
+    expect(config).toContain('"operational-neutral": "hsl(var(--operational-neutral))"');
+    expect(contrast('operational-neutral', 'background')).toBeGreaterThanOrEqual(4.5);
+  });
   it('usa Inter em títulos e corpo, com cabeçalho sóbrio sem degradê', () => {
     const config = readFileSync(path.resolve(process.cwd(), 'tailwind.config.ts'), 'utf8');
     expect(config).toContain("display: ['Inter'");

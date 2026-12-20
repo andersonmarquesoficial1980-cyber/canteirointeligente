@@ -19,6 +19,7 @@ export default {
       },
       colors: {
         operational: "hsl(var(--operational))",
+        "operational-neutral": "hsl(var(--operational-neutral))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

@@ -19,6 +19,7 @@
     --primary-foreground: 0 0% 100%;
     /* Indicadores operacionais mantêm o azul original (#155EEF) em qualquer tema. */
     --operational: 219.91 87.20% 50.98%;
+    --operational-neutral: 210.81 18.41% 39.41%;
 
     --secondary: 204.00 45.45% 97.84%;
     --secondary-foreground: 0 0% 30%;

@@ -239,7 +239,7 @@ export default function EspelhoPonto() {
                       </span>
                     ))}
                     {dia.entradas.length === 0 && dia.saidas.length === 0 && (
-                      <span className="text-[11px] text-muted-foreground">Sem registros</span>
+                      <span className="text-[11px] text-operational-neutral">Sem registros</span>
                     )}
                   </div>
                 </div>
