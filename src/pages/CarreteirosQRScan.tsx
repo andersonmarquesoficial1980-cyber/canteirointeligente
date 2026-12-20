@@ -271,8 +271,8 @@ export default function CarreteirosQRScan() {
       </p>
       {geo && <p style={{ fontSize: 12, color: "#9ca3af", marginTop: 6 }}>📍 GPS: {geo}</p>}
       {done === "saida" && (
-        <div style={{ marginTop: 20, background: "#e8f0ff", borderRadius: 12, padding: "12px 16px", maxWidth: 320, textAlign: "center" }}>
-          <p style={{ fontSize: 13, color: "#0055AA", fontWeight: 600, lineHeight: 1.5 }}>
+        <div style={{ marginTop: 20, background: "#E9F6F9", borderRadius: 12, padding: "12px 16px", maxWidth: 320, textAlign: "center" }}>
+          <p style={{ fontSize: 13, color: "#006C88", fontWeight: 600, lineHeight: 1.5 }}>
             📦 Na chegada ao canteiro, o apontador deve escanear novamente o QR Code deste caminhão para registrar a chegada.
           </p>
         </div>
@@ -290,7 +290,7 @@ export default function CarreteirosQRScan() {
       <div style={{ background: "var(--brand-header)", padding: "16px", display: "flex", alignItems: "center", gap: 12 }}>
         <LogoHomeButton style={{ height: 32 }} />
         <div>
-          <p style={{ color: "white", fontWeight: 800, fontSize: 14, fontFamily: "Montserrat" }}>WF Carreteiros</p>
+          <p style={{ color: "white", fontWeight: 800, fontSize: 14, fontFamily: "Inter, system-ui, sans-serif" }}>WF Carreteiros</p>
           <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 11 }}>Registro por QR Code</p>
         </div>
       </div>
@@ -324,11 +324,11 @@ export default function CarreteirosQRScan() {
 
         {/* Info do caminhão */}
         <div style={{ background: "white", borderRadius: 16, padding: 16, marginBottom: 16, boxShadow: "0 2px 12px rgba(0,0,0,0.06)", display: "flex", alignItems: "center", gap: 14 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 12, background: "linear-gradient(135deg,#006C88,#00C6FF)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <div style={{ width: 52, height: 52, borderRadius: 12, background: "linear-gradient(135deg,#092239,#006C88)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             <Truck size={24} color="white" />
           </div>
           <div>
-            <p style={{ fontSize: 20, fontWeight: 900, color: "#1e293b", fontFamily: "Montserrat" }}>{truck.placa}</p>
+            <p style={{ fontSize: 20, fontWeight: 900, color: "#1e293b", fontFamily: "Inter, system-ui, sans-serif" }}>{truck.placa}</p>
             <p style={{ fontSize: 12, color: "#9ca3af" }}>{truck.fornecedor || "Caminhão Basculante"}{truck.modelo ? ` · ${truck.modelo}` : ""}</p>
           </div>
           {/* GPS status */}
@@ -343,7 +343,7 @@ export default function CarreteirosQRScan() {
         {/* Viagem em aberto → lançar chegada */}
         {tripAberta ? (
           <div style={{ background: "white", borderRadius: 16, padding: 20, boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
-            <p style={{ fontSize: 14, fontWeight: 800, color: "#0A0F2C", marginBottom: 4 }}>📦 Viagem em andamento</p>
+            <p style={{ fontSize: 14, fontWeight: 800, color: "#092239", marginBottom: 4 }}>📦 Viagem em andamento</p>
             <p style={{ fontSize: 12, color: "#9ca3af", marginBottom: 16 }}>
               Saída às {fmtTime(tripAberta.departure_time)} · {tripAberta.material_type} · {tripAberta.quantity} m³
             </p>
@@ -389,7 +389,7 @@ export default function CarreteirosQRScan() {
         ) : (
           /* Sem viagem aberta → lançar saída */
           <div style={{ background: "white", borderRadius: 16, padding: 20, boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
-            <p style={{ fontSize: 14, fontWeight: 800, color: "#0A0F2C", marginBottom: 16 }}>🚛 Lançar Saída</p>
+            <p style={{ fontSize: 14, fontWeight: 800, color: "#092239", marginBottom: 16 }}>🚛 Lançar Saída</p>
 
             <div style={{ marginBottom: 12 }}>
               <label style={{ fontSize: 11, fontWeight: 700, color: "#64748b", display: "block", marginBottom: 4 }}>MATERIAL *</label>
@@ -408,8 +408,8 @@ export default function CarreteirosQRScan() {
                   { v: "vazio" as const, label: "Vazio" },
                 ]).map(opt => (
                   <button key={opt.v} type="button" onClick={() => setQuantidadeTipo(opt.v)}
-                    style={{ flex: 1, padding: "8px 4px", borderRadius: 10, border: `2px solid ${quantidadeTipo===opt.v ? "#0055AA" : "#e5e7eb"}`,
-                      background: quantidadeTipo===opt.v ? "#e8f0ff" : "white", color: quantidadeTipo===opt.v ? "#0055AA" : "#6b7280",
+                    style={{ flex: 1, padding: "8px 4px", borderRadius: 10, border: `2px solid ${quantidadeTipo===opt.v ? "#006C88" : "#e5e7eb"}`,
+                      background: quantidadeTipo===opt.v ? "#E9F6F9" : "white", color: quantidadeTipo===opt.v ? "#006C88" : "#6b7280",
                       fontSize: 11, fontWeight: 700, cursor: "pointer", lineHeight: 1.3 }}>
                     {opt.label}
                   </button>
@@ -469,7 +469,7 @@ export default function CarreteirosQRScan() {
             )}
 
             <button onClick={lancarSaida} disabled={submitting || !hasMaterialsAvailable}
-              style={{ width: "100%", height: 50, borderRadius: 14, background: (submitting || !hasMaterialsAvailable) ? "#9ca3af" : "#0055AA", color: "white", fontWeight: 800, fontSize: 15, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              style={{ width: "100%", height: 50, borderRadius: 14, background: (submitting || !hasMaterialsAvailable) ? "#9ca3af" : "#006C88", color: "white", fontWeight: 800, fontSize: 15, border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
               {submitting ? <Loader2 size={18} className="animate-spin" /> : <Send size={18} />}
               {submitting ? "Registrando..." : "Lançar Saída"}
             </button>

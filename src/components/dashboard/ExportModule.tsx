@@ -104,7 +104,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
       const doc = new jsPDF({ orientation: "landscape" });
 
       // Header
-      doc.setFillColor(15, 35, 75);
+      doc.setFillColor(9, 34, 57);
       doc.rect(0, 0, 297, 28, "F");
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(18);
@@ -116,7 +116,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
       doc.text(`Gerado em: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, 200, 22);
 
       // Fleet summary
-      doc.setTextColor(15, 35, 75);
+      doc.setTextColor(9, 34, 57);
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
       doc.text("Resumo da Frota", 14, 38);
@@ -132,7 +132,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
           ["TOTAL", String(total), "100%"],
         ],
         theme: "grid",
-        headStyles: { fillColor: [15, 35, 75], fontSize: 10 },
+        headStyles: { fillColor: [9, 34, 57], fontSize: 10 },
         styles: { fontSize: 9 },
         columnStyles: { 0: { cellWidth: 60 }, 1: { halign: "center" }, 2: { halign: "center" } },
       });
@@ -160,7 +160,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
             e.equipment_diaries?.ogs_number || "-",
           ]),
           theme: "striped",
-          headStyles: { fillColor: [15, 35, 75], fontSize: 8 },
+          headStyles: { fillColor: [9, 34, 57], fontSize: 8 },
           styles: { fontSize: 7, cellPadding: 2 },
         });
       }
@@ -183,7 +183,7 @@ export default function ExportModule({ counts, total, availability }: ExportModu
             e.lavado ? "Sim" : "Não",
           ]),
           theme: "striped",
-          headStyles: { fillColor: [15, 35, 75], fontSize: 8 },
+          headStyles: { fillColor: [9, 34, 57], fontSize: 8 },
           styles: { fontSize: 7 },
         });
       }

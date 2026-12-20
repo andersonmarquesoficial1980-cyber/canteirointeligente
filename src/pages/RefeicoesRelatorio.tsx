@@ -145,7 +145,7 @@ export default function RefeicoesRelatorio({ companyId }: { companyId: string })
         head: [["Data", "Turno", "Fornecedor", "Status", "Pessoas", "Solicitadas", "Entregues turno", "Diferença turno", "Justificativa"]],
         body: report.entries.map(e => [brMealDate(e.order.meal_date), e.order.shift, e.order.supplier, e.order.status,
           String(e.quantity), String(e.requested), formatQuantity(e.delivered), formatQuantity(e.difference), e.order.delivery_note || ""]),
-        styles: { fontSize: 8 }, headStyles: { fillColor: [36, 61, 85] },
+        styles: { fontSize: 8 }, headStyles: { fillColor: [9, 34, 57] },
       });
       doc.addPage();
       doc.setFontSize(14);
@@ -156,7 +156,7 @@ export default function RefeicoesRelatorio({ companyId }: { companyId: string })
         startY: 29,
         head: [["Data", "Turno", "Equipe", "Status", "Pessoas no pedido"]],
         body: report.entries.flatMap(e => e.groups.map(g => [brMealDate(e.order.meal_date), e.order.shift, g.team, e.order.status, String(g.people.length)])),
-        styles: { fontSize: 9 }, headStyles: { fillColor: [36, 61, 85] },
+        styles: { fontSize: 9 }, headStyles: { fillColor: [9, 34, 57] },
       });
       const nominalRows = report.entries.flatMap(e => e.groups.flatMap(g => g.people.map(p => [
         brMealDate(e.order.meal_date), e.order.shift, g.team, p.employee_name, e.order.status,
@@ -170,7 +170,7 @@ export default function RefeicoesRelatorio({ companyId }: { companyId: string })
         startY: 29,
         head: [["Data", "Turno", "Equipe no pedido", "Funcionário", "Status do pedido"]],
         body: nominalRows,
-        styles: { fontSize: 9 }, headStyles: { fillColor: [36, 61, 85] },
+        styles: { fontSize: 9 }, headStyles: { fillColor: [9, 34, 57] },
       });
       doc.save(`refeicoes-${data.from}-a-${data.to}.pdf`);
     } catch (error) {

@@ -55,7 +55,7 @@ export function ManualVacationHistory({ employee, today, existing, onClose, onSa
       style={{ position: "fixed", inset: 0, zIndex: 120, background: "rgba(0,0,0,.55)", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div style={{ width: "100%", maxWidth: 540, maxHeight: "90vh", overflowY: "auto", background: "white", borderRadius: "18px 18px 0 0", padding: 22, display: "grid", gap: 14 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <strong style={{ color: "#0A0F2C" }}>Registrar férias já gozadas</strong>
+          <strong style={{ color: "#092239" }}>Registrar férias já gozadas</strong>
           <button aria-label="Fechar histórico" type="button" onClick={onClose} disabled={saving}>✕</button>
         </div>
         <p style={{ fontSize: 12, color: "#475569" }}>{employee.name} · Mat. {employee.matricula || "—"}</p>
@@ -87,7 +87,7 @@ export function ManualVacationHistory({ employee, today, existing, onClose, onSa
         {start && end && validation.errors.map((message) => <p key={message} role="alert" style={{ color: "#b91c1c", fontSize: 12 }}>{message}</p>)}
         {error && <p role="alert" style={{ color: "#b91c1c" }}>{error}</p>}
         <button type="button" disabled={saving || validation.errors.length > 0} onClick={save}
-          style={{ height: 44, border: 0, borderRadius: 10, color: "white", background: saving || validation.errors.length ? "#94a3b8" : "#0055AA", fontWeight: 700 }}>
+          style={{ height: 44, border: 0, borderRadius: 10, color: "white", background: saving || validation.errors.length ? "#94a3b8" : "#006C88", fontWeight: 700 }}>
           {saving ? "Salvando..." : "Salvar histórico"}
         </button>
       </div>

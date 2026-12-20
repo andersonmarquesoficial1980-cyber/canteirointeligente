@@ -55,7 +55,7 @@ function OgsSelect({ value, onChange, onSelect }: { value: string; onChange: (v:
           {filtrados.map(o => (
             <div key={o.id} onClick={() => { onSelect(o); onChange(o.ogs_number); setAberto(false); }}
               style={{ padding: "10px 14px", cursor: "pointer", borderBottom: "1px solid #f1f5f9" }}
-              onMouseEnter={e => { e.currentTarget.style.background = "#f0f7ff"; }}
+              onMouseEnter={e => { e.currentTarget.style.background = "#E9F6F9"; }}
               onMouseLeave={e => { e.currentTarget.style.background = "white"; }}>
               <p style={{ fontSize: 13, fontWeight: 700, color: "#1e293b" }}>{o.ogs_number}</p>
               <p style={{ fontSize: 11, color: "#9ca3af" }}>{o.client_name} {o.location_address ? `· ${o.location_address}` : ""}</p>
@@ -225,7 +225,7 @@ function StatusToggle({ value, onChange }: { value: Status3; onChange: (v: Statu
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div style={{ background: "white", borderRadius: 14, padding: 16, marginBottom: 12, boxShadow: "0 1px 8px rgba(0,0,0,0.06)" }}>
-      <p style={{ fontSize: 12, fontWeight: 800, color: "#0055AA", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>{title}</p>
+      <p style={{ fontSize: 12, fontWeight: 800, color: "#006C88", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 12 }}>{title}</p>
       {children}
     </div>
   );
@@ -385,7 +385,7 @@ export default function SSTForm() {
     function fmtDate(d: string) { if (!d) return "-"; const [yr,m,day]=d.split("-"); return `${day}/${m}/${yr}`; }
 
     // Cabeçalho
-    doc.setFillColor(0, 85, 170);
+    doc.setFillColor(9, 34, 57);
     doc.rect(0, 0, W, 18, "F");
     doc.setFontSize(13); doc.setFont("helvetica","bold"); doc.setTextColor(255,255,255);
     doc.text("RELATÓRIO FOTOGRÁFICO", margin, 12);
@@ -395,7 +395,7 @@ export default function SSTForm() {
 
     // Dados da obra
     doc.setTextColor(0,0,0);
-    doc.setFillColor(240,247,255); doc.rect(margin, y-5, W-margin*2, 28, "F");
+    doc.setFillColor(233, 246, 249); doc.rect(margin, y-5, W-margin*2, 28, "F");
     doc.setFontSize(9); doc.setFont("helvetica","bold");
     doc.text("DADOS DA OBRA", margin+2, y);
     doc.setFont("helvetica","normal"); doc.setFontSize(8);
@@ -432,7 +432,7 @@ export default function SSTForm() {
         if (y + fotoH + 20 > 280) {
           doc.addPage();
           // Repete cabeçalho
-          doc.setFillColor(0,85,170); doc.rect(0,0,W,18,"F");
+          doc.setFillColor(9, 34, 57); doc.rect(0,0,W,18,"F");
           doc.setFontSize(13); doc.setFont("helvetica","bold"); doc.setTextColor(255,255,255);
           doc.text("RELATÓRIO FOTOGRÁFICO", margin, 12);
           doc.setFontSize(9); doc.setFont("helvetica","normal");
@@ -451,7 +451,7 @@ export default function SSTForm() {
           const x = margin + col * (fotoW + 8);
 
           // Número da foto
-          doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(0,85,170);
+          doc.setFontSize(8); doc.setFont("helvetica","bold"); doc.setTextColor(0, 108, 136);
           doc.text(`Foto ${fl++}`, x, y - 1);
           doc.setTextColor(0,0,0);
 
@@ -616,7 +616,7 @@ export default function SSTForm() {
                 )}
               </div>
             ))}
-            <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 48, borderRadius: 12, border: "2px dashed #0055AA", cursor: "pointer", color: "#0055AA", fontWeight: 700, fontSize: 13 }}>
+            <label style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, height: 48, borderRadius: 12, border: "2px dashed #006C88", cursor: "pointer", color: "#006C88", fontWeight: 700, fontSize: 13 }}>
               <Camera size={18} /> Adicionar Foto
               <input type="file" accept="image/*" onChange={handleUploadFoto} style={{ display: "none" }} />
             </label>
@@ -643,7 +643,7 @@ export default function SSTForm() {
       {/* Botões fixos */}
       <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, background: "white", padding: "12px 16px", boxShadow: "0 -4px 20px rgba(0,0,0,0.1)", display: "flex", gap: 8, maxWidth: 760, margin: "0 auto" }}>
         <button type="button" disabled={saving} onClick={() => salvar("rascunho")}
-          style={{ flex: 1, height: 46, borderRadius: 12, border: "2px solid #0055AA", background: "white", color: "#0055AA", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+          style={{ flex: 1, height: 46, borderRadius: 12, border: "2px solid #006C88", background: "white", color: "#006C88", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
           Rascunho
         </button>
         {!isNew && (form.fotos || []).length > 0 && (
@@ -653,7 +653,7 @@ export default function SSTForm() {
           </button>
         )}
         <button type="button" disabled={saving} onClick={() => salvar("concluido")}
-          style={{ flex: 2, height: 46, borderRadius: 12, background: saving ? "#9ca3af" : "#0055AA", color: "white", fontWeight: 700, fontSize: 13, border: "none", cursor: saving ? "wait" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          style={{ flex: 2, height: 46, borderRadius: 12, background: saving ? "#9ca3af" : "#006C88", color: "white", fontWeight: 700, fontSize: 13, border: "none", cursor: saving ? "wait" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
           <Save size={16} /> {saving ? "Salvando..." : "Concluir"}
         </button>
       </div>

@@ -120,11 +120,11 @@ function LinhaFuncionario({ f, index, onClickFuncionario, mostrarSalario }: {
         alignItems: "center",
         transition: "background 0.1s",
       }}
-      onMouseEnter={e => { e.currentTarget.style.background = "#f0f7ff"; }}
+      onMouseEnter={e => { e.currentTarget.style.background = "#E9F6F9"; }}
       onMouseLeave={e => { e.currentTarget.style.background = isEnc ? "#eff6ff" : index % 2 === 0 ? "white" : "#fafbfc"; }}
     >
       <span style={{ fontSize: 11, color: "#94a3b8", textAlign: "center" }}>{index + 1}</span>
-      <span style={{ fontSize: 12, fontFamily: "Montserrat", fontWeight: 700, color: "#092239" }}>{f.matricula || "—"}</span>
+      <span style={{ fontSize: 12, fontFamily: "Inter, system-ui, sans-serif", fontWeight: 700, color: "#092239" }}>{f.matricula || "—"}</span>
       <span style={{ fontSize: 13, color: isEnc ? "#006C88" : "#1e293b", fontWeight: isEnc ? 700 : 500 }}>{f.name}</span>
       <span style={{ fontSize: 11, color: "#6b7280" }}>{f.role}</span>
       {mostrarSalario && (
@@ -167,10 +167,10 @@ function GrupoColapsavel({ titulo, itens, corTema, onClickFuncionario, mostrarSa
         }}
       >
         <div style={{ width: 8, height: 8, borderRadius: "50%", background: corTema, flexShrink: 0 }} />
-        <span style={{ flex: 1, fontFamily: "Montserrat", fontWeight: 700, fontSize: 13, color: "#092239" }}>{titulo}</span>
+        <span style={{ flex: 1, fontFamily: "Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 13, color: "#092239" }}>{titulo}</span>
         <span style={{
           background: `${corTema}18`, color: corTema, borderRadius: 20,
-          padding: "2px 10px", fontSize: 12, fontWeight: 700, fontFamily: "Montserrat"
+          padding: "2px 10px", fontSize: 12, fontWeight: 700, fontFamily: "Inter, system-ui, sans-serif"
         }}>{itens.length}</span>
         {aberto ? <ChevronUp size={16} color="#94a3b8" /> : <ChevronDown size={16} color="#94a3b8" />}
       </button>
@@ -322,7 +322,7 @@ function BuscaFuncionario({ todos, onSelect }: { todos: Funcionario[]; onSelect:
                 border: "none", borderBottom: i < resultados.length - 1 ? "1px solid #f1f5f9" : "none",
                 cursor: "pointer", textAlign: "left",
               }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#f0f7ff"; }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = "#E9F6F9"; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = i % 2 === 0 ? "white" : "#fafbfc"; }}
             >
               <div style={{

@@ -3,14 +3,14 @@ import type { TimeEntry } from "@/components/equipment/TimeEntriesSection";
 import { escapeHtml } from "@/lib/escapeHtml";
 
 const STYLE = `
-body{font-family:Arial,sans-serif;margin:0;padding:20px;color:#333;background:#f9fafb}
-h1{color:#001e50;border-bottom:3px solid #0047ab;padding-bottom:8px;font-size:20px}
-h2{color:#001e50;margin-top:24px;font-size:16px}
+body{font-family:Inter,system-ui,Arial,sans-serif;margin:0;padding:20px;color:#333;background:#F2F6F9}
+h1{color:#092239;border-bottom:3px solid #006C88;padding-bottom:8px;font-size:20px}
+h2{color:#092239;margin-top:24px;font-size:16px}
 table{width:100%;border-collapse:collapse;margin:12px 0}
-th,td{border:1px solid #d1d5db;padding:8px 12px;text-align:left;font-size:13px}
-th{background:#0047ab;color:#fff;font-weight:600}
-tr:nth-child(even){background:#f0f4ff}
-.summary-box{background:#f0f4ff;border:2px solid #0047ab;border-radius:8px;padding:16px;margin:16px 0}
+th,td{border:1px solid #C5D5DE;padding:8px 12px;text-align:left;font-size:13px}
+th{background:#006C88;color:#fff;font-weight:600}
+tr:nth-child(even){background:#E9F6F9}
+.summary-box{background:#E9F6F9;border:2px solid #006C88;border-radius:8px;padding:16px;margin:16px 0}
 .summary-grid{display:flex;gap:20px;flex-wrap:wrap}
 .summary-item{text-align:center;flex:1;min-width:100px}
 .summary-item .label{font-size:11px;color:#666;text-transform:uppercase;font-weight:600}

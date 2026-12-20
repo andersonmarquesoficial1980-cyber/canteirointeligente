@@ -286,7 +286,7 @@ export default function MedicoesHome() {
   }, [equipamentos, diariosPorFrota, days]);
 
   return (
-    <div className={`min-h-screen ${isDesktop ? "bg-page" : "bg-[hsl(210_20%_98%)]"}`}>
+    <div className="min-h-screen bg-page">
       {isDesktop ? (
         <DesktopMedicoesHeader goBack={goBack} onExport={exportarExcel} canExport={buscou && equipamentos.length > 0} />
       ) : (

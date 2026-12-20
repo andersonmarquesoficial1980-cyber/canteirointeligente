@@ -153,12 +153,12 @@ function imprimirPendencias(rows: Pendencia[]) {
 
   const html = `<!doctype html><html><head><meta charset="utf-8"><title>Pendências de Funcionários</title>
   <style>
-    body{font-family:Arial,sans-serif;padding:16px;color:#111827}
-    h1{font-size:16px;margin:0 0 8px 0}
+    body{font-family:Inter,system-ui,Arial,sans-serif;padding:16px;color:#111827}
+    h1{color:#092239;font-size:16px;margin:0 0 8px 0}
     p{font-size:12px;color:#374151;margin:0 0 12px 0}
     table{width:100%;border-collapse:collapse;font-size:11px}
-    th,td{border:1px solid #d1d5db;padding:6px;text-align:left;vertical-align:top}
-    th{background:#f3f4f6}
+    th,td{border:1px solid #C5D5DE;padding:6px;text-align:left;vertical-align:top}
+    th{background:#E9F6F9}
   </style></head><body>
   <h1>Pendências de Funcionários</h1>
   <p>Gerado em ${escapeHtml(new Date().toLocaleString("pt-BR"))} · Total: ${escapeHtml(rows.length)}</p>

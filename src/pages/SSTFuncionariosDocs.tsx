@@ -318,7 +318,7 @@ export default function SSTFuncionariosDocs() {
                       borderBottom: i < empsFiltrados.length - 1 ? "1px solid #f1f5f9" : "none",
                       background: "transparent", cursor: "pointer",
                     }}
-                    onMouseEnter={e => e.currentTarget.style.background = "#f0f7ff"}
+                    onMouseEnter={e => e.currentTarget.style.background = "#E9F6F9"}
                     onMouseLeave={e => e.currentTarget.style.background = "transparent"}
                   >
                     {/* Avatar */}
@@ -326,7 +326,7 @@ export default function SSTFuncionariosDocs() {
                       width: 40, height: 40, borderRadius: 10, flexShrink: 0,
                       background: vencidos > 0
                         ? "linear-gradient(135deg,#ef4444,#dc2626)"
-                        : "linear-gradient(135deg,#0055AA,#0077DD)",
+                        : "linear-gradient(135deg,#092239,#006C88)",
                       display: "flex", alignItems: "center", justifyContent: "center",
                       color: "white", fontSize: 15, fontWeight: 800,
                     }}>
@@ -347,7 +347,7 @@ export default function SSTFuncionariosDocs() {
                         </span>
                       )}
                       {totalDocs > 0 && (
-                        <span style={{ background: "#f0f7ff", color: "#006C88", borderRadius: 20, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>
+                        <span style={{ background: "#E9F6F9", color: "#006C88", borderRadius: 20, padding: "2px 8px", fontSize: 10, fontWeight: 700 }}>
                           {totalDocs} doc{totalDocs !== 1 ? "s" : ""}
                         </span>
                       )}
@@ -478,7 +478,7 @@ export default function SSTFuncionariosDocs() {
                     <div style={{ display: "flex", gap: 5, flexShrink: 0 }}>
                       {doc.arquivo_url && (
                         <StorageLink href={doc.arquivo_url} target="_blank" rel="noopener noreferrer"
-                          style={{ background: "#f0f7ff", color: "#0055AA", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer", textDecoration: "none" }}>
+                          style={{ background: "#E9F6F9", color: "#006C88", border: "none", borderRadius: 8, padding: "6px 10px", fontSize: 11, fontWeight: 700, cursor: "pointer", textDecoration: "none" }}>
                           Ver
                         </StorageLink>
                       )}

@@ -543,7 +543,7 @@ function TabelaEquipamentos({
             )}
             <div style={{ position: presentationMode ? "sticky" : "static", left: presentationMode ? (workshopMode ? 48 : 0) : undefined, zIndex: presentationMode ? 5 : undefined, background: presentationMode ? rowBg : undefined, paddingRight: 6 }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 6, rowGap: 2 }}>
-                <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: presentationMode ? (presentationTvMode ? 17 : 16) : 12, color: "#092239", wordBreak: "break-word", lineHeight: 1.2, display: "block" }}>{e.centro_custo || e.frota || e.placa || "—"}</span>
+                <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: presentationMode ? (presentationTvMode ? 17 : 16) : 12, color: "#092239", wordBreak: "break-word", lineHeight: 1.2, display: "block" }}>{e.centro_custo || e.frota || e.placa || "—"}</span>
                 {placaExib && (
                   <span title="Placa" style={{ display: "inline-block", padding: "0 5px", borderRadius: 4, border: "1px solid #cbd5e1", background: "#f1f5f9", color: "#0f172a", fontWeight: 700, letterSpacing: 0.5, whiteSpace: "nowrap", lineHeight: 1.5, fontSize: presentationMode ? (presentationTvMode ? 13 : 12) : 10 }}>{placaExib}</span>
                 )}
@@ -582,7 +582,7 @@ function TabelaEquipamentos({
                     disabled={!podeEditarInline || inlineSavingId === e.id}
                     style={{ border: "none", background: "transparent", padding: 0, margin: 0, cursor: podeEditarInline ? "pointer" : "default", textAlign: "left" }}
                   >
-                    <p style={{ fontSize: presentationMode ? (presentationTvMode ? 15 : 14) : 12, color: "#1e3a5f", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", margin: 0 }}>{e.setor || "—"}</p>
+                    <p style={{ fontSize: presentationMode ? (presentationTvMode ? 15 : 14) : 12, color: "#092239", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", margin: 0 }}>{e.setor || "—"}</p>
                   </button>
                   {e.condutor_atual && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 14 : 13) : 11, color: "#9ca3af" }}>👤 {e.condutor_atual}</p>}
                   {getLocalizacaoLabel(e) && <p style={{ fontSize: presentationMode ? (presentationTvMode ? 13 : 12) : 10, color: "#64748b", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>📍 {getLocalizacaoLabel(e)}</p>}
@@ -2171,7 +2171,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
         <div style={{ padding: "14px 12px 10px", borderBottom: "1px solid rgba(255,255,255,0.08)" }}>
           {[{ key: "tipo", label: "Por Tipo", icon: "⚙️" }, { key: "equipe", label: "Por Equipe/Setor", icon: "👥" }].map(m => (
             <button key={m.key} onClick={() => trocarModo(m.key as "tipo" | "equipe")}
-              style={{ width: "100%", padding: "9px 12px", borderRadius: 10, marginBottom: 6, background: modoVis === m.key ? "#0055AA" : "rgba(255,255,255,0.06)", border: "none", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: 8, color: modoVis === m.key ? "white" : "rgba(255,255,255,0.55)", fontWeight: modoVis === m.key ? 700 : 500, fontSize: 13, boxShadow: modoVis === m.key ? "0 3px 12px rgba(0,85,170,0.4)" : "none", transition: "all 0.15s" }}>
+              style={{ width: "100%", padding: "9px 12px", borderRadius: 10, marginBottom: 6, background: modoVis === m.key ? "#006C88" : "rgba(255,255,255,0.06)", border: "none", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", gap: 8, color: modoVis === m.key ? "white" : "rgba(255,255,255,0.55)", fontWeight: modoVis === m.key ? 700 : 500, fontSize: 13, boxShadow: modoVis === m.key ? "0 3px 12px rgba(0,108,136,0.4)" : "none", transition: "all 0.15s" }}>
               <span>{m.icon}</span> {m.label}
             </button>
           ))}
@@ -2250,11 +2250,11 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
     const criticosNoFiltro = listaFiltrada.filter((e) => getStatusNorm(e) === "manutencao" || isForaSP(e)).length;
 
     return (
-      <main style={{ flex: 1, padding: presentationClean ? (tvMode ? "8px 12px" : "8px 10px") : "16px 18px", background: "#f0f4f8", minHeight: "100%" }}>
+      <main style={{ flex: 1, padding: presentationClean ? (tvMode ? "8px 12px" : "8px 10px") : "16px 18px", background: "hsl(var(--page-bg))", minHeight: "100%" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: presentationClean ? 6 : 10, flexWrap: "wrap", gap: 8 }}>
           <div>
             {!presentationClean && (
-              <h2 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: "#092239", margin: 0 }}>
+              <h2 style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 18, color: "#092239", margin: 0 }}>
                 {workshopMode ? "Controle de Equipamentos" : chipLabel}
               </h2>
             )}
@@ -2330,7 +2330,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
                 { label: "Sem rastreio > 7 dias", value: obsResumo.semRastreio7d, tone: "#7f1d1d", bg: "#fef2f2" },
               ].map((k) => (
                 <div key={k.label} style={{ background: k.bg, border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 10px" }}>
-                  <p style={{ margin: 0, fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 20, color: k.tone }}>{k.value}</p>
+                  <p style={{ margin: 0, fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 20, color: k.tone }}>{k.value}</p>
                   <p style={{ margin: 0, fontSize: 11, color: "#475569", fontWeight: 700 }}>{k.label}</p>
                 </div>
               ))}
@@ -2785,7 +2785,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
         )}
         {!loading && kpiSel.custo > 0 && filtroStatus !== "operacional" && (
           <div style={{ marginTop: 16, background: "white", borderRadius: 14, padding: "14px 18px", boxShadow: "0 1px 6px rgba(0,0,0,0.07)" }}>
-            <h3 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, marginBottom: 10, display: "flex", alignItems: "center", gap: 6, color: "#092239" }}>
+            <h3 style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 13, marginBottom: 10, display: "flex", alignItems: "center", gap: 6, color: "#092239" }}>
               <Package size={13} color="#ea580c" /> Locados por Empresa
             </h3>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -2826,7 +2826,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
         {/* ── HEADER ── */}
         <header style={{ height: HEADER_H, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, paddingInline: 14, background: "var(--brand-header)", boxShadow: "0 2px 12px rgba(0,0,0,0.4)", zIndex: 9998 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-            <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 700, fontSize: 12, color: "white", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
+            <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 700, fontSize: 12, color: "white", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0 }}>
               Painel Executivo · {kpis.total} equip. · {formatBRL(kpis.custoMensal)}/mês
             </span>
             {ocultarPequenoPorteApres && pequenoPorteOcultoCount > 0 && (
@@ -2950,7 +2950,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
             { k: "retangulo", icon: "□",    title: "Retângulo" },
           ].map(t => (
             <button key={t.k} onClick={() => { setFerramenta(t.k as Ferramenta); setSelectedId(null); }} title={t.title}
-              style={{ width: 32, height: 32, borderRadius: 7, border: "none", cursor: "pointer", background: ferramenta === t.k ? "#0055AA" : "rgba(255,255,255,0.07)", color: "white", fontSize: t.mono ? 13 : 15, fontFamily: t.mono ? "monospace" : "inherit", fontWeight: t.mono ? 900 : "normal", boxShadow: ferramenta === t.k ? "0 2px 10px rgba(0,85,170,0.55)" : "none", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "all 0.1s" }}>
+              style={{ width: 32, height: 32, borderRadius: 7, border: "none", cursor: "pointer", background: ferramenta === t.k ? "#006C88" : "rgba(255,255,255,0.07)", color: "white", fontSize: t.mono ? 13 : 15, fontFamily: t.mono ? "monospace" : "inherit", fontWeight: t.mono ? 900 : "normal", boxShadow: ferramenta === t.k ? "0 2px 10px rgba(0,108,136,0.55)" : "none", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "all 0.1s" }}>
               {t.icon}
             </button>
           ))}
@@ -2960,7 +2960,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
           <span style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", marginRight: 2 }}>Cor</span>
           {["#ef4444","#f59e0b","#22c55e","#3b82f6","#ffffff","#fbbf24","#a855f7","#000000"].map(c => (
             <button key={c} onClick={() => setCor(c)}
-              style={{ width: 19, height: 19, borderRadius: "50%", border: cor === c ? "3px solid white" : "2px solid rgba(255,255,255,0.15)", background: c, cursor: "pointer", flexShrink: 0, boxShadow: cor === c ? "0 0 0 1px #0055AA" : "none" }} />
+              style={{ width: 19, height: 19, borderRadius: "50%", border: cor === c ? "3px solid white" : "2px solid rgba(255,255,255,0.15)", background: c, cursor: "pointer", flexShrink: 0, boxShadow: cor === c ? "0 0 0 1px #006C88" : "none" }} />
           ))}
 
           <div style={{ width: 1, height: 24, background: "rgba(255,255,255,0.1)", marginInline: 5, flexShrink: 0 }} />
@@ -2968,7 +2968,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
           <span style={{ fontSize: 9, color: "rgba(255,255,255,0.3)", fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.07em", marginRight: 2 }}>Esp.</span>
           {[{ v: 2, h: 3, w: 14 }, { v: 4, h: 5, w: 14 }, { v: 7, h: 8, w: 14 }].map(s => (
             <button key={s.v} onClick={() => setEsp(s.v)}
-              style={{ width: 32, height: 32, borderRadius: 7, border: "none", cursor: "pointer", background: esp === s.v ? "rgba(0,85,170,0.5)" : "rgba(255,255,255,0.07)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              style={{ width: 32, height: 32, borderRadius: 7, border: "none", cursor: "pointer", background: esp === s.v ? "rgba(0,108,136,0.5)" : "rgba(255,255,255,0.07)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
               <div style={{ width: s.w, height: s.h, background: "white", borderRadius: s.h }} />
             </button>
           ))}
@@ -3005,7 +3005,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
 
         {/* ── CORPO APRESENTAÇÃO LIMPA ── */}
         <div style={{ display: "flex", flex: 1, overflow: "hidden" }}>
-          <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", background: "#f0f4f8" }}>
+          <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", background: "hsl(var(--page-bg))" }}>
             <div style={{ zoom: zoom, position: "relative", minHeight: "100%" }}>
               {renderConteudo(true, apresTvMode)}
             </div>
@@ -3019,7 +3019,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
             left: Math.min(textInput.screenX, window.innerWidth - 310),
             top: Math.max(HEADER_H + TOOLBAR_H + 8, Math.min(textInput.screenY - 40, window.innerHeight - 120)),
             zIndex: 10002,
-            background: "white", border: "2px solid #0055AA", borderRadius: 12,
+            background: "white", border: "2px solid #006C88", borderRadius: 12,
             padding: "12px 16px", boxShadow: "0 8px 32px rgba(0,0,0,0.35)", width: 300,
           }}>
             <p style={{ fontSize: 10, color: "#64748b", fontWeight: 700, marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.05em" }}>📝 Nova anotação</p>
@@ -3027,7 +3027,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
               autoFocus value={textVal} onChange={e => setTextVal(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") confirmarTexto(); if (e.key === "Escape") setTextInput(null); e.stopPropagation(); }}
               placeholder="Digite aqui e pressione Enter..."
-              style={{ border: "none", borderBottom: "1.5px solid #e2e8f0", outline: "none", fontSize: 14, width: "100%", background: "transparent", color: "#0A0F2C", fontFamily: "Inter, sans-serif", paddingBottom: 4, boxSizing: "border-box" }}
+              style={{ border: "none", borderBottom: "1.5px solid #e2e8f0", outline: "none", fontSize: 14, width: "100%", background: "transparent", color: "#092239", fontFamily: "Inter, sans-serif", paddingBottom: 4, boxSizing: "border-box" }}
             />
             <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
               <button onClick={confirmarTexto} style={{ flex: 1, padding: "7px 0", background: "#006C88", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, fontWeight: 700 }}>✓ Confirmar</button>
@@ -3054,7 +3054,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
               autoFocus value={labelVal} onChange={e => setLabelVal(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") confirmarLabel(); if (e.key === "Escape") confirmarLabel(true); e.stopPropagation(); }}
               placeholder="Ex: FA14 — devolver, circulo na frota 22..."
-              style={{ border: "none", borderBottom: "1.5px solid #fde68a", outline: "none", fontSize: 13, width: "100%", background: "transparent", color: "#0A0F2C", fontFamily: "Inter, sans-serif", paddingBottom: 4, boxSizing: "border-box" }}
+              style={{ border: "none", borderBottom: "1.5px solid #fde68a", outline: "none", fontSize: 13, width: "100%", background: "transparent", color: "#092239", fontFamily: "Inter, sans-serif", paddingBottom: 4, boxSizing: "border-box" }}
             />
             <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
               <button onClick={() => confirmarLabel()} style={{ flex: 1, padding: "7px 0", background: "#f59e0b", color: "white", border: "none", borderRadius: 8, cursor: "pointer", fontSize: 12, fontWeight: 700 }}>✓ Registrar na ata</button>
@@ -3096,22 +3096,22 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
   // ── MODO NORMAL ───────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ minHeight: embedded ? undefined : "100vh", height: embedded ? "calc(100vh - 150px)" : undefined, background: "#f0f4f8", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: embedded ? undefined : "100vh", height: embedded ? "calc(100vh - 150px)" : undefined, background: "hsl(var(--page-bg))", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column" }}>
       <header className="flex items-center gap-3 px-4 py-2.5 bg-header-gradient shadow-md" style={{ flexShrink: 0 }}>
         {!embedded && <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-1.5 rounded-lg">
           <ArrowLeft className="w-5 h-5" />
         </button>}
         <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 24 }}>
-          <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>{embedded ? "Reunião de eficiência" : "Dashboard de Frotas — Reunião Semanal"}</span>
+          <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>{embedded ? "Reunião de eficiência" : "Dashboard de Frotas — Reunião Semanal"}</span>
           <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
             {[{ v: kpis.total, l: "total", c: "#93c5fd" }, { v: kpis.proprios, l: "próprios", c: "#86efac" }, { v: kpis.terceiros, l: "terceiros", c: "#fcd34d" }, { v: kpis.manutencao, l: "manutenção", c: "#fb923c" }].map(k => (
               <div key={k.l} style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-                <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: k.c }}>{k.v}</span>
+                <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 18, color: k.c }}>{k.v}</span>
                 <span style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>{k.l}</span>
               </div>
             ))}
             <div style={{ display: "flex", alignItems: "baseline", gap: 4, borderLeft: "1px solid rgba(255,255,255,0.2)", paddingLeft: 16 }}>
-              <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 14, color: "#fb923c" }}>{formatBRL(kpis.custoMensal)}</span>
+              <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 14, color: "#fb923c" }}>{formatBRL(kpis.custoMensal)}</span>
               <span style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>locados/mês</span>
             </div>
           </div>
@@ -3157,7 +3157,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
 
 function SideChip({ label, count, ativo, manut, onClick }: { label: string; count: number; ativo: boolean; manut: number; onClick: () => void }) {
   return (
-    <button onClick={onClick} style={{ width: "100%", padding: "8px 10px", borderRadius: 9, marginBottom: 4, background: ativo ? "#006C88" : "rgba(255,255,255,0.04)", border: ativo ? "none" : "1px solid rgba(255,255,255,0.06)", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.12s", boxShadow: ativo ? "0 2px 10px rgba(0,85,170,0.35)" : "none" }}>
+    <button onClick={onClick} style={{ width: "100%", padding: "8px 10px", borderRadius: 9, marginBottom: 4, background: ativo ? "#006C88" : "rgba(255,255,255,0.04)", border: ativo ? "none" : "1px solid rgba(255,255,255,0.06)", cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between", transition: "all 0.12s", boxShadow: ativo ? "0 2px 10px rgba(0,108,136,0.35)" : "none" }}>
       <span style={{ fontSize: 12, fontWeight: ativo ? 700 : 500, color: ativo ? "white" : "rgba(255,255,255,0.65)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, marginRight: 6 }}>{label}</span>
       <div style={{ display: "flex", gap: 4, alignItems: "center", flexShrink: 0 }}>
         {manut > 0 && <span style={{ fontSize: 10, background: "#f59e0b", color: "white", borderRadius: 20, padding: "1px 6px", fontWeight: 700 }}>⚠️{manut}</span>}

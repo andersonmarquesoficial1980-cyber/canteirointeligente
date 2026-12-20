@@ -118,16 +118,16 @@ function exportarExcel(ini: string, fim: string, filtros: string, linhas: LinhaC
 function exportarPdf(ini: string, fim: string, filtros: string, linhas: LinhaConferencia[], semRdo: DiarioFresadora[]) {
   const r = resumoConferencia(linhas);
   let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Produção de Fresagem</title><style>
-    body{font-family:Arial,sans-serif;padding:16px;color:#333;font-size:11px}
-    h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:6px;font-size:15px;margin-bottom:4px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;padding:16px;color:#333;font-size:11px}
+    h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:6px;font-size:15px;margin-bottom:4px}
     h2{font-size:13px;margin:16px 0 4px}
     .info{font-size:10px;color:#666;margin-bottom:10px}
     table{width:100%;border-collapse:collapse;margin:8px 0;font-size:10px}
-    th,td{border:1px solid #d1d5db;padding:3px 6px;text-align:left;vertical-align:top}
-    th{background:#f3f4f6;font-weight:600;white-space:nowrap}
+    th,td{border:1px solid #C5D5DE;padding:3px 6px;text-align:left;vertical-align:top}
+    th{background:#E9F6F9;font-weight:600;white-space:nowrap}
     td.num{text-align:right;white-space:nowrap}
     .igual{color:#166534;font-weight:bold}.divergente{color:#b91c1c;font-weight:bold}.alerta{color:#92400e;font-weight:bold}
-    .total td{font-weight:bold;background:#f3f4f6}
+    .total td{font-weight:bold;background:#E9F6F9}
     @page{size:A4 landscape}
     @media print{body{padding:6px}}
   </style></head><body>

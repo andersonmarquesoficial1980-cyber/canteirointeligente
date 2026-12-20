@@ -131,7 +131,7 @@ export default function ManutencaoOS() {
   if (!os) return <div className="p-8 text-center text-muted-foreground">OS não encontrada.</div>;
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className="min-h-screen bg-page">
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
         <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg">
           <ArrowLeft className="w-5 h-5" />

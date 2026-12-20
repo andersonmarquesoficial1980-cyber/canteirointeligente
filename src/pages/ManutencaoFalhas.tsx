@@ -74,7 +74,7 @@ export default function ManutencaoFalhas() {
   const podeEditar = (f: EquipFalha) => gestor || f.created_by === profile?.user_id;
 
   return (
-    <div className={`min-h-screen ${isDesktop ? "bg-page" : "bg-[hsl(210_20%_98%)]"}`}>
+    <div className="min-h-screen bg-page">
       <header className={`flex items-center gap-3 bg-header-gradient shadow-lg ${isDesktop ? "flex-wrap px-8 py-5" : "px-4 py-3"}`}>
         <button onClick={goBack} aria-label="Voltar" className="rounded-lg p-2 text-primary-foreground hover:bg-white/15"><ArrowLeft className="h-5 w-5" /></button>
         <div className="min-w-0 flex-1">

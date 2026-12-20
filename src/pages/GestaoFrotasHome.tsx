@@ -892,7 +892,7 @@ export default function GestaoFrotasHome() {
 
 
   return (
-    <div className={`min-h-screen ${isDesktop ? "bg-page" : "bg-[hsl(210_20%_98%)]"}`}>
+    <div className="min-h-screen bg-page">
       {isDesktop ? (
         <header className="bg-header-gradient text-primary-foreground">
           <div className="flex items-center gap-4 px-8 py-5">

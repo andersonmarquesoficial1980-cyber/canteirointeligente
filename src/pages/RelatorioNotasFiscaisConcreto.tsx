@@ -78,14 +78,14 @@ function exportarExcel(dataIni: string, dataFim: string, rows: NfConcretoRow[]) 
 function exportarPdf(dataIni: string, dataFim: string, rows: NfConcretoRow[]) {
   const total = rows.reduce((s, r) => s + (r.quantidade_m3 || 0), 0);
   let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Notas Fiscais de Concreto</title><style>
-    body{font-family:Arial,sans-serif;padding:20px;color:#333;font-size:12px}
-    h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:6px;font-size:16px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;padding:20px;color:#333;font-size:12px}
+    h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:6px;font-size:16px}
     .period{font-size:11px;color:#666;margin-bottom:12px}
     table{width:100%;border-collapse:collapse;margin:10px 0;font-size:11px}
-    th,td{border:1px solid #d1d5db;padding:4px 7px;text-align:left}
-    th{background:#f3f4f6;font-weight:600}
+    th,td{border:1px solid #C5D5DE;padding:4px 7px;text-align:left}
+    th{background:#E9F6F9;font-weight:600}
     td:last-child{text-align:right}
-    .total{font-weight:bold;background:#f3f4f6}
+    .total{font-weight:bold;background:#E9F6F9}
     .total td:last-child{font-weight:bold;color:#1a56db}
     @media print{body{padding:8px}}
   </style></head><body>

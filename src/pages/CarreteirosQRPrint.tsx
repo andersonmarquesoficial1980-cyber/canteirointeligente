@@ -71,7 +71,7 @@ export default function CarreteirosQRPrint() {
         <button onClick={goBack} className="p-1.5 rounded-lg hover:bg-white/10 transition">
           <ArrowLeft className="h-5 w-5" />
         </button>
-        <img src={logoCi} alt="CI" className="h-7 object-contain" />
+        <img src={logoCi} alt="Workflux" className="h-7 object-contain" />
         <div className="flex-1">
           <span className="block font-display font-bold text-sm">QR Codes — Carreteiros</span>
           <span className="block text-[10px] text-primary-foreground/70">{trucks.length} caminhões</span>
@@ -92,7 +92,7 @@ export default function CarreteirosQRPrint() {
             <input placeholder="Buscar placa ou fornecedor..." value={filtro} onChange={e => setFiltro(e.target.value)}
               style={{ width: "100%", paddingLeft: 32, height: 38, borderRadius: 10, border: "1.5px solid #e5e7eb", fontSize: 13, outline: "none", boxSizing: "border-box" as any }} />
           </div>
-          <button onClick={selectAll} style={{ fontSize: 12, fontWeight: 700, color: "#0055AA", background: "none", border: "none", cursor: "pointer" }}>Todos</button>
+          <button onClick={selectAll} style={{ fontSize: 12, fontWeight: 700, color: "#006C88", background: "none", border: "none", cursor: "pointer" }}>Todos</button>
           <button onClick={clearAll} style={{ fontSize: 12, fontWeight: 700, color: "#9ca3af", background: "none", border: "none", cursor: "pointer" }}>Limpar</button>
         </div>
 
@@ -100,9 +100,9 @@ export default function CarreteirosQRPrint() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 10 }}>
             {filtrados.map(t => (
               <div key={t.id} onClick={() => toggleSelect(t.id)}
-                style={{ background: selecionados.has(t.id) ? "#e8f0ff" : "white", border: `2px solid ${selecionados.has(t.id) ? "#0055AA" : "#e5e7eb"}`, borderRadius: 12, padding: 12, cursor: "pointer", textAlign: "center", transition: "all 0.15s" }}>
-                <Truck size={20} color={selecionados.has(t.id) ? "#0055AA" : "#9ca3af"} style={{ margin: "0 auto 6px" }} />
-                <p style={{ fontSize: 14, fontWeight: 800, color: selecionados.has(t.id) ? "#0055AA" : "#1e293b" }}>{t.placa}</p>
+                style={{ background: selecionados.has(t.id) ? "#E9F6F9" : "white", border: `2px solid ${selecionados.has(t.id) ? "#006C88" : "#e5e7eb"}`, borderRadius: 12, padding: 12, cursor: "pointer", textAlign: "center", transition: "all 0.15s" }}>
+                <Truck size={20} color={selecionados.has(t.id) ? "#006C88" : "#9ca3af"} style={{ margin: "0 auto 6px" }} />
+                <p style={{ fontSize: 14, fontWeight: 800, color: selecionados.has(t.id) ? "#006C88" : "#1e293b" }}>{t.placa}</p>
                 <p style={{ fontSize: 10, color: "#9ca3af", marginTop: 2 }}>{t.fornecedor || "—"}</p>
               </div>
             ))}
@@ -118,19 +118,30 @@ export default function CarreteirosQRPrint() {
       <div ref={printRef} style={{ display: paraImprimir.length > 0 ? "block" : "none" }}
         className="print:block">
         <style>{`
+          @media screen {
+            .print-area .qr-card { max-width: 100%; }
+            .qr-card svg { max-width: 100%; height: auto; }
+          }
           @media print {
-            @page { size: A6 landscape; margin: 8mm; }
+            @page { size: 148mm 105mm; margin: 8mm; }
             body * { visibility: hidden; }
             .print-area, .print-area * { visibility: visible; }
-            .print-area { position: fixed; top: 0; left: 0; width: 100%; }
-            .qr-card { page-break-after: always; }
+            .print-area { padding: 0 !important; }
+            .print-area .qr-card {
+              width: 100% !important; min-height: 0 !important; height: 88mm;
+              padding: 3mm !important; gap: 1mm !important; break-inside: avoid;
+            }
+            .qr-card + .qr-card { break-before: page; }
+            .qr-card svg { width: 44mm; height: 44mm; margin: 4mm 0; flex-shrink: 0; }
+            .qr-card img { height: 6mm !important; margin: 0 !important; }
+            .qr-card p { line-height: 1.1; margin: 0 !important; }
           }
         `}</style>
         <div className="print-area" style={{ padding: 8 }}>
           {paraImprimir.map(t => (
             <div key={t.id} className="qr-card" style={{
               width: "10.5cm", minHeight: "14.8cm", margin: "0 auto",
-              border: "3px solid #0A0F2C", borderRadius: 12, padding: 20,
+              border: "3px solid #092239", borderRadius: 12, padding: 20,
               textAlign: "center", display: "flex", flexDirection: "column",
               alignItems: "center", justifyContent: "center", gap: 12,
               background: "white", pageBreakInside: "avoid"
@@ -142,16 +153,16 @@ export default function CarreteirosQRPrint() {
                 value={`${BASE_URL}/carreteiros/scan/${t.id}${origemQuery}`}
                 size={260}
                 bgColor="white"
-                fgColor="#0A0F2C"
+                fgColor="#092239"
                 level="M"
               />
               {/* Placa grande */}
-              <p style={{ fontSize: 32, fontWeight: 900, color: "#0A0F2C", fontFamily: "Montserrat", letterSpacing: 2, margin: 0 }}>{t.placa}</p>
+              <p style={{ fontSize: 32, fontWeight: 900, color: "#092239", fontFamily: "Inter, system-ui, sans-serif", letterSpacing: 2, margin: 0 }}>{t.placa}</p>
               {t.fornecedor && <p style={{ fontSize: 13, color: "#6b7280", margin: 0 }}>{t.fornecedor}</p>}
               {t.capacidade_m3 && (
                 <p style={{ fontSize: 13, color: "#374151", fontWeight: 700, margin: 0 }}>Cap: {t.capacidade_m3} m³</p>
               )}
-              <p style={{ fontSize: 10, color: "#d1d5db", marginTop: 4 }}>WF Carreteiros • app.workflux.com.br</p>
+              <p style={{ fontSize: 10, color: "#496377", marginTop: 4 }}>WF Carreteiros • app.workflux.com.br</p>
             </div>
           ))}
         </div>

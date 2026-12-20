@@ -432,7 +432,7 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
   };
 
   return (
-    <div className={embedded ? "bg-[hsl(210_20%_98%)]" : "min-h-screen bg-[hsl(210_20%_98%)]"}>
+    <div className={embedded ? "bg-page" : "min-h-screen bg-page"}>
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
         <button onClick={embedded ? onClose : goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg" aria-label={embedded ? "Fechar ficha" : "Voltar"}>
           {embedded ? <X className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}

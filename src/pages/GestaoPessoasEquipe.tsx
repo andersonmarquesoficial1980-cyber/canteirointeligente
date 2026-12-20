@@ -238,7 +238,7 @@ function LinhaFuncionario({
           display: "flex", alignItems: "center", gap: 12,
           padding: "10px 16px", cursor: "pointer",
         }}
-        onMouseEnter={e => { e.currentTarget.style.background = "#f0f7ff"; }}
+        onMouseEnter={e => { e.currentTarget.style.background = "#E9F6F9"; }}
         onMouseLeave={e => { e.currentTarget.style.background = "transparent"; }}
       >
         {f.foto_url ? (
@@ -1514,7 +1514,7 @@ export default function GestaoPessoasEquipe() {
             { label: "C. Custo",     value: Object.keys(porCentro).filter(k => k !== "SEM CENTRO DE CUSTO").length,          cor: "#B45309" },
           ].map(s => (
             <div key={s.label} style={{ background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: "10px 14px", flex: 1, textAlign: "center", minWidth: 60 }}>
-              <p style={{ fontSize: 22, fontWeight: 900, color: s.cor, fontFamily: "Montserrat" }}>{s.value}</p>
+              <p style={{ fontSize: 22, fontWeight: 900, color: s.cor, fontFamily: "Inter, system-ui, sans-serif" }}>{s.value}</p>
               <p style={{ fontSize: 10, color: "rgba(255,255,255,0.45)", marginTop: 2 }}>{s.label}</p>
             </div>
           ))}
@@ -1811,8 +1811,8 @@ export default function GestaoPessoasEquipe() {
             {/* ABA ANIVERSARIANTES */}
             {aba === "aniversariantes" && (
               <>
-                <div style={{ background: "linear-gradient(135deg,#0A0F2C,#AA0055)", borderRadius: 16, padding: "16px 20px", color: "white", marginBottom: 16 }}>
-                  <p style={{ fontFamily: "Montserrat", fontWeight: 800, fontSize: 16 }}>🎂 Aniversariantes do Mês</p>
+                <div style={{ background: "var(--brand-header)", borderRadius: 16, padding: "16px 20px", color: "white", marginBottom: 16 }}>
+                  <p style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 16 }}>🎂 Aniversariantes do Mês</p>
                   <p style={{ fontSize: 11, color: "rgba(255,255,255,0.6)", marginTop: 4 }}>
                     {new Date().toLocaleString("pt-BR", { month: "long", year: "numeric" })} · {aniversariantes.length} aniversariante{aniversariantes.length !== 1 ? "s" : ""}
                   </p>
@@ -1827,10 +1827,10 @@ export default function GestaoPessoasEquipe() {
                         key={f.id}
                         onClick={() => irFuncionario(f.id)}
                         style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: "1px solid #f1f5f9", background: i % 2 === 0 ? "white" : "#fafbfc", cursor: "pointer" }}
-                        onMouseEnter={e => { e.currentTarget.style.background = "#f0f7ff"; }}
+                        onMouseEnter={e => { e.currentTarget.style.background = "#E9F6F9"; }}
                         onMouseLeave={e => { e.currentTarget.style.background = i % 2 === 0 ? "white" : "#fafbfc"; }}
                       >
-                        <div style={{ width: 38, height: 38, borderRadius: "50%", background: "linear-gradient(135deg,#AA0055,#f97316)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontFamily: "Montserrat", fontWeight: 900, fontSize: 14, flexShrink: 0 }}>
+                        <div style={{ width: 38, height: 38, borderRadius: "50%", background: "linear-gradient(135deg,#AA0055,#f97316)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 14, flexShrink: 0 }}>
                           {dia}
                         </div>
                         <div style={{ flex: 1 }}>

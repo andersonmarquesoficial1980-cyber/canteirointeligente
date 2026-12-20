@@ -26,7 +26,7 @@ export async function gerarChecklistPdf(report: ChecklistPdfData) {
     const pageW = 210;
 
     // Header
-    doc.setFillColor(30, 64, 175);
+    doc.setFillColor(9, 34, 57);
     doc.rect(0, 0, pageW, 28, "F");
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(14);
@@ -70,7 +70,7 @@ export async function gerarChecklistPdf(report: ChecklistPdfData) {
       startY: 54,
       head: [["Item de Verificação", "Status", "Observação"]],
       body: tableRows,
-      headStyles: { fillColor: [30, 64, 175], fontSize: 8, fontStyle: "bold" },
+      headStyles: { fillColor: [9, 34, 57], fontSize: 8, fontStyle: "bold" },
       bodyStyles: { fontSize: 8 },
       columnStyles: { 0: { cellWidth: 70 }, 1: { cellWidth: 35 }, 2: { cellWidth: 75 } },
       didParseCell: (data: any) => {

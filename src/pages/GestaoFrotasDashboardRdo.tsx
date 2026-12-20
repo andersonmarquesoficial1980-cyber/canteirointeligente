@@ -118,11 +118,11 @@ function SideChip({ label, count, ativo, onClick }: {
   return (
     <button onClick={onClick} style={{
       width: "100%", padding: "8px 10px", borderRadius: 9, marginBottom: 4,
-      background: ativo ? "#0055AA" : "rgba(255,255,255,0.04)",
+      background: ativo ? "#006C88" : "rgba(255,255,255,0.04)",
       border: ativo ? "none" : "1px solid rgba(255,255,255,0.06)",
       cursor: "pointer", textAlign: "left", display: "flex", alignItems: "center", justifyContent: "space-between",
       transition: "all 0.12s",
-      boxShadow: ativo ? "0 2px 10px rgba(0,85,170,0.35)" : "none",
+      boxShadow: ativo ? "0 2px 10px rgba(0,108,136,0.35)" : "none",
     }}>
       <span style={{
         fontSize: 12, fontWeight: ativo ? 700 : 500,
@@ -213,7 +213,7 @@ function TabelaRdo({ rows, modoSnapshot }: { rows: RdoRow[]; modoSnapshot: boole
             background: i % 2 === 0 ? "white" : "#fafbfc",
           }}>
             {/* Frota */}
-            <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, color: "#092239", alignSelf: "center" }}>
+            <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 13, color: "#092239", alignSelf: "center" }}>
               {cells[0] || "—"}
             </span>
             {/* Tipo */}
@@ -221,7 +221,7 @@ function TabelaRdo({ rows, modoSnapshot }: { rows: RdoRow[]; modoSnapshot: boole
               {cells[1] || "—"}
             </span>
             {/* Data (só em período) ou Encarregado (em snapshot) */}
-            <span style={{ fontSize: 12, color: modoSnapshot ? "#1e3a5f" : "#64748b", fontWeight: modoSnapshot ? 600 : 400, alignSelf: "center" }}>
+            <span style={{ fontSize: 12, color: modoSnapshot ? "#092239" : "#64748b", fontWeight: modoSnapshot ? 600 : 400, alignSelf: "center" }}>
               {cells[2] || "—"}
             </span>
             {/* Encarregado (período) ou OGS (snapshot) */}
@@ -588,7 +588,7 @@ export default function GestaoFrotasDashboardRdo() {
   ] as const;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#f0f4f8", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100vh", background: "hsl(var(--page-bg))", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column" }}>
 
       {/* ── HEADER ──────────────────────────────────────────────────────────── */}
       <header className="flex items-center gap-3 px-4 py-2.5 bg-header-gradient shadow-md" style={{ flexShrink: 0 }}>
@@ -598,7 +598,7 @@ export default function GestaoFrotasDashboardRdo() {
         <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 20, flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <MapPin size={14} color="rgba(255,255,255,0.7)" />
-            <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>
+            <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 15, color: "white" }}>
               Localização de Frotas — via RDO
             </span>
           </div>
@@ -610,7 +610,7 @@ export default function GestaoFrotasDashboardRdo() {
               { v: ogsUnicas,          label: "obras/OGS",    cor: "#fcd34d" },
             ].map(k => (
               <div key={k.label} style={{ display: "flex", alignItems: "baseline", gap: 4 }}>
-                <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: k.cor }}>{k.v}</span>
+                <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 18, color: k.cor }}>{k.v}</span>
                 <span style={{ fontSize: 10, color: "rgba(255,255,255,0.5)" }}>{k.label}</span>
               </div>
             ))}
@@ -644,8 +644,8 @@ export default function GestaoFrotasDashboardRdo() {
           <button key={p.key} onClick={() => setPeriodo(p.key)}
             style={{
               padding: "5px 12px", borderRadius: 20, fontSize: 12, fontWeight: 600, cursor: "pointer",
-              border: "1.5px solid", borderColor: periodo === p.key ? "#0055AA" : "#e2e8f0",
-              background: periodo === p.key ? "#0055AA" : "white",
+              border: "1.5px solid", borderColor: periodo === p.key ? "#006C88" : "#e2e8f0",
+              background: periodo === p.key ? "#006C88" : "white",
               color: periodo === p.key ? "white" : "#374151",
             }}>
             {p.label}
@@ -671,9 +671,9 @@ export default function GestaoFrotasDashboardRdo() {
             <button key={String(m.key)} onClick={() => setModoSnapshot(m.key)}
               style={{
                 padding: "5px 12px", borderRadius: 20, fontSize: 11, fontWeight: 600, cursor: "pointer",
-                border: "1.5px solid", borderColor: modoSnapshot === m.key ? "#0055AA" : "#e2e8f0",
+                border: "1.5px solid", borderColor: modoSnapshot === m.key ? "#006C88" : "#e2e8f0",
                 background: modoSnapshot === m.key ? "#eff6ff" : "white",
-                color: modoSnapshot === m.key ? "#0055AA" : "#374151",
+                color: modoSnapshot === m.key ? "#006C88" : "#374151",
               }}>
               {m.label}
             </button>
@@ -698,12 +698,12 @@ export default function GestaoFrotasDashboardRdo() {
               <button key={m.key} onClick={() => trocarModo(m.key as ModoVis)}
                 style={{
                   width: "100%", padding: "9px 12px", borderRadius: 10, marginBottom: 6,
-                  background: modoVis === m.key ? "#0055AA" : "rgba(255,255,255,0.06)",
+                  background: modoVis === m.key ? "#006C88" : "rgba(255,255,255,0.06)",
                   border: "none", cursor: "pointer", textAlign: "left",
                   display: "flex", alignItems: "center", gap: 8,
                   color: modoVis === m.key ? "white" : "rgba(255,255,255,0.55)",
                   fontWeight: modoVis === m.key ? 700 : 500, fontSize: 13,
-                  boxShadow: modoVis === m.key ? "0 3px 12px rgba(0,85,170,0.4)" : "none",
+                  boxShadow: modoVis === m.key ? "0 3px 12px rgba(0,108,136,0.4)" : "none",
                 }}>
                 <span>{m.icon}</span> {m.label}
               </button>
@@ -799,7 +799,7 @@ export default function GestaoFrotasDashboardRdo() {
           {/* Título + info */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
             <div>
-              <h2 style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 18, color: "#092239", margin: 0 }}>
+              <h2 style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 18, color: "#092239", margin: 0 }}>
                 {mostraSemRdo ? "⚠️ Sem Apontamento no Período" : chipLabel}
               </h2>
               <p style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
@@ -833,7 +833,7 @@ export default function GestaoFrotasDashboardRdo() {
                 { label: "Último RDO > 2 dias", value: obsResumo.ultimoRdoAtrasado2d, tone: "#7f1d1d", bg: "#fef2f2" },
               ].map((k) => (
                 <div key={k.label} style={{ background: k.bg, border: "1px solid #e2e8f0", borderRadius: 10, padding: "8px 10px" }}>
-                  <p style={{ margin: 0, fontFamily: "Montserrat, sans-serif", fontWeight: 900, fontSize: 20, color: k.tone }}>{k.value}</p>
+                  <p style={{ margin: 0, fontFamily: "Inter, system-ui, sans-serif", fontWeight: 900, fontSize: 20, color: k.tone }}>{k.value}</p>
                   <p style={{ margin: 0, fontSize: 11, color: "#475569", fontWeight: 700 }}>{k.label}</p>
                 </div>
               ))}
@@ -893,11 +893,11 @@ export default function GestaoFrotasDashboardRdo() {
                   background: i % 2 === 0 ? "white" : "#fafbfc",
                   borderLeft: "4px solid #fca5a5",
                 }}>
-                  <span style={{ fontFamily: "Montserrat, sans-serif", fontWeight: 800, fontSize: 13, color: "#092239", alignSelf: "center" }}>
+                  <span style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 13, color: "#092239", alignSelf: "center" }}>
                     {e.frota}
                   </span>
                   <span style={{ fontSize: 11, color: "#374151", fontWeight: 600, alignSelf: "center" }}>{e.tipo}</span>
-                  <span style={{ fontSize: 12, color: "#1e3a5f", fontWeight: 600, alignSelf: "center" }}>{e.setor || "—"}</span>
+                  <span style={{ fontSize: 12, color: "#092239", fontWeight: 600, alignSelf: "center" }}>{e.setor || "—"}</span>
                   <span style={{ fontSize: 12, color: "#374151", alignSelf: "center" }}>{e.empresa || "—"}</span>
                   <span style={{
                     fontSize: 11, fontWeight: 700, alignSelf: "center",

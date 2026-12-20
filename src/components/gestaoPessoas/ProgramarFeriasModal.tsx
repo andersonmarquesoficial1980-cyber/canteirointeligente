@@ -94,7 +94,7 @@ export function ProgramarFeriasModal({ emp, periodos, records, pendencia, regist
     <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 100, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
       <div style={{ background: "white", borderRadius: "20px 20px 0 0", width: "100%", maxWidth: 540, padding: "24px 20px 32px", maxHeight: "90vh", overflowY: "auto" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-          <p style={{ fontFamily: "Montserrat", fontWeight: 800, fontSize: 16, color: "#0A0F2C" }}>{registro ? "Editar férias" : "Programar Férias"}</p>
+          <p style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 16, color: "#092239" }}>{registro ? "Editar férias" : "Programar Férias"}</p>
           <button onClick={onClose}><X size={20} color="#9ca3af" /></button>
         </div>
 
@@ -109,9 +109,9 @@ export function ProgramarFeriasModal({ emp, periodos, records, pendencia, regist
         <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
           {(["individual", "coletiva"] as const).map(t => (
             <button key={t} onClick={() => setTipo(t)} style={{
-              flex: 1, padding: "10px 0", borderRadius: 10, border: `2px solid ${tipo === t ? "#0055AA" : "#e5e7eb"}`,
-              background: tipo === t ? "#e8f0ff" : "white", fontWeight: 700, fontSize: 13,
-              color: tipo === t ? "#0055AA" : "#6b7280", cursor: "pointer", textTransform: "capitalize"
+              flex: 1, padding: "10px 0", borderRadius: 10, border: `2px solid ${tipo === t ? "#006C88" : "#e5e7eb"}`,
+              background: tipo === t ? "#E9F6F9" : "white", fontWeight: 700, fontSize: 13,
+              color: tipo === t ? "#006C88" : "#6b7280", cursor: "pointer", textTransform: "capitalize"
             }}>
               {t === "individual" ? "🏖️ Individual" : "🏢 Coletiva"}
             </button>
@@ -183,7 +183,7 @@ export function ProgramarFeriasModal({ emp, periodos, records, pendencia, regist
         {erro && <p style={{ color: "#ef4444", fontSize: 12, marginBottom: 10 }}>{erro}</p>}
 
         <button onClick={salvar} disabled={saving || dias <= 0 || Boolean(diagnostico?.errors.length)} style={{
-          width: "100%", height: 46, borderRadius: 12, background: saving || dias <= 0 || diagnostico?.errors.length ? "#e5e7eb" : "#0055AA",
+          width: "100%", height: 46, borderRadius: 12, background: saving || dias <= 0 || diagnostico?.errors.length ? "#e5e7eb" : "#006C88",
           color: "white", fontWeight: 700, fontSize: 14, border: "none", cursor: saving ? "wait" : "pointer"
         }}>
           {saving ? "Salvando..." : registro ? "Salvar alterações" : "Programar Férias"}

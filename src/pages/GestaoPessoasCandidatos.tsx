@@ -138,7 +138,7 @@ export default function GestaoPessoasCandidatos() {
             { l: "Reprovados", v: stats.reprovados, c: "#ef4444" },
           ].map((s) => (
             <div key={s.l} style={{ background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: "10px", textAlign: "center" }}>
-              <p style={{ fontSize: 20, fontWeight: 900, color: s.c, fontFamily: "Montserrat" }}>{s.v}</p>
+              <p style={{ fontSize: 20, fontWeight: 900, color: s.c, fontFamily: "Inter, system-ui, sans-serif" }}>{s.v}</p>
               <p style={{ fontSize: 10, color: "rgba(255,255,255,0.55)", marginTop: 2 }}>{s.l}</p>
             </div>
           ))}

@@ -1033,7 +1033,7 @@ export default function MeusLancamentos() {
   }, [lancamentos]);
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className="min-h-screen bg-page">
       <header className="px-4 py-3 bg-header-gradient shadow-lg space-y-2">
         <div className="flex items-center gap-3">
           <button

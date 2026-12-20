@@ -48,8 +48,8 @@ export async function generateComboioPdf(params: ComboioPdfParams) {
 
   const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const pageW = doc.internal.pageSize.getWidth();
-  const NAVY = [0, 30, 80] as const;
-  const BLUE_ACCENT = [0, 71, 171] as const;
+  const NAVY = [9, 34, 57] as const;
+  const BLUE_ACCENT = [0, 108, 136] as const;
   const LIGHT_BLUE = [230, 240, 255] as const;
   let y = 15;
 
@@ -102,7 +102,7 @@ export async function generateComboioPdf(params: ComboioPdfParams) {
   const boxH = 28;
   doc.setDrawColor(...BLUE_ACCENT);
   doc.setLineWidth(0.6);
-  doc.setFillColor(245, 248, 255);
+  doc.setFillColor(233, 246, 249);
   doc.roundedRect(14, boxY, pageW - 28, boxH, 3, 3, "FD");
 
   doc.setFontSize(8);

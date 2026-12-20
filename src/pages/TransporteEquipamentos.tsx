@@ -286,7 +286,7 @@ export default function TransporteEquipamentos() {
   const inp = "w-full h-11 rounded-xl border border-border bg-white px-3 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30";
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className="min-h-screen bg-page">
       {/* Header */}
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg sticky top-0 z-10">
         <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg">

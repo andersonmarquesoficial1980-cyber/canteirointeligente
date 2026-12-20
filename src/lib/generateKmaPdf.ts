@@ -31,6 +31,7 @@ export async function generateKmaPdf({ fleet, date, operator, entries }: KmaPdfP
   // Header
   doc.setFontSize(18);
   doc.setFont("helvetica", "bold");
+  doc.setTextColor(9, 34, 57);
   doc.text("Demonstrativo KMA", pageW / 2, y, { align: "center" });
   y += 7;
   doc.setFontSize(11);
@@ -59,7 +60,7 @@ export async function generateKmaPdf({ fleet, date, operator, entries }: KmaPdfP
     { label: "Fator", x: 149, w: 25 },
   ];
 
-  doc.setFillColor(240, 240, 240);
+  doc.setFillColor(233, 246, 249);
   doc.rect(18, y - 4, 160, 8, "F");
   doc.setFontSize(8);
   doc.setFont("helvetica", "bold");

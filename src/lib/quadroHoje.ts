@@ -160,15 +160,15 @@ export function gerarHtmlPdf(titulo: string, hojeISO: string, blocos: readonly B
     <table><tr>${cab.map((h) => `<th>${h}</th>`).join("")}</tr>${b.linhas.map((l) => `<tr><td>${escHtml(l.matricula || "-")}</td><td>${escHtml(l.nome)}</td><td>${escHtml(l.funcao || "-")}</td><td>${escHtml(l.situacao || "Ativo")}</td><td>${escHtml(l.origem || "-")}</td><td>${escHtml(dataBR(l.ultimaMov) || "-")}</td><td>${escHtml(l.movDe || "-")}</td><td>${escHtml(l.movPara || "-")}</td><td>${escHtml(l.movTipo || "-")}</td></tr>`).join("")}</table>`).join("");
   return `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(titulo)}</title><style>
     @page{size:A4 landscape;margin:8mm}
-    body{font-family:Arial,sans-serif;padding:12px;color:#333;font-size:10px}
-    h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:6px;font-size:15px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;padding:12px;color:#333;font-size:10px}
+    h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:6px;font-size:15px}
     h2{font-size:12px;margin:14px 0 4px;color:#065f46;break-after:avoid}
     h2 .n{color:#64748b;font-weight:400}
     .meta{font-size:10px;color:#666;margin-bottom:6px}
     table{width:100%;border-collapse:collapse;font-size:9px;break-inside:auto}
     tr{break-inside:avoid}
-    th,td{border:1px solid #d1d5db;padding:3px 5px;text-align:left}
-    th{background:#f3f4f6;font-weight:600}
+    th,td{border:1px solid #C5D5DE;padding:3px 5px;text-align:left}
+    th{background:#E9F6F9;font-weight:600}
     @media print{body{padding:0}}
   </style></head><body>
   <h1>${escHtml(titulo)}</h1>

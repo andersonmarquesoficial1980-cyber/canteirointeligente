@@ -10,7 +10,7 @@ const SECOES = [
     icon: FolderOpen,
     label: "Documentos dos Funcionários",
     subtitle: "Pasta global de documentos por funcionário (ASO, NR06, NR18, Ficha EPI...)",
-    cor: "#0055AA",
+    cor: "#006C88",
     rota: "/sst/integracao/documentos-funcionarios",
   },
   {
@@ -57,7 +57,7 @@ export default function SSTIntegracaoHome() {
           <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 11, fontWeight: 600, letterSpacing: 1, textTransform: "uppercase" }}>
             WF Segurança do Trabalho
           </p>
-          <h2 style={{ color: "white", fontSize: 18, fontWeight: 900, fontFamily: "Montserrat", marginTop: 4 }}>
+          <h2 style={{ color: "white", fontSize: 18, fontWeight: 900, fontFamily: "Inter, system-ui, sans-serif", marginTop: 4 }}>
             Central de Integrações
           </h2>
           <p style={{ color: "rgba(255,255,255,0.55)", fontSize: 12, marginTop: 6, lineHeight: 1.5 }}>
@@ -99,7 +99,7 @@ export default function SSTIntegracaoHome() {
                 <Icon size={22} color={s.cor} />
               </div>
               <div style={{ flex: 1 }}>
-                <p style={{ fontSize: 14, fontWeight: 700, color: "#1e293b", fontFamily: "Montserrat" }}>{s.label}</p>
+                <p style={{ fontSize: 14, fontWeight: 700, color: "#1e293b", fontFamily: "Inter, system-ui, sans-serif" }}>{s.label}</p>
                 <p style={{ fontSize: 12, color: "#64748b", marginTop: 3, lineHeight: 1.4 }}>{s.subtitle}</p>
               </div>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2.5">

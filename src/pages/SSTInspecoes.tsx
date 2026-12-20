@@ -103,7 +103,7 @@ export default function SSTInspecoes() {
             { label: "Rascunhos",  value: rascunhos,  cor: "#f97316" },
           ].map(s => (
             <div key={s.label} style={{ background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: "10px 14px", flex: 1, textAlign: "center" }}>
-              <p style={{ fontSize: 22, fontWeight: 900, color: s.cor, fontFamily: "Montserrat" }}>{s.value}</p>
+              <p style={{ fontSize: 22, fontWeight: 900, color: s.cor, fontFamily: "Inter, system-ui, sans-serif" }}>{s.value}</p>
               <p style={{ fontSize: 10, color: "rgba(255,255,255,0.45)", marginTop: 2 }}>{s.label}</p>
             </div>
           ))}
@@ -129,7 +129,7 @@ export default function SSTInspecoes() {
             {inspecoes.map((ins, i) => (
               <div key={ins.id} onClick={() => navigate(`/sst/${ins.id}${origemQuery}`)}
                 style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderBottom: i < inspecoes.length - 1 ? "1px solid #f1f5f9" : "none", cursor: "pointer", background: i % 2 === 0 ? "white" : "#fafbfc" }}
-                onMouseEnter={e => { e.currentTarget.style.background = "#f0f7ff"; }}
+                onMouseEnter={e => { e.currentTarget.style.background = "#E9F6F9"; }}
                 onMouseLeave={e => { e.currentTarget.style.background = i % 2 === 0 ? "white" : "#fafbfc"; }}>
                 <div style={{ width: 40, height: 40, borderRadius: 10, background: "linear-gradient(135deg,#f97316,#ef4444)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                   <AlertTriangle size={18} color="white" />

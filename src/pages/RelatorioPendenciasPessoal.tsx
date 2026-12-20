@@ -45,13 +45,13 @@ function exportPdf(titulo: string, obs: string, linhas: (LinhaPendencia & { emp?
   const nomes = [...grupos.keys()].sort((a, b) => (a === "Sem equipe" ? -1 : b === "Sem equipe" ? 1 : a.localeCompare(b, "pt-BR")));
   let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escHtml(titulo)}</title><style>
     @page{size:A4 landscape;margin:10mm}
-    body{font-family:Arial,sans-serif;color:#111827;font-size:11px}
-    h1{font-size:16px;border-bottom:2px solid #0f172a;padding-bottom:6px;margin:0 0 8px}
-    h2{font-size:12px;margin:14px 0 4px;background:#f3f4f6;padding:4px 6px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;color:#111827;font-size:11px}
+    h1{color:#092239;font-size:16px;border-bottom:2px solid #006C88;padding-bottom:6px;margin:0 0 8px}
+    h2{font-size:12px;margin:14px 0 4px;background:#E9F6F9;padding:4px 6px}
     p{margin:3px 0;color:#374151}
     table{width:100%;border-collapse:collapse;font-size:10.5px}
-    th,td{border:1px solid #d1d5db;padding:4px 5px;text-align:left;vertical-align:top}
-    th{background:#e5e7eb} tr{page-break-inside:avoid}
+    th,td{border:1px solid #C5D5DE;padding:4px 5px;text-align:left;vertical-align:top}
+    th{background:#E9F6F9} tr{page-break-inside:avoid}
   </style></head><body><h1>${escHtml(titulo)}</h1>
   <p><strong>Gerado em:</strong> ${escHtml(new Date().toLocaleString("pt-BR"))} &nbsp; <strong>Total:</strong> ${linhas.length}</p>
   ${obs.trim() ? `<p><strong>Observação:</strong> ${escHtml(obs.trim())}</p>` : ""}`;

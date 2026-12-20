@@ -403,14 +403,14 @@ export default function SSTObrasIntegracao() {
                     onMouseEnter={e => e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.1)"}
                     onMouseLeave={e => e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.05)"}
                   >
-                    <div style={{ width: 44, height: 44, borderRadius: 12, background: "#f0f7ff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 12, background: "#E9F6F9", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       <Building2 size={20} color="#006C88" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <p style={{ fontSize: 14, fontWeight: 700, color: "#1e293b" }}>{obra.nome_obra}</p>
                         {obra.concessionaria && (
-                          <span style={{ background: "#f0f7ff", color: "#006C88", borderRadius: 20, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
+                          <span style={{ background: "#E9F6F9", color: "#006C88", borderRadius: 20, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
                             {obra.concessionaria}
                           </span>
                         )}
@@ -639,9 +639,9 @@ export default function SSTObrasIntegracao() {
                     }))}
                     style={{
                       border: "1.5px solid",
-                      borderColor: formObra.documentos_exigidos.includes(d) ? "#0055AA" : "#e2e8f0",
-                      background: formObra.documentos_exigidos.includes(d) ? "#f0f7ff" : "white",
-                      color: formObra.documentos_exigidos.includes(d) ? "#0055AA" : "#64748b",
+                      borderColor: formObra.documentos_exigidos.includes(d) ? "#006C88" : "#e2e8f0",
+                      background: formObra.documentos_exigidos.includes(d) ? "#E9F6F9" : "white",
+                      color: formObra.documentos_exigidos.includes(d) ? "#006C88" : "#64748b",
                       borderRadius: 20, padding: "4px 10px", fontSize: 11, fontWeight: 600, cursor: "pointer"
                     }}>
                     {formObra.documentos_exigidos.includes(d) ? "✓ " : ""}{d}

@@ -119,7 +119,7 @@ export function RdoTabelaView({ ogs, ini, fim, rdoList, efetivoByRdoId }: Props)
       body: matriz(),
       startY: 24,
       styles: { fontSize: 7.5, cellPadding: 1.6 },
-      headStyles: { fillColor: [21, 87, 232] },
+      headStyles: { fillColor: [9, 34, 57] },
       alternateRowStyles: { fillColor: [245, 247, 250] },
     });
     doc.save(`${nomeArquivo}.pdf`);

@@ -235,7 +235,7 @@ export default function EquipmentHome() {
   );
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)] flex flex-col">
+    <div className="min-h-screen bg-page flex flex-col">
       <header className="flex items-center justify-between px-4 py-3 bg-header-gradient shadow-lg">
         <div className="flex items-center gap-3">
           <button onClick={() => navigate("/")} className="flex items-center gap-3 hover:opacity-80 transition-opacity">

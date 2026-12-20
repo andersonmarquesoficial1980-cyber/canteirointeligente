@@ -2209,14 +2209,14 @@ function ConferenciaOperacional({ profile }: { profile: { company_id: string } }
     const reducaoTotal = Number(comparativoAjustes.reduce((a, b) => a + b.reducao_total, 0).toFixed(2));
 
     let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Conferência de Ponto PDF - Antes/Depois ${escapeHtml(mes)}</title><style>
-      body{font-family:Arial,sans-serif;padding:16px;color:#111827;font-size:12px}
-      h1{font-size:18px;color:#1d4ed8;margin:0 0 6px 0}
+      body{font-family:Inter,system-ui,Arial,sans-serif;padding:16px;color:#111827;font-size:12px}
+      h1{font-size:18px;color:#092239;margin:0 0 6px 0}
       p{margin:2px 0 10px 0;color:#374151}
       .kpi{display:flex;gap:8px;margin:10px 0 12px 0}
-      .kpi div{border:1px solid #d1d5db;border-radius:8px;padding:8px 10px;min-width:150px}
+      .kpi div{border:1px solid #C5D5DE;border-radius:8px;padding:8px 10px;min-width:150px}
       table{width:100%;border-collapse:collapse;font-size:10px}
-      th,td{border:1px solid #d1d5db;padding:4px 6px;text-align:left}
-      th{background:#f3f4f6}
+      th,td{border:1px solid #C5D5DE;padding:4px 6px;text-align:left}
+      th{background:#E9F6F9}
       td.num{text-align:right}
       @media print{body{padding:8px}}
     </style></head><body>`;

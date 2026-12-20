@@ -154,7 +154,7 @@ export default function SSTObrasVisualizacao() {
       {!obraSelecionada ? (
         <div style={{ maxWidth: 760, margin: "0 auto", padding: 16 }}>
           {/* Info banner */}
-          <div style={{ background: "#f0f7ff", border: "1px solid #bfdbfe", borderRadius: 12, padding: "10px 14px", marginBottom: 16, display: "flex", gap: 8, alignItems: "flex-start" }}>
+          <div style={{ background: "#E9F6F9", border: "1px solid #bfdbfe", borderRadius: 12, padding: "10px 14px", marginBottom: 16, display: "flex", gap: 8, alignItems: "flex-start" }}>
             <span style={{ fontSize: 16 }}>ℹ️</span>
             <p style={{ fontSize: 12, color: "#1d4ed8", lineHeight: 1.5 }}>
               Esta tela é <strong>somente leitura</strong>. O WF Segurança do Trabalho gerencia e atualiza as integrações.
@@ -185,14 +185,14 @@ export default function SSTObrasVisualizacao() {
                     onMouseEnter={e => e.currentTarget.style.boxShadow = "0 4px 16px rgba(0,0,0,0.1)"}
                     onMouseLeave={e => e.currentTarget.style.boxShadow = "0 2px 8px rgba(0,0,0,0.05)"}
                   >
-                    <div style={{ width: 44, height: 44, borderRadius: 12, background: "#f0f7ff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                    <div style={{ width: 44, height: 44, borderRadius: 12, background: "#E9F6F9", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                       <Building2 size={20} color="#006C88" />
                     </div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                         <p style={{ fontSize: 14, fontWeight: 700, color: "#1e293b" }}>{obra.nome_obra}</p>
                         {obra.concessionaria && (
-                          <span style={{ background: "#f0f7ff", color: "#006C88", borderRadius: 20, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
+                          <span style={{ background: "#E9F6F9", color: "#006C88", borderRadius: 20, padding: "1px 7px", fontSize: 10, fontWeight: 700 }}>
                             {obra.concessionaria}
                           </span>
                         )}

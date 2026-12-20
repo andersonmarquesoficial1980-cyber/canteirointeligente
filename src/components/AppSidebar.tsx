@@ -95,7 +95,7 @@ export function AppSidebar() {
         <div className="px-4 py-5 border-b border-sidebar-border flex items-center gap-3">
           {!collapsed ? (
             <div className="flex items-center gap-2">
-              <img src={logoCi} alt="CI" className="h-8 object-contain" />
+              <img src={logoCi} alt="Workflux" className="h-8 object-contain" />
               <div>
                 <p className="font-display font-bold text-sm text-sidebar-foreground leading-tight">
                   Workflux
@@ -106,7 +106,7 @@ export function AppSidebar() {
               </div>
             </div>
           ) : (
-            <img src={logoCi} alt="CI" className="h-7 object-contain" />
+            <img src={logoCi} alt="Workflux" className="h-7 object-contain" />
           )}
         </div>
 

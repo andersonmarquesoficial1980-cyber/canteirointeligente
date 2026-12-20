@@ -76,12 +76,12 @@ function exportarExcel(filterLabel: string, dataIni: string, dataFim: string, ro
 function exportarPdf(filterLabel: string, dataIni: string, dataFim: string, rows: ResultRow[]) {
   let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Localização de Funcionários (RDO)</title><style>
     @page{size:A4 landscape;margin:8mm}
-    body{font-family:Arial,sans-serif;padding:12px;color:#333;font-size:10px}
-    h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:6px;font-size:15px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;padding:12px;color:#333;font-size:10px}
+    h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:6px;font-size:15px}
     .period{font-size:10px;color:#666;margin-bottom:6px}
     table{width:100%;border-collapse:collapse;margin:8px 0;font-size:9px}
-    th,td{border:1px solid #d1d5db;padding:3px 5px;text-align:left}
-    th{background:#f3f4f6;font-weight:600}
+    th,td{border:1px solid #C5D5DE;padding:3px 5px;text-align:left}
+    th{background:#E9F6F9;font-weight:600}
     .al{color:#b45309;font-weight:600}
     .note{font-size:9px;color:#666;margin-top:6px}
     @media print{body{padding:0}}

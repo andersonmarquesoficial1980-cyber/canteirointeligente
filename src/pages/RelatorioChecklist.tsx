@@ -615,7 +615,7 @@ export default function RelatorioChecklist() {
   }
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className="min-h-screen bg-page">
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
         <button
           onClick={() => selectedReport ? setSelectedReport(null) : goBack()}
@@ -824,7 +824,7 @@ export default function RelatorioChecklist() {
                 <p className="text-xs text-muted-foreground px-1">{lista.length} checklist{lista.length > 1 ? "s" : ""} encontrado{lista.length > 1 ? "s" : ""}{aba === "equip" && reportsBusca.length !== reports.length ? ` (de ${reports.length})` : ""}</p>
                 {porDia(lista).map(([dia, itens]) => (
                   <section key={dia} className="space-y-2">
-                    <h4 className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground px-1 sticky top-0 bg-[hsl(210_20%_98%)] py-1">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground px-1 sticky top-0 bg-page py-1">
                       {fmtDate(dia)} <span className="font-normal">· {itens.length} checklist{itens.length > 1 ? "s" : ""}{itens.some((r) => r.naoOkCount > 0) ? ` · ${itens.filter((r) => r.naoOkCount > 0).length} com não conforme` : ""}</span>
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">

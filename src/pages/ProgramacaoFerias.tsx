@@ -200,7 +200,7 @@ function CardFuncionario({
     <div style={{ background: "white", borderRadius: 14, marginBottom: 8, overflow: "hidden", boxShadow: "0 1px 8px rgba(0,0,0,0.06)" }}>
       {/* Linha principal */}
       <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 14px", cursor: "pointer" }} onClick={onToggle}>
-        <div style={{ width: 40, height: 40, borderRadius: "50%", background: "linear-gradient(135deg,#0055AA,#00C6FF)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 900, fontSize: 14, flexShrink: 0 }}>
+        <div style={{ width: 40, height: 40, borderRadius: "50%", background: "linear-gradient(135deg,#092239,#006C88)", display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontWeight: 900, fontSize: 14, flexShrink: 0 }}>
           {emp.name.charAt(0)}
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -334,7 +334,7 @@ function CardFuncionario({
             </button>
 
             {!emp.pendenciaFerias && (            <button onClick={onRegistrar} style={{
-              height: 40, borderRadius: 10, background: "#0055AA",
+              height: 40, borderRadius: 10, background: "#006C88",
               color: "white", fontWeight: 700, fontSize: 13, border: "none", cursor: "pointer",
               display: "flex", alignItems: "center", justifyContent: "center", gap: 6
             }}>
@@ -764,7 +764,7 @@ export default function ProgramacaoFerias() {
             { label: "C. Coletiva", value: totalColetiva, cor: "#a855f7" },
           ].map(s => (
             <div key={s.label} style={{ background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: "10px 14px", flex: 1, textAlign: "center" }}>
-              <p style={{ fontSize: 22, fontWeight: 900, color: s.cor, fontFamily: "Montserrat" }}>{s.value}</p>
+              <p style={{ fontSize: 22, fontWeight: 900, color: s.cor, fontFamily: "Inter, system-ui, sans-serif" }}>{s.value}</p>
               <p style={{ fontSize: 10, color: "rgba(255,255,255,0.45)", marginTop: 2 }}>{s.label}</p>
             </div>
           ))}
@@ -897,7 +897,7 @@ export default function ProgramacaoFerias() {
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 110, display: "flex", alignItems: "flex-end", justifyContent: "center" }}>
           <div style={{ background: "white", borderRadius: "20px 20px 0 0", width: "100%", maxWidth: 540, padding: "22px 20px 28px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <p style={{ fontFamily: "Montserrat", fontWeight: 800, fontSize: 16, color: "#0A0F2C" }}>Não confirmar férias</p>
+              <p style={{ fontFamily: "Inter, system-ui, sans-serif", fontWeight: 800, fontSize: 16, color: "#092239" }}>Não confirmar férias</p>
               <button onClick={fecharModalNaoConfirmada} disabled={naoConfirmarSaving}><X size={20} color="#9ca3af" /></button>
             </div>
 

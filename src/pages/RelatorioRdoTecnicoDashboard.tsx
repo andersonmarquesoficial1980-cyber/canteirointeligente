@@ -1666,7 +1666,7 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
   const listaVinculo = dialogoVinculo ? pendenciasSemVinculo[dialogoVinculo] : [];
 
   return (
-    <div data-testid="dashboard-shell" className="flex min-h-screen flex-col bg-[hsl(210_20%_98%)] lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
+    <div data-testid="dashboard-shell" className="flex min-h-screen flex-col bg-page lg:h-[100dvh] lg:min-h-0 lg:overflow-hidden">
       <header className="flex shrink-0 items-center gap-3 bg-header-gradient px-4 py-2 shadow-lg">
         <button onClick={goBack} aria-label="Voltar" className="rounded-lg p-2 text-primary-foreground hover:bg-white/15">
           <ArrowLeft className="h-5 w-5" />

@@ -110,12 +110,12 @@ function exportarExcel(fleet: string, rows: AbastecimentoRow[], ini: string, fim
 function exportarPdf(fleet: string, rows: AbastecimentoRow[], ini: string, fim: string) {
   const total = rows.reduce((s, r) => s + (r.litros || 0), 0);
   let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Abastecimento</title><style>
-    body{font-family:Arial,sans-serif;padding:20px;color:#333;font-size:12px}
-    h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:6px;font-size:16px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;padding:20px;color:#333;font-size:12px}
+    h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:6px;font-size:16px}
     table{width:100%;border-collapse:collapse;margin:10px 0;font-size:11px}
-    th,td{border:1px solid #d1d5db;padding:4px 7px;text-align:left}
-    th{background:#f3f4f6;font-weight:600}
-    .total{font-weight:bold;background:#f3f4f6}
+    th,td{border:1px solid #C5D5DE;padding:4px 7px;text-align:left}
+    th{background:#E9F6F9;font-weight:600}
+    .total{font-weight:bold;background:#E9F6F9}
     @media print{body{padding:8px}}
   </style></head><body>
   <h1>⛽ Relatório de Abastecimento</h1>
@@ -391,7 +391,7 @@ export default function RelatorioAbastecimento() {
   const { trail, goTo } = useNavigationTrail({ label: `Relatório Abastecimento · ${labelFrota}` });
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className="min-h-screen bg-page">
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
         <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg">
           <ArrowLeft className="w-5 h-5" />

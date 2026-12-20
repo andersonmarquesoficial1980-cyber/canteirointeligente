@@ -141,12 +141,12 @@ function exportPdf(
   const title = reportTitle.trim() || "Relatório Personalizado de Funcionários";
 
   let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>
-    body{font-family:Arial,sans-serif;padding:18px;color:#111827;font-size:12px}
-    h1{color:#0f172a;border-bottom:2px solid #0f172a;padding-bottom:6px;font-size:16px;margin-bottom:8px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;padding:18px;color:#111827;font-size:12px}
+    h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:6px;font-size:16px;margin-bottom:8px}
     p{margin:4px 0;color:#374151}
     table{width:100%;border-collapse:collapse;margin-top:10px;font-size:11px}
-    th,td{border:1px solid #d1d5db;padding:5px 6px;text-align:left;vertical-align:top}
-    th{background:#f3f4f6;font-weight:700}
+    th,td{border:1px solid #C5D5DE;padding:5px 6px;text-align:left;vertical-align:top}
+    th{background:#E9F6F9;font-weight:700}
     @media print{body{padding:8px}}
   </style></head><body>
   <h1>👥 ${escapeHtml(title)}</h1>

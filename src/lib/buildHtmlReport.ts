@@ -59,12 +59,12 @@ export function buildHtmlReport(
   let html = `
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><style>
-body{font-family:Arial,sans-serif;margin:0;padding:20px;color:#333}
-h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:8px}
-h2{color:#374151;margin-top:24px}
+body{font-family:Inter,system-ui,Arial,sans-serif;margin:0;padding:20px;color:#333}
+h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:8px}
+h2{color:#005E77;margin-top:24px}
 table{width:100%;border-collapse:collapse;margin:12px 0}
-th,td{border:1px solid #d1d5db;padding:8px 12px;text-align:left;font-size:14px}
-th{background:#f3f4f6;font-weight:600}
+th,td{border:1px solid #C5D5DE;padding:8px 12px;text-align:left;font-size:14px}
+th{background:#E9F6F9;font-weight:600}
 .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600}
 .section{margin-bottom:20px}
 </style></head><body>

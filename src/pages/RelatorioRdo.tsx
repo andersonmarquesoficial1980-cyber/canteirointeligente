@@ -367,7 +367,7 @@ function gerarPdfRdoBlob(
   let y = 14;
   doc.setFontSize(14);
   doc.setFont("helvetica", "bold");
-  doc.setTextColor(26, 86, 219);
+  doc.setTextColor(9, 34, 57);
   doc.text("RDO - Relatório Diário de Obra", 14, y);
 
   y += 7;
@@ -392,7 +392,7 @@ function gerarPdfRdoBlob(
       body: pessoas.map((p, i) => [String(i + 1), p.nome, p.matricula, p.funcao, p.entrada, p.saida]),
       theme: "grid",
       margin: { left: 14, right: 14 },
-      headStyles: { fillColor: [26, 86, 219], textColor: [255, 255, 255], fontSize: 8 },
+      headStyles: { fillColor: [9, 34, 57], textColor: [255, 255, 255], fontSize: 8 },
       styles: { fontSize: 8, cellPadding: 2 },
     });
     y = ((doc as any).lastAutoTable?.finalY || y) + 5;
@@ -434,7 +434,7 @@ function gerarPdfRdoBlob(
       body: [[rdo.observacoes_gerais || "-"]],
       theme: "grid",
       margin: { left: 14, right: 14 },
-      headStyles: { fillColor: [30, 64, 175], textColor: [255, 255, 255], fontSize: 8 },
+      headStyles: { fillColor: [9, 34, 57], textColor: [255, 255, 255], fontSize: 8 },
       styles: { fontSize: 8, cellPadding: 2, overflow: "linebreak" },
       columnStyles: { 0: { cellWidth: pageW - 28 } },
     });
@@ -842,14 +842,14 @@ function exportarPdf(
   dmtByRdoId?: Record<string, DmtInfoItem[]>,
 ) {
   let html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>RDO OGS ${escapeHtml(ogs)}</title><style>
-    body{font-family:Arial,sans-serif;margin:0;padding:20px;color:#333;font-size:13px}
-    h1{color:#1a56db;border-bottom:2px solid #1a56db;padding-bottom:8px;font-size:18px;margin-bottom:4px}
-    h2{color:#374151;margin-top:20px;font-size:14px;margin-bottom:6px}
+    body{font-family:Inter,system-ui,Arial,sans-serif;margin:0;padding:20px;color:#333;font-size:13px}
+    h1{color:#092239;border-bottom:2px solid #006C88;padding-bottom:8px;font-size:18px;margin-bottom:4px}
+    h2{color:#005E77;margin-top:20px;font-size:14px;margin-bottom:6px}
     table{width:100%;border-collapse:collapse;margin:8px 0;font-size:12px}
-    th,td{border:1px solid #d1d5db;padding:5px 8px;text-align:left}
-    th{background:#f3f4f6;font-weight:600}
+    th,td{border:1px solid #C5D5DE;padding:5px 8px;text-align:left}
+    th{background:#E9F6F9;font-weight:600}
     .header-table td{border:none;padding:3px 8px}
-    .header-table th{border:none;padding:3px 8px;background:#f3f4f6}
+    .header-table th{border:none;padding:3px 8px;background:#E9F6F9}
     .page-break{page-break-after:always}
     @media print{body{padding:10px}.no-print{display:none}}
   </style></head><body>`;
@@ -1273,7 +1273,7 @@ export default function RelatorioRdo() {
   };
 
   return (
-    <div className="min-h-screen bg-[hsl(210_20%_98%)]">
+    <div className="min-h-screen bg-page">
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
         <button onClick={goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg">
           <ArrowLeft className="w-5 h-5" />

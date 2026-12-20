@@ -50,10 +50,10 @@ function Avatar({ name, size = 40 }: { name: string; size?: number }) {
   return (
     <div style={{
       width: size, height: size, borderRadius: "50%",
-      background: "linear-gradient(135deg,#0055AA,#00C6FF)",
+      background: "linear-gradient(135deg,#092239,#006C88)",
       display: "flex", alignItems: "center", justifyContent: "center",
       color: "white", fontWeight: 800, fontSize: size * 0.35, flexShrink: 0,
-      fontFamily: "Montserrat"
+      fontFamily: "Inter, system-ui, sans-serif"
     }}>{initials}</div>
   );
 }
@@ -208,9 +208,9 @@ export default function WhatsAppInbox() {
               {([["all","Todos"],["unread","Não lidas"],["open","Abertas"]] as const).map(([id,label]) => (
                 <button key={id} onClick={() => setFiltro(id)}
                   style={{ flex:1, padding:"4px 0", borderRadius:8, fontSize:11, fontWeight:600, border:"1.5px solid",
-                    borderColor: filtro===id?"#0055AA":"#e5e7eb",
-                    background: filtro===id?"#e8f0ff":"white",
-                    color: filtro===id?"#0055AA":"#6b7280", cursor:"pointer" }}>
+                    borderColor: filtro===id?"#006C88":"#e5e7eb",
+                    background: filtro===id?"#E9F6F9":"white",
+                    color: filtro===id?"#006C88":"#6b7280", cursor:"pointer" }}>
                   {label}
                 </button>
               ))}
@@ -232,7 +232,7 @@ export default function WhatsAppInbox() {
                 style={{
                   display:"flex", alignItems:"center", gap:12, padding:"12px 14px",
                   borderBottom:"1px solid #f8fafc", cursor:"pointer",
-                  background: selected?.id === conv.id ? "#f0f7ff" : "white",
+                  background: selected?.id === conv.id ? "#E9F6F9" : "white",
                   transition: "background 0.1s"
                 }}
                 onMouseEnter={e => { if(selected?.id !== conv.id) e.currentTarget.style.background="#f8fafc"; }}
@@ -256,7 +256,7 @@ export default function WhatsAppInbox() {
                     {conv.last_message || "..."}
                   </p>
                   {conv.employees && (
-                    <p style={{ fontSize:10, color:"#0055AA", marginTop:2 }}>Mat. {conv.employees.matricula}</p>
+                    <p style={{ fontSize:10, color:"#006C88", marginTop:2 }}>Mat. {conv.employees.matricula}</p>
                   )}
                 </div>
               </div>
@@ -284,7 +284,7 @@ export default function WhatsAppInbox() {
               </div>
               {selected.employee_id && (
                 <button onClick={() => navigate(`/gestao-pessoas/${selected.employee_id}?returnTo=${returnTo}`)}
-                  style={{ background:"#e8f0ff", border:"none", borderRadius:8, padding:"4px 10px", fontSize:11, color:"#0055AA", fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:4 }}>
+                  style={{ background:"#E9F6F9", border:"none", borderRadius:8, padding:"4px 10px", fontSize:11, color:"#006C88", fontWeight:600, cursor:"pointer", display:"flex", alignItems:"center", gap:4 }}>
                   <User size={12} /> Ver ficha
                 </button>
               )}
@@ -298,7 +298,7 @@ export default function WhatsAppInbox() {
                 <div key={msg.id} style={{ display:"flex", justifyContent: msg.from_me ? "flex-end" : "flex-start" }}>
                   <div style={{
                     maxWidth:"75%", padding:"8px 12px", borderRadius: msg.from_me ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                    background: msg.from_me ? "#0055AA" : "white",
+                    background: msg.from_me ? "#006C88" : "white",
                     color: msg.from_me ? "white" : "#1e293b",
                     boxShadow:"0 1px 4px rgba(0,0,0,0.08)", fontSize:13
                   }}>
@@ -323,7 +323,7 @@ export default function WhatsAppInbox() {
                 style={{ flex:1, height:40, borderRadius:20, border:"1.5px solid #e5e7eb", padding:"0 16px", fontSize:13, outline:"none" }}
               />
               <button onClick={sendMessage} disabled={!text.trim() || sending}
-                style={{ width:40, height:40, borderRadius:"50%", background: text.trim() ? "#0055AA" : "#e5e7eb", border:"none", cursor: text.trim() ? "pointer" : "default", display:"flex", alignItems:"center", justifyContent:"center", transition:"background 0.2s", flexShrink:0 }}>
+                style={{ width:40, height:40, borderRadius:"50%", background: text.trim() ? "#006C88" : "#e5e7eb", border:"none", cursor: text.trim() ? "pointer" : "default", display:"flex", alignItems:"center", justifyContent:"center", transition:"background 0.2s", flexShrink:0 }}>
                 {sending ? <Clock size={16} color="white" /> : <Send size={16} color={text.trim() ? "white" : "#9ca3af"} />}
               </button>
             </div>

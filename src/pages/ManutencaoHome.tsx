@@ -145,7 +145,7 @@ export default function ManutencaoHome() {
   }
 
   return (
-    <div className={`min-h-screen ${isDesktop ? "bg-page" : "bg-[hsl(210_20%_98%)]"}`}>
+    <div className="min-h-screen bg-page">
       <header className={`flex items-center gap-3 bg-header-gradient shadow-lg ${isDesktop ? "flex-wrap px-8 py-5" : "px-4 py-3"}`}>
         <button onClick={goBack} aria-label="Voltar" className={`text-primary-foreground hover:bg-white/15 rounded-lg ${isDesktop ? "flex h-12 w-12 items-center justify-center" : "p-2"}`}>
           <ArrowLeft className="w-5 h-5" />

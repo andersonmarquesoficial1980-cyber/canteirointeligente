@@ -189,10 +189,10 @@ export default function ReuniaoPessoas() {
   const chip = (ativo: boolean): React.CSSProperties => ({ padding: "6px 12px", borderRadius: 999, border: "1px solid #cbd5e1", background: ativo ? "#0f172a" : "#fff", color: ativo ? "#fff" : "#0f172a", fontWeight: 600, fontSize: 13, cursor: "pointer" });
 
   return (
-    <div ref={raiz} style={{ background: "#f0f4f8", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column", height: apresentacao ? "100vh" : "calc(100vh - 150px)" }}>
+    <div ref={raiz} style={{ background: "hsl(var(--page-bg))", fontFamily: "Inter, sans-serif", display: "flex", flexDirection: "column", height: apresentacao ? "100vh" : "calc(100vh - 150px)" }}>
       {/* KPIs */}
-      <div style={{ background: "#0A0F2C", color: "#fff", padding: "10px 16px", display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-        <b style={{ fontFamily: "Montserrat, sans-serif", fontSize: 15 }}>Reunião de eficiência — Pessoas</b>
+      <div style={{ background: "var(--brand-header)", color: "#fff", padding: "10px 16px", display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+        <b style={{ fontFamily: "Inter, system-ui, sans-serif", fontSize: 15 }}>Reunião de eficiência — Pessoas</b>
         <span><b style={{ fontSize: 20, color: "#60a5fa" }}>{kpi.total}</b> <small>total</small></span>
         <span><b style={{ fontSize: 20, color: "#4ade80" }}>{kpi.ativos}</b> <small>ativos</small></span>
         <span><b style={{ fontSize: 20, color: "#38bdf8" }}>{kpi.ferias}</b> <small>férias</small></span>
@@ -208,21 +208,21 @@ export default function ReuniaoPessoas() {
 
       <div style={{ flex: 1, display: "flex", minHeight: 0 }}>
         {/* Lateral */}
-        <aside style={{ width: 230, background: "#0f1b33", padding: 10, overflowY: "auto", flexShrink: 0 }}>
+        <aside style={{ width: 230, background: "#092239", padding: 10, overflowY: "auto", flexShrink: 0 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 12 }}>
             {([["funcao", "Por Função", Briefcase], ["equipe", "Por Equipe", Users]] as const).map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => { setVisao(id); setGrupo("__todos__"); }}
-                style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 10, border: "none", cursor: "pointer", fontWeight: 700, background: visao === id ? "#2563eb" : "#1e2b47", color: "#fff", textAlign: "left" }}>
+                style={{ display: "flex", alignItems: "center", gap: 8, padding: "10px 12px", borderRadius: 10, border: "none", cursor: "pointer", fontWeight: 700, background: visao === id ? "#006C88" : "#0A344E", color: "#fff", textAlign: "left" }}>
                 <Icon size={16} /> {label}
               </button>
             ))}
           </div>
-          <button type="button" onClick={() => setGrupo("__todos__")} style={{ width: "100%", display: "flex", justifyContent: "space-between", padding: "8px 10px", marginBottom: 4, borderRadius: 8, border: "none", cursor: "pointer", fontWeight: 700, background: grupo === "__todos__" ? "#2563eb" : "#1e2b47", color: "#fff" }}>
+          <button type="button" onClick={() => setGrupo("__todos__")} style={{ width: "100%", display: "flex", justifyContent: "space-between", padding: "8px 10px", marginBottom: 4, borderRadius: 8, border: "none", cursor: "pointer", fontWeight: 700, background: grupo === "__todos__" ? "#006C88" : "#0A344E", color: "#fff" }}>
             <span>Todos</span><span>{base.length}</span>
           </button>
           {grupos.map(([nome, qtd]) => (
             <button key={nome} type="button" onClick={() => setGrupo(nome)} title={nome}
-              style={{ width: "100%", display: "flex", justifyContent: "space-between", gap: 6, padding: "8px 10px", marginBottom: 4, borderRadius: 8, border: "none", cursor: "pointer", background: grupo === nome ? "#2563eb" : "#1e2b47", color: "#e2e8f0", fontSize: 13 }}>
+              style={{ width: "100%", display: "flex", justifyContent: "space-between", gap: 6, padding: "8px 10px", marginBottom: 4, borderRadius: 8, border: "none", cursor: "pointer", background: grupo === nome ? "#006C88" : "#0A344E", color: "#e2e8f0", fontSize: 13 }}>
               <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nome}</span><span>{qtd}</span>
             </button>
           ))}
@@ -266,11 +266,11 @@ export default function ReuniaoPessoas() {
               return (
                 <div key={p.id} style={{ display: "grid", gridTemplateColumns: cols, gap: 8, padding: "9px 14px", alignItems: "center", background: p.situ !== "ativo" ? "#fff7ed" : i % 2 ? "#f8fafc" : "#fff", fontSize: fs, borderBottom: "1px solid #f1f5f9" }}>
                   <button type="button" onClick={() => setFichaId(p.id)} title="Abrir ficha" style={{ textAlign: "left", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-                    <b style={{ color: "#0A0F2C", fontFamily: "Montserrat, sans-serif" }}>{p.name}</b>
+                    <b style={{ color: "#092239", fontFamily: "Inter, system-ui, sans-serif" }}>{p.name}</b>
                     {p.matricula && <div style={{ fontSize: fs - 2, color: "#64748b" }}>Mat. {p.matricula}</div>}
                   </button>
                   <span style={{ color: "#374151", fontWeight: 600 }}>{p.role || "—"}</span>
-                  <span style={{ color: "#1e3a5f", fontWeight: 600 }}>
+                  <span style={{ color: "#092239", fontWeight: 600 }}>
                     {rotuloEquipe(p.equipeHoje)}
                     {p.equipeOrigem && <div style={{ fontSize: fs - 2, color: "#6d28d9" }}>origem: {p.equipeOrigem}</div>}
                   </span>
