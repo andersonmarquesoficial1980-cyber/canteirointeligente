@@ -3984,7 +3984,12 @@ function AbastecimentoConfigManager() {
   async function salvar(campo: string, lista: string[]) {
     if (!config?.id) return;
     setSalvando(true);
-    await (supabase as any).from("abastecimento_config").update({ [campo]: lista, updated_at: new Date().toISOString() }).eq("id", config.id);
+    const { data: salvo, error } = await (supabase as any).from("abastecimento_config").update({ [campo]: lista, updated_at: new Date().toISOString() }).eq("id", config.id).select("id");
+    if (error || !salvo?.length) {
+      toast({ title: "Não foi salvo", description: error?.message || "Só o administrador geral pode alterar esta configuração.", variant: "destructive" });
+      setSalvando(false);
+      return;
+    }
     setConfig((p: any) => ({ ...p, [campo]: lista }));
     toast({ title: "Salvo!", description: "Configuração atualizada." });
     setSalvando(false);

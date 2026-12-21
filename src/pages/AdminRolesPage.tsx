@@ -31,8 +31,18 @@ import {
   ADMIN_PANEL_SECTIONS,
   ADMIN_PERMISSION_ACTIONS,
   ADMIN_SECTION_GROUPS,
+  ADMIN_SECTION_RESTRICTIONS,
   adminSectionLabel,
   adminSectionResource,
+  diffUserPermissions,
+  permissionKeys,
+  profilePermissionKeys,
+  setDraftActions,
+  setDraftSection,
+  userPermKey,
+  userPermParse,
+  type AccessDraft,
+  type AdminPanelSection,
 } from "@/lib/adminRoles";
 
 // Types
@@ -48,6 +58,7 @@ interface AdminRole {
 
 interface AdminPermission {
   id: string;
+  company_id: string | null;
   role_id: string;
   resource: string;
   action: string;
@@ -108,42 +119,42 @@ const QUICK_ADMIN_PROFILES = [
     label: "Administrador de Equipamentos",
     description: "Acesso rápido para lançamentos e gestão de equipamentos.",
     roleNames: ["Equipment_Admin"],
-    panelSections: ["dashboard", "maquinas", "tipos_equipamento", "operadores_habilitados", "caminhoes"] as string[],
+    panelSections: ["maquinas", "tipos_equipamento", "operadores_habilitados", "caminhoes"] as string[],
   },
   {
     key: "rdo",
     label: "Administrador de RDO",
     description: "Acesso rápido para operação e gestão de RDO/Obras.",
     roleNames: ["RDO_Admin"],
-    panelSections: ["dashboard", "ogs", "engenheiros_ogs", "encarregados_ogs", "tipos_servico", "desbloquear"] as string[],
+    panelSections: ["ogs", "engenheiros_ogs", "encarregados_ogs", "tipos_servico", "desbloquear"] as string[],
   },
   {
     key: "rh",
     label: "Administrador de RH",
     description: "Acesso rápido para funcionários e equipes.",
     roleNames: ["HR_Admin"],
-    panelSections: ["dashboard", "funcionarios", "equipes", "funcoes", "centros_custo", "engenheiros", "encarregados", "sst"] as string[],
+    panelSections: ["funcionarios", "equipes", "funcoes", "centros_custo", "engenheiros", "encarregados", "sst"] as string[],
   },
   {
     key: "fuel",
     label: "Administrador de Abastecimento",
     description: "Acesso rápido para fornecedores, materiais e configurações de abastecimento.",
     roleNames: ["Fuel_Admin"],
-    panelSections: ["dashboard", "materiais", "fornecedores", "destinos", "abastecimento_config"] as string[],
+    panelSections: ["materiais", "fornecedores", "destinos", "abastecimento_config"] as string[],
   },
   {
     key: "maintenance",
     label: "Administrador de Manutenção",
     description: "Acesso rápido para manutenção com visão operacional.",
     roleNames: ["Maintenance_Admin"],
-    panelSections: ["dashboard", "maquinas", "operadores_habilitados", "auditoria"] as string[],
+    panelSections: ["maquinas", "operadores_habilitados", "auditoria"] as string[],
   },
   {
     key: "unlock",
     label: "Desbloqueio de Lançamentos (somente)",
     description: "Perfil enxuto para aprovar/liberar bloqueios sem acesso administrativo completo.",
     roleNames: ["Unlock_Admin"],
-    panelSections: ["dashboard", "desbloquear"] as string[],
+    panelSections: ["desbloquear"] as string[],
   },
   {
     key: "super",
@@ -156,10 +167,12 @@ const QUICK_ADMIN_PROFILES = [
 
 const OWNER_ONLY_ADMIN_EMAILS = new Set(PLATFORM_OWNER_EMAILS);
 
-const userPermKey = (section: string, action: string) => `${section}::${action}`;
-const userPermParse = (key: string) => {
-  const [section, action] = key.split("::");
-  return { section, action };
+// O RLS não devolve erro quando bloqueia update/delete: só retorna zero linhas.
+const NOTHING_SAVED = "Nada foi gravado: este item é padrão do sistema ou seu usuário não pode alterá-lo.";
+
+const sectionLabelWithRestriction = (section: string) => {
+  const restriction = ADMIN_SECTION_RESTRICTIONS[section as AdminPanelSection];
+  return restriction ? `${adminSectionLabel(section)} (${restriction})` : adminSectionLabel(section);
 };
 
 // Abas de Roles
@@ -219,7 +232,7 @@ function RolesTab() {
 
     try {
       if (editingRole) {
-        const { error } = await supabase
+        const { data: saved, error } = await supabase
           .from("admin_roles")
           .update({
             name: formData.name,
@@ -228,9 +241,11 @@ function RolesTab() {
             active: formData.active,
             updated_at: new Date().toISOString(),
           })
-          .eq("id", editingRole.id);
+          .eq("id", editingRole.id)
+          .select("id");
 
         if (error) throw error;
+        if (!saved?.length) throw new Error(NOTHING_SAVED);
         toast.success("Role atualizado com sucesso");
       } else {
         const { data: authData } = await supabase.auth.getUser();
@@ -275,9 +290,10 @@ function RolesTab() {
     }
 
     try {
-      const { error } = await supabase.from("admin_roles").delete().eq("id", id);
+      const { data: deleted, error } = await supabase.from("admin_roles").delete().eq("id", id).select("id");
 
       if (error) throw error;
+      if (!deleted?.length) throw new Error(NOTHING_SAVED);
       toast.success("Role deletado com sucesso");
       setDeleteConfirm(null);
       await fetchRoles();
@@ -504,7 +520,8 @@ function PermissionsTab() {
         supabase
           .from("admin_permissions")
           .select("*")
-          .eq("company_id", cid)
+          // Roles de sistema têm permissões padrão com company_id nulo.
+          .or(`company_id.is.null,company_id.eq.${cid}`)
           .order("created_at", { ascending: false }),
         supabase
           .from("admin_roles")
@@ -558,7 +575,7 @@ function PermissionsTab() {
 
     try {
       if (editingPermission) {
-        const { error } = await supabase
+        const { data: saved, error } = await supabase
           .from("admin_permissions")
           .update({
             role_id: formData.role_id,
@@ -568,9 +585,11 @@ function PermissionsTab() {
             sector_filter: formData.is_sector_scoped ? formData.sector_filter : null,
           })
           .eq("id", editingPermission.id)
-          .eq("company_id", companyId);
+          .eq("company_id", companyId)
+          .select("id");
 
         if (error) throw error;
+        if (!saved?.length) throw new Error(NOTHING_SAVED);
         toast.success("Permissão atualizada com sucesso");
       } else {
         const { error } = await supabase.from("admin_permissions").insert({
@@ -596,9 +615,10 @@ function PermissionsTab() {
 
   const handleDeletePermission = async (id: string) => {
     try {
-      const { error } = await supabase.from("admin_permissions").delete().eq("id", id);
+      const { data: deleted, error } = await supabase.from("admin_permissions").delete().eq("id", id).select("id");
 
       if (error) throw error;
+      if (!deleted?.length) throw new Error(NOTHING_SAVED);
       toast.success("Permissão deletada com sucesso");
       setDeleteConfirm(null);
       await fetchData();
@@ -613,10 +633,11 @@ function PermissionsTab() {
 
   const selectedRolePermissions = permissions.filter((p) => p.role_id === selectedRoleId);
 
-  const hasPermission = (section: string, action: string) => {
-    const resource = adminSectionResource(section);
-    return selectedRolePermissions.some((p) => p.resource === resource && p.action === action);
-  };
+  const selectedRoleKeys = new Set(permissionKeys(selectedRolePermissions));
+  // Padrão do sistema (company_id nulo) vale para todas as empresas e não é editável aqui.
+  const systemRoleKeys = new Set(permissionKeys(selectedRolePermissions.filter((p) => p.company_id === null)));
+
+  const hasPermission = (section: string, action: string) => selectedRoleKeys.has(userPermKey(section, action));
 
   const toggleMatrixPermission = async (section: string, action: string, enabled: boolean) => {
     if (!companyId) {
@@ -688,7 +709,7 @@ function PermissionsTab() {
             is_sector_scoped: false,
             sector_filter: null,
           }))
-        );
+        ).filter((row) => !systemRoleKeys.has(userPermKey(row.resource.replace("admin_section.", ""), row.action)));
 
         const { error } = await (supabase as any)
           .from("admin_permissions")
@@ -779,7 +800,9 @@ function PermissionsTab() {
         <CardHeader>
           <CardTitle className="text-base">Configuração rápida por role (PT-BR)</CardTitle>
           <CardDescription>
-            Selecione um role e marque exatamente o que ele pode fazer em cada área do Painel de Controle.
+            Selecione um role e marque o que ele pode fazer em cada área. As opções travadas são padrão do sistema.
+            Quem tem permissões personalizadas em "Atribuições (por usuário)" não é afetado por mudanças aqui.
+            Para gravar em cadastros, a permissão precisa estar no próprio usuário.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -838,7 +861,7 @@ function PermissionsTab() {
                                 <input
                                   type="checkbox"
                                   checked={checked}
-                                  disabled={savingMatrix}
+                                  disabled={savingMatrix || systemRoleKeys.has(userPermKey(section, action.key))}
                                   onChange={(e) => toggleMatrixPermission(section, action.key, e.target.checked)}
                                   className="h-3.5 w-3.5"
                                 />
@@ -1052,6 +1075,7 @@ function AssignmentsTab() {
   const [panelAccessByUser, setPanelAccessByUser] = useState<Record<string, { canAccess: boolean; sections: string[] }>>({});
   const [userPermissionsByUser, setUserPermissionsByUser] = useState<Record<string, string[]>>({});
   const [explicitUserPerms, setExplicitUserPerms] = useState<Record<string, boolean>>({});
+  const [rolePermRows, setRolePermRows] = useState<Pick<AdminPermission, "role_id" | "resource" | "action">[]>([]);
   const [permRows, setPermRows] = useState<UserAdminPermission[]>([]);
   const [draftByUser, setDraftByUser] = useState<Record<string, string[]>>({});
   const [quickProfileByUser, setQuickProfileByUser] = useState<Record<string, string>>({});
@@ -1105,7 +1129,7 @@ function AssignmentsTab() {
         supabase
           .from("admin_permissions")
           .select("role_id, resource, action")
-          .eq("company_id", companyId),
+          .or(`company_id.is.null,company_id.eq.${companyId}`),
         (supabase as any)
           .from("user_admin_permissions")
           .select("user_id, company_id, resource, action")
@@ -1130,6 +1154,7 @@ function AssignmentsTab() {
       setProfiles(profilesData);
       setRoles(rolesData);
       setPermRows(userPermsRows);
+      setRolePermRows(rolePerms);
 
       const initialDraft: Record<string, string[]> = {};
       const initialPanel: Record<string, { canAccess: boolean; sections: string[] }> = {};
@@ -1151,43 +1176,12 @@ function AssignmentsTab() {
         };
 
         const explicitRows = userPermsRows.filter((row) => row.user_id === p.user_id);
-        const explicitKeys = explicitRows
-          .map((row) => {
-            if (!row.resource?.startsWith("admin_section.")) return null;
-            const section = row.resource.replace("admin_section.", "");
-            if (!ADMIN_PANEL_SECTIONS.includes(section as any)) return null;
-            return userPermKey(section, row.action);
-          })
-          .filter(Boolean) as string[];
-
-        if (explicitKeys.length > 0) {
-          initialUserPerms[p.user_id] = Array.from(new Set(explicitKeys));
-          initialExplicit[p.user_id] = true;
-        } else {
-          const derived = new Set<string>();
-          const userRoleIds = initialDraft[p.user_id] || [];
-          rolePerms
-            .filter((rp: any) => userRoleIds.includes(rp.role_id))
-            .forEach((rp: any) => {
-              const resource = String(rp.resource || "");
-              const action = String(rp.action || "");
-              if (resource === "all" && action === "manage") {
-                ADMIN_PANEL_SECTIONS.forEach((section) => {
-                  ADMIN_PERMISSION_ACTIONS.forEach((a) => derived.add(userPermKey(section, a.key)));
-                });
-                return;
-              }
-              if (resource.startsWith("admin_section.")) {
-                const section = resource.replace("admin_section.", "");
-                if (ADMIN_PANEL_SECTIONS.includes(section as any)) {
-                  derived.add(userPermKey(section, action));
-                }
-              }
-            });
-
-          initialUserPerms[p.user_id] = Array.from(derived);
-          initialExplicit[p.user_id] = false;
-        }
+        const explicitKeys = permissionKeys(explicitRows);
+        const userRoleIds = initialDraft[p.user_id];
+        initialExplicit[p.user_id] = explicitKeys.length > 0;
+        initialUserPerms[p.user_id] = explicitKeys.length > 0
+          ? explicitKeys
+          : permissionKeys(rolePerms.filter((rp) => userRoleIds.includes(rp.role_id)));
       }
       setDraftByUser(initialDraft);
       setPanelAccessByUser(initialPanel);
@@ -1204,23 +1198,53 @@ function AssignmentsTab() {
     fetchData();
   }, [fetchData]);
 
-  const toggleRole = (userId: string, roleId: string) => {
-    setDraftByUser((prev) => {
-      const current = new Set(prev[userId] || []);
-      if (current.has(roleId)) current.delete(roleId);
-      else current.add(roleId);
-      return { ...prev, [userId]: Array.from(current) };
+  const updateAccess = (userId: string, change: (draft: AccessDraft) => AccessDraft) => {
+    const next = change({
+      sections: panelAccessByUser[userId]?.sections || [],
+      permissions: userPermissionsByUser[userId] || [],
     });
-    setQuickProfileByUser((prev) => ({ ...prev, [userId]: "" }));
+    setPanelAccessByUser((prev) => ({
+      ...prev,
+      [userId]: { canAccess: prev[userId]?.canAccess ?? false, sections: next.sections },
+    }));
+    setUserPermissionsByUser((prev) => ({ ...prev, [userId]: next.permissions }));
+    setExplicitUserPerms((prev) => ({ ...prev, [userId]: true }));
   };
 
-  const setAllRoles = (userId: string, enabled: boolean) => {
-    setDraftByUser((prev) => ({
-      ...prev,
-      [userId]: enabled ? roles.map((r) => r.id) : [],
-    }));
+  const rolePermissionKeys = (roleIds: string[]) =>
+    permissionKeys(rolePermRows.filter((rp) => roleIds.includes(rp.role_id)));
+
+  // Troca os roles e leva junto as permissões deles, sem perder os ajustes feitos no usuário.
+  const changeRoles = (userId: string, nextRoleIds: string[]) => {
+    const currentRoleIds = draftByUser[userId] || [];
+    const kept = new Set(rolePermissionKeys(nextRoleIds));
+    const added = rolePermissionKeys(nextRoleIds.filter((id) => !currentRoleIds.includes(id)));
+    const removed = new Set(
+      rolePermissionKeys(currentRoleIds.filter((id) => !nextRoleIds.includes(id))).filter((k) => !kept.has(k))
+    );
+
+    setDraftByUser((prev) => ({ ...prev, [userId]: nextRoleIds }));
     setQuickProfileByUser((prev) => ({ ...prev, [userId]: "" }));
+    updateAccess(userId, (draft) => {
+      let next: AccessDraft = { ...draft, permissions: draft.permissions.filter((k) => !removed.has(k)) };
+      const stillUsed = new Set(next.permissions.map((k) => userPermParse(k).section));
+      const removedSections = new Set(Array.from(removed).map((k) => userPermParse(k).section));
+      next.sections = next.sections.filter((s) => !removedSections.has(s) || stillUsed.has(s));
+      added.forEach((k) => {
+        const { section, action } = userPermParse(k);
+        next = setDraftActions(next, section, [action], true);
+      });
+      return next;
+    });
   };
+
+  const toggleRole = (userId: string, roleId: string) => {
+    const current = draftByUser[userId] || [];
+    changeRoles(userId, current.includes(roleId) ? current.filter((id) => id !== roleId) : [...current, roleId]);
+  };
+
+  const setAllRoles = (userId: string, enabled: boolean) =>
+    changeRoles(userId, enabled ? roles.map((r) => r.id) : []);
 
   const applyQuickProfile = (userId: string, profileKey: string) => {
     const selectedProfile = QUICK_ADMIN_PROFILES.find((p) => p.key === profileKey);
@@ -1246,9 +1270,12 @@ function AssignmentsTab() {
         sections,
       },
     }));
-    // Limpa customizações detalhadas para voltar ao padrão do role.
-    // No save, isso remove user_admin_permissions explícitas e simplifica o modelo.
-    setUserPermissionsByUser((prev) => ({ ...prev, [userId]: [] }));
+    // O banco só aceita gravação em cadastros com permissão no próprio usuário,
+    // então o perfil grava as permissões do role nele em vez de deixá-las vazias.
+    setUserPermissionsByUser((prev) => ({
+      ...prev,
+      [userId]: profilePermissionKeys(rolePermRows.filter((rp) => roleIds.includes(rp.role_id)), sections),
+    }));
     setExplicitUserPerms((prev) => ({ ...prev, [userId]: true }));
     setQuickProfileByUser((prev) => ({ ...prev, [userId]: profileKey }));
 
@@ -1256,75 +1283,44 @@ function AssignmentsTab() {
   };
 
   const setPanelAccessEnabled = (userId: string, enabled: boolean) => {
+    if (enabled) {
+      // Ao ligar o painel, as áreas que o usuário já pode usar entram marcadas.
+      updateAccess(userId, (draft) => ({
+        ...draft,
+        sections: draft.sections.length > 0
+          ? draft.sections
+          : Array.from(new Set(draft.permissions.map((k) => userPermParse(k).section))),
+      }));
+    }
     setPanelAccessByUser((prev) => ({
       ...prev,
-      [userId]: {
-        canAccess: enabled,
-        sections: prev[userId]?.sections || [],
-      },
+      [userId]: { sections: prev[userId]?.sections || [], canAccess: enabled },
     }));
   };
 
-  const togglePanelSection = (userId: string, section: string) => {
-    setPanelAccessByUser((prev) => {
-      const current = new Set(prev[userId]?.sections || []);
-      if (current.has(section)) current.delete(section);
-      else current.add(section);
+  const togglePanelSection = (userId: string, section: string) =>
+    updateAccess(userId, (draft) => setDraftSection(draft, section, !draft.sections.includes(section)));
 
-      return {
-        ...prev,
-        [userId]: {
-          canAccess: prev[userId]?.canAccess ?? false,
-          sections: Array.from(current),
-        },
-      };
-    });
-  };
-
-  const setAllPanelSections = (userId: string, enabled: boolean) => {
-    setPanelAccessByUser((prev) => ({
-      ...prev,
-      [userId]: {
-        canAccess: prev[userId]?.canAccess ?? false,
-        sections: enabled ? [...ADMIN_PANEL_SECTIONS] : [],
-      },
-    }));
-  };
-
-  const toggleUserPermission = (userId: string, section: string, action: string) => {
-    setUserPermissionsByUser((prev) => {
-      const current = new Set(prev[userId] || []);
-      const key = userPermKey(section, action);
-      if (current.has(key)) current.delete(key);
-      else current.add(key);
-      return { ...prev, [userId]: Array.from(current) };
-    });
-    setExplicitUserPerms((prev) => ({ ...prev, [userId]: true }));
-  };
-
-  const setAllUserPermissions = (userId: string, enabled: boolean) => {
-    const all = ADMIN_PANEL_SECTIONS.flatMap((section) =>
-      ADMIN_PERMISSION_ACTIONS.map((a) => userPermKey(section, a.key))
+  const setAllPanelSections = (userId: string, enabled: boolean) =>
+    updateAccess(userId, (draft) =>
+      ADMIN_PANEL_SECTIONS.reduce((acc, section) => setDraftSection(acc, section, enabled), draft)
     );
-    setUserPermissionsByUser((prev) => ({
-      ...prev,
-      [userId]: enabled ? all : [],
-    }));
-    setExplicitUserPerms((prev) => ({ ...prev, [userId]: true }));
-  };
 
-  const setAllSectionActionsForUser = (userId: string, section: string, enabled: boolean) => {
-    setUserPermissionsByUser((prev) => {
-      const current = new Set(prev[userId] || []);
-      ADMIN_PERMISSION_ACTIONS.forEach((a) => {
-        const key = userPermKey(section, a.key);
-        if (enabled) current.add(key);
-        else current.delete(key);
-      });
-      return { ...prev, [userId]: Array.from(current) };
-    });
-    setExplicitUserPerms((prev) => ({ ...prev, [userId]: true }));
-  };
+  const setSectionActions = (userId: string, section: string, actions: string[], enabled: boolean) =>
+    updateAccess(userId, (draft) => setDraftActions(draft, section, actions, enabled));
+
+  const toggleUserPermission = (userId: string, section: string, action: string) =>
+    setSectionActions(userId, section, [action], !(userPermissionsByUser[userId] || []).includes(userPermKey(section, action)));
+
+  const allActions = ADMIN_PERMISSION_ACTIONS.map((a) => a.key as string);
+
+  const setAllUserPermissions = (userId: string, enabled: boolean) =>
+    updateAccess(userId, (draft) =>
+      ADMIN_PANEL_SECTIONS.reduce((acc, section) => setDraftActions(acc, section, allActions, enabled), draft)
+    );
+
+  const setAllSectionActionsForUser = (userId: string, section: string, enabled: boolean) =>
+    setSectionActions(userId, section, allActions, enabled);
 
   const saveUserAssignments = async (profile: Profile) => {
     const userId = profile.user_id;
@@ -1380,16 +1376,44 @@ function AssignmentsTab() {
         sections: [],
       };
 
-      const desiredKeysForSections = new Set(userPermissionsByUser[userId] || []);
-      const sectionsFromPermissions = Array.from(desiredKeysForSections)
-        .map((k) => userPermParse(k).section)
-        .filter((s): s is string => !!s && ADMIN_PANEL_SECTIONS.includes(s as any));
+      // Grava as permissões antes de liberar o painel; só quando houve ajuste nelas.
+      if (explicitUserPerms[userId]) {
+        const desired = new Set(userPermissionsByUser[userId] || []);
+        if (panelDraft.canAccess) panelDraft.sections.forEach((s) => desired.add(userPermKey(s, "view")));
+        const { toAdd, toRemove } = diffUserPermissions(
+          permRows.filter((row) => row.user_id === userId),
+          Array.from(desired)
+        );
 
-      // Guarda anti-frustração: se marcou permissões detalhadas de uma seção,
-      // a seção também fica visível no painel automaticamente.
-      const finalAllowedSections = panelDraft.canAccess
-        ? Array.from(new Set([...(panelDraft.sections || []), ...sectionsFromPermissions]))
-        : [];
+        if (toAdd.length > 0) {
+          const { error: insertPermsError } = await (supabase as any)
+            .from("user_admin_permissions")
+            .upsert(
+              toAdd.map((key) => {
+                const { section, action } = userPermParse(key);
+                return { company_id: companyId, user_id: userId, resource: adminSectionResource(section), action };
+              }),
+              { onConflict: "company_id,user_id,resource,action" }
+            );
+          if (insertPermsError) throw insertPermsError;
+        }
+
+        const removedByAction = new Map<string, string[]>();
+        toRemove.forEach((key) => {
+          const { section, action } = userPermParse(key);
+          removedByAction.set(action, [...(removedByAction.get(action) || []), adminSectionResource(section)]);
+        });
+        for (const [action, resources] of removedByAction) {
+          const { error: deletePermsError } = await (supabase as any)
+            .from("user_admin_permissions")
+            .delete()
+            .eq("company_id", companyId)
+            .eq("user_id", userId)
+            .eq("action", action)
+            .in("resource", resources);
+          if (deletePermsError) throw deletePermsError;
+        }
+      }
 
       const { error: panelAccessError } = await (supabase as any)
         .from("user_admin_panel_access")
@@ -1398,63 +1422,12 @@ function AssignmentsTab() {
             company_id: companyId,
             user_id: userId,
             can_access_panel: panelDraft.canAccess,
-            allowed_sections: finalAllowedSections,
+            allowed_sections: panelDraft.canAccess ? panelDraft.sections : [],
           },
           { onConflict: "company_id,user_id" }
         );
 
       if (panelAccessError) throw panelAccessError;
-
-      const previousRows = permRows.filter((row) => row.user_id === userId);
-      const desiredKeys = new Set(userPermissionsByUser[userId] || []);
-      const previousKeys = new Set(
-        previousRows
-          .filter((row) => row.resource.startsWith("admin_section."))
-          .map((row) => userPermKey(row.resource.replace("admin_section.", ""), row.action))
-      );
-
-      const changed =
-        desiredKeys.size !== previousKeys.size ||
-        Array.from(desiredKeys).some((k) => !previousKeys.has(k));
-
-      if (changed || explicitUserPerms[userId]) {
-        const { error: deletePermsError } = await (supabase as any)
-          .from("user_admin_permissions")
-          .delete()
-          .eq("company_id", companyId)
-          .eq("user_id", userId);
-        if (deletePermsError) throw deletePermsError;
-
-        // Integridade de ACL: se o usuário tem qualquer ação numa seção,
-        // garantimos também 'view' para evitar seção invisível/inconsistente.
-        const normalizedKeys = new Set<string>(Array.from(desiredKeys));
-        Array.from(desiredKeys).forEach((key) => {
-          const { section, action } = userPermParse(key);
-          if (!section || !action) return;
-          if (!ADMIN_PANEL_SECTIONS.includes(section as any)) return;
-          if (action !== "view") normalizedKeys.add(userPermKey(section, "view"));
-        });
-
-        const rowsToInsert = Array.from(normalizedKeys)
-          .map((key) => {
-            const { section, action } = userPermParse(key);
-            if (!section || !action || !ADMIN_PANEL_SECTIONS.includes(section as any)) return null;
-            return {
-              company_id: companyId,
-              user_id: userId,
-              resource: adminSectionResource(section),
-              action,
-            };
-          })
-          .filter(Boolean);
-
-        if (rowsToInsert.length > 0) {
-          const { error: insertPermsError } = await (supabase as any)
-            .from("user_admin_permissions")
-            .insert(rowsToInsert);
-          if (insertPermsError) throw insertPermsError;
-        }
-      }
 
       toast.success(`Acessos de ${profile.nome_completo || profile.email} atualizados`);
       await fetchData();
@@ -1637,7 +1610,7 @@ function AssignmentsTab() {
                                 onChange={() => togglePanelSection(profile.user_id, section)}
                                 className="h-4 w-4"
                               />
-                              <span className="text-sm">{adminSectionLabel(section)}</span>
+                              <span className="text-sm">{sectionLabelWithRestriction(section)}</span>
                             </label>
                           );
                         })}
@@ -1711,7 +1684,7 @@ function AssignmentsTab() {
                               return (
                                 <div key={`${profile.user_id}-${section}`} className="rounded border bg-white p-2">
                                   <div className="flex items-center justify-between mb-2">
-                                    <span className="text-xs font-medium">{adminSectionLabel(section)}</span>
+                                    <span className="text-xs font-medium">{sectionLabelWithRestriction(section)}</span>
                                     <button
                                       type="button"
                                       className="text-[11px] text-primary underline"
@@ -1745,6 +1718,17 @@ function AssignmentsTab() {
                       ))}
                     </div>
                   </div>
+                )}
+
+                {(panelAccessByUser[profile.user_id]?.canAccess ?? false) && enabledCount === 0 && (
+                  <p className="text-xs text-amber-700">
+                    Sem nenhum role marcado, o painel só abre se o usuário for administrador geral.
+                  </p>
+                )}
+                {!(panelAccessByUser[profile.user_id]?.canAccess ?? false) && (userPermissionsByUser[profile.user_id] || []).length > 0 && (
+                  <p className="text-xs text-amber-700">
+                    "Permitir painel" está desligado: este usuário tem permissões, mas não abre o Painel de Controle.
+                  </p>
                 )}
 
                 <div className="flex justify-end">

@@ -9,7 +9,7 @@ export const ADMIN_PERMISSION_ACTIONS = [
 
 export const ADMIN_PANEL_SECTIONS = [
   "assinatura",
-  "dashboard",
+  "visao_equipamentos",
   "usuarios",
   "permissoes",
   "ogs",
@@ -19,6 +19,7 @@ export const ADMIN_PANEL_SECTIONS = [
   "caminhoes",
   "funcionarios",
   "equipes",
+  "laboratorios",
   "centros_custo",
   "encarregados",
   "engenheiros",
@@ -47,7 +48,7 @@ export type AdminPanelSection = (typeof ADMIN_PANEL_SECTIONS)[number];
 
 export const ADMIN_PANEL_SECTION_LABELS: Record<AdminPanelSection, string> = {
   assinatura: "Assinatura",
-  dashboard: "Dashboard",
+  visao_equipamentos: "Visão Unificada (Equipamentos)",
   usuarios: "Usuários",
   permissoes: "Permissões",
   ogs: "OGS / Obras",
@@ -57,6 +58,7 @@ export const ADMIN_PANEL_SECTION_LABELS: Record<AdminPanelSection, string> = {
   caminhoes: "Frota (Carreteiros)",
   funcionarios: "Funcionários",
   equipes: "Equipes",
+  laboratorios: "Laboratórios",
   centros_custo: "Centros de Custo",
   encarregados: "Encarregados de Obra",
   engenheiros: "Engenheiros de Obra",
@@ -100,17 +102,17 @@ export const ADMIN_SECTION_GROUPS: Array<{
   {
     key: "geral",
     label: "Geral / Governança",
-    sections: ["dashboard", "auditoria", "roles", "permissoes", "usuarios", "assinatura", "lixeira"],
+    sections: ["auditoria", "roles", "permissoes", "usuarios", "assinatura", "lixeira"],
   },
   {
     key: "rdo",
     label: "RDO / Obras",
-    sections: ["ogs", "engenheiros_ogs", "encarregados_ogs", "tipos_servico", "terceirizados", "desbloquear"],
+    sections: ["ogs", "engenheiros_ogs", "encarregados_ogs", "tipos_servico", "laboratorios", "terceirizados", "desbloquear"],
   },
   {
     key: "frota",
     label: "Frota / Equipamentos",
-    sections: ["maquinas", "tipos_equipamento", "operadores_habilitados", "caminhoes"],
+    sections: ["visao_equipamentos", "maquinas", "tipos_equipamento", "operadores_habilitados", "caminhoes"],
   },
   {
     key: "pessoas",
@@ -128,3 +130,84 @@ export const ADMIN_SECTION_GROUPS: Array<{
     sections: ["notificacoes", "destinatarios_notif", "emails", "empresas_parceiras"],
   },
 ];
+
+/** Seções que marcar aqui não basta: o Painel e o banco exigem mais do que a permissão de seção. */
+export const ADMIN_SECTION_RESTRICTIONS: Partial<Record<AdminPanelSection, string>> = {
+  roles: "só o dono da plataforma",
+  permissoes: "só para administrador geral",
+  abastecimento_config: "só administrador geral grava",
+};
+
+export const userPermKey = (section: string, action: string) => `${section}::${action}`;
+export const userPermParse = (key: string) => {
+  const [section, action] = key.split("::");
+  return { section, action };
+};
+
+const isPanelSection = (section: string): section is AdminPanelSection =>
+  (ADMIN_PANEL_SECTIONS as readonly string[]).includes(section);
+
+interface PermissionRow {
+  resource: string | null;
+  action: string | null;
+}
+
+/** Converte linhas de permissão em chaves seção::ação ("all/manage" vira tudo). */
+export function permissionKeys(rows: PermissionRow[]): string[] {
+  const keys = new Set<string>();
+  rows.forEach(({ resource, action }) => {
+    if (!resource || !action) return;
+    if (resource === "all" && action === "manage") {
+      ADMIN_PANEL_SECTIONS.forEach((s) => ADMIN_PERMISSION_ACTIONS.forEach((a) => keys.add(userPermKey(s, a.key))));
+      return;
+    }
+    if (!isAdminSectionResource(resource)) return;
+    const section = sectionFromResource(resource);
+    if (isPanelSection(section)) keys.add(userPermKey(section, action));
+  });
+  return Array.from(keys);
+}
+
+/** Permissões de um perfil rápido: o que o role define nas áreas do perfil + "ver" em todas elas. */
+export function profilePermissionKeys(rows: PermissionRow[], sections: string[]): string[] {
+  return Array.from(new Set([
+    ...permissionKeys(rows).filter((k) => sections.includes(userPermParse(k).section)),
+    ...sections.filter(isPanelSection).map((s) => userPermKey(s, "view")),
+  ]));
+}
+
+export interface AccessDraft {
+  sections: string[];
+  permissions: string[];
+}
+
+/** Área marcada precisa de ao menos "ver"; área desmarcada perde as ações (senão o Painel ignora a escolha). */
+export function setDraftSection(draft: AccessDraft, section: string, enabled: boolean): AccessDraft {
+  const others = draft.sections.filter((s) => s !== section);
+  return enabled
+    ? { sections: [...others, section], permissions: Array.from(new Set([...draft.permissions, userPermKey(section, "view")])) }
+    : { sections: others, permissions: draft.permissions.filter((k) => userPermParse(k).section !== section) };
+}
+
+/** Marca/desmarca ações mantendo a área visível em sincronia. */
+export function setDraftActions(draft: AccessDraft, section: string, actions: string[], enabled: boolean): AccessDraft {
+  const changed = actions.map((a) => userPermKey(section, a));
+  // Sem "ver" não existe nenhuma outra ação na área.
+  if (!enabled && actions.includes("view")) return setDraftSection(draft, section, false);
+  if (!enabled) return { ...draft, permissions: draft.permissions.filter((k) => !changed.includes(k)) };
+  return setDraftSection({ ...draft, permissions: Array.from(new Set([...draft.permissions, ...changed])) }, section, true);
+}
+
+/** Diferença a gravar. Só mexe em seções desta tela: permissões especiais do usuário são preservadas. */
+export function diffUserPermissions(rows: PermissionRow[], desired: string[]) {
+  const previous = new Set(
+    rows
+      .filter((r) => r.resource && r.action && isAdminSectionResource(r.resource) && isPanelSection(sectionFromResource(r.resource)))
+      .map((r) => userPermKey(sectionFromResource(r.resource!), r.action!)),
+  );
+  const wanted = new Set(desired);
+  return {
+    toAdd: Array.from(wanted).filter((k) => !previous.has(k)),
+    toRemove: Array.from(previous).filter((k) => !wanted.has(k)),
+  };
+}
