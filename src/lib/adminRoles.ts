@@ -134,7 +134,7 @@ export const ADMIN_SECTION_GROUPS: Array<{
 /** Seções que marcar aqui não basta: o Painel e o banco exigem mais do que a permissão de seção. */
 export const ADMIN_SECTION_RESTRICTIONS: Partial<Record<AdminPanelSection, string>> = {
   roles: "só o dono da plataforma",
-  permissoes: "só para administrador geral",
+  permissoes: "acesso limitado; exige Gerenciar",
   abastecimento_config: "só administrador geral grava",
 };
 

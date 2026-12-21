@@ -11,10 +11,12 @@ const state = vi.hoisted(() => ({
   ranges: [] as { table: string; start: number }[],
   rowsByPage: null as null | Record<number, Record<string, unknown>[]>,
   toast: vi.fn(),
+  rpc: vi.fn(),
 }));
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
+    rpc: state.rpc,
     from: (table: string) => ({
       select: () => ({
         range: (start: number) => {
@@ -47,6 +49,7 @@ beforeEach(() => {
   state.upsert.mockReset();
   state.update.mockReset();
   state.toast.mockReset();
+  state.rpc.mockReset();
 });
 
 describe("Painel de Controle — Permissões", () => {
@@ -138,4 +141,48 @@ it("não salva a marcação do ponto se a permissão pertence a outra empresa", 
     description: expect.stringContaining("Empresa da permissão de ponto"),
   })));
   expect(state.update).not.toHaveBeenCalled();
+});
+
+describe("acesso limitado", () => {
+  const linha = { user_id: "u1", company_id: "c1", is_admin: false, modulo_obras: false, modulo_dashboard: true,
+    dashboards_permitidos: ["conferencia_ponto"], equipamentos_permitidos: [], relatorios_permitidos: null };
+
+  it("altera módulos sem oferecer convite, administrador nem Conferência de Ponto", async () => {
+    state.rows = [linha];
+    state.saveResult = { ...linha, modulo_obras: true };
+    state.rpc.mockResolvedValue({ data: ["u1"], error: null });
+    render(<PermissoesManager limitado />);
+    fireEvent.click(await screen.findByText("Teste Acesso"));
+    expect(state.rpc).toHaveBeenCalledWith("wf_permissoes_alvos");
+    expect(screen.queryByText("Convidar Funcionário")).toBeNull();
+    expect(screen.queryByLabelText("Administrador (acesso total)")).toBeNull();
+    expect(screen.getByRole("checkbox", { name: /Conferência de Ponto/ })).toBeDisabled();
+    fireEvent.click(screen.getByText("WF Obras"));
+    fireEvent.click(screen.getByRole("button", { name: /Salvar Permissões/ }));
+    await waitFor(() => expect(state.update).toHaveBeenCalledWith({ modulo_obras: true, updated_at: expect.any(String) }));
+  });
+
+  it("Todos e Nenhum preservam a Conferência de Ponto já concedida", async () => {
+    state.rows = [linha];
+    state.rpc.mockResolvedValue({ data: ["u1"], error: null });
+    render(<PermissoesManager limitado />);
+    fireEvent.click(await screen.findByText("Teste Acesso"));
+    const ponto = screen.getByRole("checkbox", { name: /Conferência de Ponto/ });
+    const frota = screen.getByRole("checkbox", { name: /Frota & Equipamentos/ });
+    fireEvent.click(screen.getByText("Todos"));
+    expect(ponto).toBeChecked();
+    expect(frota).toBeChecked();
+    fireEvent.click(screen.getByText("Nenhum"));
+    expect(ponto).toBeChecked();
+    expect(frota).not.toBeChecked();
+  });
+
+  it("não deixa alterar quem está fora da lista do banco", async () => {
+    state.rows = [linha];
+    state.rpc.mockResolvedValue({ data: [], error: null });
+    render(<PermissoesManager limitado />);
+    fireEvent.click(await screen.findByText("Teste Acesso"));
+    expect(screen.getByText("Só o administrador geral pode alterar este acesso.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Salvar Permissões/ })).toBeNull();
+  });
 });

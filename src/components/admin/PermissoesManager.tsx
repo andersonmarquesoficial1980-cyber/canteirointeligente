@@ -1,4 +1,4 @@
-import { DASHBOARD_PERM_ITEMS, alternarDashboard, dashboardMarcado } from "@/config/dashboards";
+import { DASHBOARD_PERM_ITEMS, DASHBOARD_IDS, DASHBOARDS_RESTRITOS, alternarDashboard, dashboardMarcado } from "@/config/dashboards";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -137,12 +137,17 @@ function emptyPerms(userId: string): Perms {
   };
 }
 
-export default function PermissoesManager() {
+/**
+ * `limitado`: quem recebeu a área Permissões no Admin Roles sem ser administrador geral.
+ * O banco aplica as mesmas travas; aqui só escondemos o que ele recusaria.
+ */
+export default function PermissoesManager({ limitado = false }: { limitado?: boolean }) {
   const { toast } = useToast();
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [permsMap, setPermsMap] = useState<Record<string, Perms>>({});
   const [erroLeitura, setErroLeitura] = useState<string | null>(null);
   const [novos, setNovos] = useState<Record<string, boolean>>({});
+  const [editaveis, setEditaveis] = useState<Set<string>>(new Set());
   const originais = useRef<Record<string, Perms>>({});
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState<string | null>(null);
@@ -226,6 +231,12 @@ export default function PermissoesManager() {
       };
       const [profiles, perms] = await Promise.all([fetchAll("profiles"), fetchAll("user_permissions")]);
 
+      if (limitado) {
+        const { data, error } = await (supabase as any).rpc("wf_permissoes_alvos");
+        if (error) throw error;
+        setEditaveis(new Set<string>(data || []));
+      }
+
       const users: Usuario[] = profiles.map((p: any) => ({
         id: p.user_id, email: p.email || "", nome: p.nome_completo || p.email || p.user_id, company_id: p.company_id,
       }));
@@ -299,6 +310,17 @@ export default function PermissoesManager() {
     setPermsMap(prev => ({ ...prev, [userId]: updated }));
   }
 
+  /** "Todos"/"Nenhum": no acesso limitado, a concessão de dashboard restrito fica como está. */
+  function definirDashboards(userId: string, todos: boolean) {
+    setPermsMap(prev => {
+      const atual = prev[userId];
+      const restritos = limitado ? (atual.dashboards_permitidos || []).filter(id => DASHBOARDS_RESTRITOS.has(id)) : [];
+      const comuns = DASHBOARD_IDS.filter(id => !DASHBOARDS_RESTRITOS.has(id));
+      const lista = todos ? (restritos.length ? [...comuns, ...restritos] : null) : restritos;
+      return { ...prev, [userId]: { ...atual, dashboards_permitidos: lista } };
+    });
+  }
+
   const usuariosFiltrados = useMemo(() => {
     if (!busca.trim()) return usuarios;
     const q = busca.toLowerCase();
@@ -317,10 +339,19 @@ export default function PermissoesManager() {
           <UserCog className="w-5 h-5 text-primary" />
           <h2 className="font-display font-bold text-base">Permissões de Usuários</h2>
         </div>
-        <Button size="sm" onClick={() => setModalConvite(true)} className="gap-1.5 h-8 text-xs">
-          <UserPlus className="w-3.5 h-3.5" /> Convidar Funcionário
-        </Button>
+        {!limitado && (
+          <Button size="sm" onClick={() => setModalConvite(true)} className="gap-1.5 h-8 text-xs">
+            <UserPlus className="w-3.5 h-3.5" /> Convidar Funcionário
+          </Button>
+        )}
       </div>
+
+      {limitado && (
+        <p className="text-xs text-muted-foreground px-1">
+          Acesso limitado: você altera módulos, relatórios e dashboards de usuários comuns. Seu próprio acesso, administradores,
+          novos usuários e a Conferência de Ponto ficam com o administrador geral.
+        </p>
+      )}
 
       {/* Busca */}
       <div className="relative">
@@ -429,6 +460,7 @@ export default function PermissoesManager() {
         const isSalvando = salvando === u.id;
         const isSalvo = salvoOk === u.id;
         const isAberto = expandido === u.id;
+        const bloqueado = limitado && !editaveis.has(u.id);
         const modulosAtivos = MODULOS.filter(m => (perms as any)[m.key]).length;
 
         return (
@@ -462,24 +494,29 @@ export default function PermissoesManager() {
             </button>
 
             {/* Painel expandido */}
-            {isAberto && !originais.current[u.id] && !novos[u.id] && (
+            {isAberto && bloqueado && (
+              <p className="p-4 text-sm text-muted-foreground">Só o administrador geral pode alterar este acesso.</p>
+            )}
+            {isAberto && !bloqueado && !originais.current[u.id] && !novos[u.id] && (
               <div className="p-4 text-sm">Nenhum registro de permissões encontrado. Não é possível presumir acesso zero.
                 <Button className="ml-2" variant="outline" onClick={() => setNovos(prev => ({ ...prev, [u.id]: true }))}>Configurar acesso novo</Button>
               </div>
             )}
-            {isAberto && (originais.current[u.id] || novos[u.id]) && (
+            {isAberto && !bloqueado && (originais.current[u.id] || novos[u.id]) && (
               <div className="px-4 pb-4 pt-1 space-y-3 border-t border-border/50">
 
                 {/* Admin toggle */}
-                <label className="flex items-center gap-2 cursor-pointer bg-primary/5 rounded-xl px-3 py-2.5 mt-2">
-                  <input
-                    type="checkbox"
-                    checked={perms.is_admin}
-                    onChange={() => toggle(u.id, "is_admin")}
-                    className="w-4 h-4 accent-primary"
-                  />
-                  <span className="text-sm font-bold text-primary">Administrador (acesso total)</span>
-                </label>
+                {!limitado && (
+                  <label className="flex items-center gap-2 cursor-pointer bg-primary/5 rounded-xl px-3 py-2.5 mt-2">
+                    <input
+                      type="checkbox"
+                      checked={perms.is_admin}
+                      onChange={() => toggle(u.id, "is_admin")}
+                      className="w-4 h-4 accent-primary"
+                    />
+                    <span className="text-sm font-bold text-primary">Administrador (acesso total)</span>
+                  </label>
+                )}
 
                 {perms.is_admin && (
                   <div className="space-y-2 rounded-lg border p-3">
@@ -625,8 +662,8 @@ export default function PermissoesManager() {
                           <div className="flex items-center justify-between">
                             <p className="text-[11px] font-bold text-foreground">🖥️ Dashboards Visíveis</p>
                             <div className="flex gap-2">
-                              <button onClick={() => setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: null } }))} className="text-[10px] text-primary underline">Todos</button>
-                              <button onClick={() => setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: [] } }))} className="text-[10px] text-muted-foreground underline">Nenhum</button>
+                              <button onClick={() => definirDashboards(u.id, true)} className="text-[10px] text-primary underline">Todos</button>
+                              <button onClick={() => definirDashboards(u.id, false)} className="text-[10px] text-muted-foreground underline">Nenhum</button>
                             </div>
                           </div>
                           <p className="text-[10px] text-muted-foreground">
@@ -638,6 +675,7 @@ export default function PermissoesManager() {
                                 <input
                                   type="checkbox"
                                   checked={dashboardMarcado(d.id, lista ?? null)}
+                                  disabled={limitado && d.restrito}
                                   onChange={e => {
                                     const novo = alternarDashboard(lista ?? null, d.id, e.target.checked);
                                     setPermsMap(prev => ({ ...prev, [u.id]: { ...prev[u.id], dashboards_permitidos: novo } }));

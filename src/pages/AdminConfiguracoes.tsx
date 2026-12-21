@@ -5250,7 +5250,16 @@ export default function AdminConfiguracoes() {
         allowed.add("roles");
       }
 
+      // Acesso limitado à aba Permissões: quem decide é o banco (exige "Gerenciar" na área).
+      let limitedGrant = false;
+      if (allowed.has("permissoes")) {
+        const { data, error } = await (supabase as any).rpc("wf_permissoes_delegado");
+        if (error) console.error("[AdminConfiguracoes] erro ao verificar acesso limitado a Permissões:", error.message);
+        limitedGrant = !error && data === true;
+      }
+
       if (mounted) {
+        setCanManagePermissions(limitedGrant);
         setAllowedSections(allowed);
         setLoadingAdminSections(false);
       }
@@ -5316,7 +5325,9 @@ export default function AdminConfiguracoes() {
         );
       case "usuarios": return <UsersManagerExternal />;
       case "permissoes":
-        return isOwnerAdmin || canManagePermissions ? <PermissoesManager /> : null;
+        return isOwnerAdmin || canManagePermissions
+          ? <PermissoesManager limitado={!isOwnerAdmin && !isSuperAdmin && !permissions?.is_admin} />
+          : null;
       case "ogs": return <OgsManager />;
       case "materiais": return <MateriaisUnificadoManager />;
       case "maquinas": return <MaquinasManager />;
