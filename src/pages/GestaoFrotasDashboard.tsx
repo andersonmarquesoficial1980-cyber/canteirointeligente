@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { currentCompanyShortName, currentCompanyShort, currentCompanyName, currentCompanyId } from "@/config/company";
 import { ehMacarico } from "@/lib/macarico";
 import { placaParaExibir } from "@/lib/placa";
@@ -784,12 +785,12 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
   const [equipesCadastro, setEquipesCadastro] = useState<string[]>([]);
   const [equipesRows, setEquipesRows] = useState<any[]>([]);
   const [loading, setLoading]       = useState(true);
-  const [modoVis, setModoVis]       = useState<"tipo" | "equipe">("tipo");
-  const [chipSel, setChipSel]       = useState("todos");
-  const [subChipSel, setSubChipSel] = useState("todos");
-  const [filtroStatus, setFiltroStatus] = useState<"todos"|"operacional"|"manutencao"|"terceiro"|"disposicao">("todos");
-  const [filtroGeo, setFiltroGeo] = useState<"todos" | "sp" | "fora_sp">("todos");
-  const [filtroAlocacao, setFiltroAlocacao] = useState<"todos" | "com_equipe" | "sem_equipe">("todos");
+  const [modoVis, setModoVis]       = useNavState<"tipo" | "equipe">("GestaoFrotasDashboard.modoVis", "tipo");
+  const [chipSel, setChipSel]       = useNavState("GestaoFrotasDashboard.chipSel", "todos");
+  const [subChipSel, setSubChipSel] = useNavState("GestaoFrotasDashboard.subChipSel", "todos");
+  const [filtroStatus, setFiltroStatus] = useNavState<"todos"|"operacional"|"manutencao"|"terceiro"|"disposicao">("GestaoFrotasDashboard.filtroStatus", "todos");
+  const [filtroGeo, setFiltroGeo] = useNavState<"todos" | "sp" | "fora_sp">("GestaoFrotasDashboard.filtroGeo", "todos");
+  const [filtroAlocacao, setFiltroAlocacao] = useNavState<"todos" | "com_equipe" | "sem_equipe">("GestaoFrotasDashboard.filtroAlocacao", "todos");
   const [workshopMode, setWorkshopMode] = useState(true);
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [loteStatus, setLoteStatus] = useState<string>("__manter__");
@@ -813,7 +814,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
   const [emailsDestino, setEmailsDestino] = useState<string>("");
   const [toastMsg, setToastMsg] = useState<string>("");
 
-  const [busca, setBusca]           = useState("");
+  const [busca, setBusca]           = useNavState("GestaoFrotasDashboard.busca", "");
   const [obsResumo, setObsResumo] = useState<ObservabilidadeResumo>({
     confirmadosManual: 0,
     confirmadosTransporte: 0,
@@ -829,7 +830,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
   const [modoApres, setModoApres]   = useState(false);
   const [apresTvMode, setApresTvMode] = useState(true);
   const [apresPreset, setApresPreset] = useState<"diretoria" | "operacional" | "interestadual">("diretoria");
-  const [apenasCriticos, setApenasCriticos] = useState(false);
+  const [apenasCriticos, setApenasCriticos] = useNavState("GestaoFrotasDashboard.apenasCriticos", false);
   const [ocultarPequenoPorteApres, setOcultarPequenoPorteApres] = useState(false);
   const [ocultarDevolvidosApres, setOcultarDevolvidosApres] = useState(false);
   const [tiposOcultosApres, setTiposOcultosApres] = useState<string[]>([]);

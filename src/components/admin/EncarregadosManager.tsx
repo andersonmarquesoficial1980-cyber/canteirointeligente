@@ -2,6 +2,7 @@
  * EncarregadosManager — Define quais funcionários são Encarregados/Responsáveis de Obra
  * Usa a tabela employees (is_encarregado flag). Sem banco duplicado.
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useCallback } from "react";
 import { Search, Loader2, HardHat, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -17,7 +18,7 @@ interface Funcionario {
 
 export default function EncarregadosManager() {
   const [todos, setTodos] = useState<Funcionario[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("EncarregadosManager.busca", "");
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState<string | null>(null);
   const { toast } = useToast();

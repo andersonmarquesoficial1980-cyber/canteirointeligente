@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { StorageImage, StorageLink } from "@/components/StorageMedia";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -260,11 +261,11 @@ export default function VisualizarLancamento() {
   const [bits, setBits] = useState<any[]>([]);
 
   // Para exportar período (só carreta)
-  const [iniPeriodo, setIniPeriodo] = useState(() => {
+  const [iniPeriodo, setIniPeriodo] = useNavState("VisualizarLancamento.iniPeriodo", () => {
     const d = new Date(); d.setDate(1);
     return d.toISOString().split("T")[0];
   });
-  const [fimPeriodo, setFimPeriodo] = useState(() => new Date().toISOString().split("T")[0]);
+  const [fimPeriodo, setFimPeriodo] = useNavState("VisualizarLancamento.fimPeriodo", () => new Date().toISOString().split("T")[0]);
   const [exportandoPeriodo, setExportandoPeriodo] = useState(false);
 
   useEffect(() => {

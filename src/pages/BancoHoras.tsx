@@ -4,6 +4,7 @@
  * Modo A (preferencial): resumo importado de jornada (ponto_he_resumo_mensal)
  * Modo B (fallback): cálculo a partir de ponto_registros
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { ArrowLeft, Clock, TrendingUp, TrendingDown, Search, FileSpreadsheet, Lock, Unlock, RotateCcw, X, Printer, SlidersHorizontal, Upload, CheckCircle2, AlertTriangle } from "lucide-react";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -752,8 +753,8 @@ function ConferenciaOperacional({ profile }: { profile: { company_id: string } }
   const ajusteFocoId = searchParams.get("ajuste");
   const periodoInicial = periodoCompetencia(searchParams.get("competencia")) ?? periodoPadraoAtual;
 
-  const [periodoInicio, setPeriodoInicio] = useState(periodoInicial.inicio);
-  const [periodoFim, setPeriodoFim] = useState(periodoInicial.fim);
+  const [periodoInicio, setPeriodoInicio] = useNavState("BancoHoras.periodoInicio", periodoInicial.inicio);
+  const [periodoFim, setPeriodoFim] = useNavState("BancoHoras.periodoFim", periodoInicial.fim);
 
   const mes = useMemo(() => {
     const base = periodoFim || periodoInicio || periodoPadraoAtual.fim;
@@ -769,11 +770,11 @@ function ConferenciaOperacional({ profile }: { profile: { company_id: string } }
   const historicoExcel = useHistoricoPontoExcel({ sb: sbHistoricoPonto, companyId: profile?.company_id, inicio: periodoInicio, fim: periodoFim });
 
   const [jornadaPadrao, setJornadaPadrao] = useState(8);
-  const [busca, setBusca] = useState("");
-  const [equipeFiltro, setEquipeFiltro] = useState<string>("TODAS");
-  const [funcaoFiltro, setFuncaoFiltro] = useState<string>("TODAS");
-  const [saldoFiltro, setSaldoFiltro] = useState<FiltroSaldo>("TODOS");
-  const [somenteDivergencias, setSomenteDivergencias] = useState(false);
+  const [busca, setBusca] = useNavState("BancoHoras.busca", "");
+  const [equipeFiltro, setEquipeFiltro] = useNavState<string>("BancoHoras.equipeFiltro", "TODAS");
+  const [funcaoFiltro, setFuncaoFiltro] = useNavState<string>("BancoHoras.funcaoFiltro", "TODAS");
+  const [saldoFiltro, setSaldoFiltro] = useNavState<FiltroSaldo>("BancoHoras.saldoFiltro", "TODOS");
+  const [somenteDivergencias, setSomenteDivergencias] = useNavState("BancoHoras.somenteDivergencias", false);
   const [loading, setLoading] = useState(false);
   const [loadingFechamento, setLoadingFechamento] = useState(false);
   const [loadingSyncPontomais, setLoadingSyncPontomais] = useState(false);
@@ -1778,13 +1779,13 @@ function ConferenciaOperacional({ profile }: { profile: { company_id: string } }
   }, [resumosEnriquecidos, equipeFiltro]);
 
   useEffect(() => {
-    if (equipeFiltro !== "TODAS" && !equipesDisponiveis.includes(equipeFiltro)) {
+    if (equipesDisponiveis.length && equipeFiltro !== "TODAS" && !equipesDisponiveis.includes(equipeFiltro)) {
       setEquipeFiltro("TODAS");
     }
   }, [equipesDisponiveis, equipeFiltro]);
 
   useEffect(() => {
-    if (funcaoFiltro !== "TODAS" && !funcoesDisponiveis.includes(funcaoFiltro)) {
+    if (funcoesDisponiveis.length && funcaoFiltro !== "TODAS" && !funcoesDisponiveis.includes(funcaoFiltro)) {
       setFuncaoFiltro("TODAS");
     }
   }, [funcoesDisponiveis, funcaoFiltro]);

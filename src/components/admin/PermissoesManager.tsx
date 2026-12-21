@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { DASHBOARD_PERM_ITEMS, DASHBOARD_IDS, DASHBOARDS_RESTRITOS, alternarDashboard, dashboardMarcado } from "@/config/dashboards";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -152,7 +153,7 @@ export default function PermissoesManager({ limitado = false }: { limitado?: boo
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState<string | null>(null);
   const [salvoOk, setSalvoOk] = useState<string | null>(null);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("PermissoesManager.busca", "");
   const [expandido, setExpandido] = useState<string | null>(null);
   const [modalConvite, setModalConvite] = useState(false);
   const [funcionarios, setFuncionarios] = useState<any[]>([]);

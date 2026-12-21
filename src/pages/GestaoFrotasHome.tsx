@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { ChecklistGestaoBanner } from "@/components/ChecklistGestaoBanner";
 import { useState, useEffect, useMemo } from "react";
 import { loadEquipesOcultas, equipeVisivel } from "@/lib/equipesOcultas";
@@ -110,26 +111,26 @@ export default function GestaoFrotasHome() {
   const [todos, setTodos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [medidoresMap, setMedidoresMap] = useState<Record<string, any>>({});
-  const [aba, setAba] = useState<"frotas" | "documentos">("frotas");
+  const [aba, setAba] = useNavState<"frotas" | "documentos">("GestaoFrotasHome.aba", "frotas");
   const [docsVencendo, setDocsVencendo] = useState<any[]>([]);
   const [equipesCadastro, setEquipesCadastro] = useState<string[]>([]);
   const [historicoTrocaEquipe, setHistoricoTrocaEquipe] = useState<any[]>([]);
   const [loadingHistoricoTrocaEquipe, setLoadingHistoricoTrocaEquipe] = useState(false);
-  const [filtroAuditEquipe, setFiltroAuditEquipe] = useState<string>("todas");
-  const [filtroAuditUsuario, setFiltroAuditUsuario] = useState<string>("todos");
-  const [filtroAuditPeriodo, setFiltroAuditPeriodo] = useState<string>("30d");
-  const [filtroAuditFrota, setFiltroAuditFrota] = useState<string>("");
+  const [filtroAuditEquipe, setFiltroAuditEquipe] = useNavState<string>("GestaoFrotasHome.filtroAuditEquipe", "todas");
+  const [filtroAuditUsuario, setFiltroAuditUsuario] = useNavState<string>("GestaoFrotasHome.filtroAuditUsuario", "todos");
+  const [filtroAuditPeriodo, setFiltroAuditPeriodo] = useNavState<string>("GestaoFrotasHome.filtroAuditPeriodo", "30d");
+  const [filtroAuditFrota, setFiltroAuditFrota] = useNavState<string>("GestaoFrotasHome.filtroAuditFrota", "");
   const [auditVisibleCount, setAuditVisibleCount] = useState<number>(AUDIT_PAGE_SIZE);
-  const [mostrarHistoricoAuditoria, setMostrarHistoricoAuditoria] = useState(false);
-  const [mostrarFiltrosAvancados, setMostrarFiltrosAvancados] = useState(false);
+  const [mostrarHistoricoAuditoria, setMostrarHistoricoAuditoria] = useNavState("GestaoFrotasHome.mostrarHistoricoAuditoria", false);
+  const [mostrarFiltrosAvancados, setMostrarFiltrosAvancados] = useNavState("GestaoFrotasHome.mostrarFiltrosAvancados", false);
   const [canViewHistoricoMovimentacao, setCanViewHistoricoMovimentacao] = useState(false);
 
   const [consumoRows, setConsumoRows] = useState<ConsumoRow[]>([]);
   const [consumoLoading, setConsumoLoading] = useState(false);
-  const [consumoPeriodo, setConsumoPeriodo] = useState<ConsumoPeriodo>("30d");
-  const [consumoBusca, setConsumoBusca] = useState("");
-  const [consumoSortBy, setConsumoSortBy] = useState<ConsumoSortBy>("litros");
-  const [consumoSortDir, setConsumoSortDir] = useState<ConsumoSortDir>("desc");
+  const [consumoPeriodo, setConsumoPeriodo] = useNavState<ConsumoPeriodo>("GestaoFrotasHome.consumoPeriodo", "30d");
+  const [consumoBusca, setConsumoBusca] = useNavState("GestaoFrotasHome.consumoBusca", "");
+  const [consumoSortBy, setConsumoSortBy] = useNavState<ConsumoSortBy>("GestaoFrotasHome.consumoSortBy", "litros");
+  const [consumoSortDir, setConsumoSortDir] = useNavState<ConsumoSortDir>("GestaoFrotasHome.consumoSortDir", "desc");
 
   const shouldRestoreFromQuery = searchParams.get("restore") === "1";
   const returnToParams = new URLSearchParams(location.search);
@@ -158,12 +159,12 @@ export default function GestaoFrotasHome() {
   }, [shouldRestoreFromQuery]);
 
   // Filtros da nova visualização (fase 10.3)
-  const [filtroCategoria, setFiltroCategoria] = useState<string>(filtrosIniciais.categoria);
-  const [filtroTipo, setFiltroTipo] = useState<string>(filtrosIniciais.tipo);
-  const [filtroSubtipo, setFiltroSubtipo] = useState<string>(filtrosIniciais.subtipo);
-  const [filtroEquipe, setFiltroEquipe] = useState<string>(filtrosIniciais.equipe);
-  const [filtroFrota, setFiltroFrota] = useState<string>(filtrosIniciais.frota);
-  const [filtroRapido, setFiltroRapido] = useState<FiltroRapido>("todos");
+  const [filtroCategoria, setFiltroCategoria] = useNavState<string>("GestaoFrotasHome.filtroCategoria", filtrosIniciais.categoria);
+  const [filtroTipo, setFiltroTipo] = useNavState<string>("GestaoFrotasHome.filtroTipo", filtrosIniciais.tipo);
+  const [filtroSubtipo, setFiltroSubtipo] = useNavState<string>("GestaoFrotasHome.filtroSubtipo", filtrosIniciais.subtipo);
+  const [filtroEquipe, setFiltroEquipe] = useNavState<string>("GestaoFrotasHome.filtroEquipe", filtrosIniciais.equipe);
+  const [filtroFrota, setFiltroFrota] = useNavState<string>("GestaoFrotasHome.filtroFrota", filtrosIniciais.frota);
+  const [filtroRapido, setFiltroRapido] = useNavState<FiltroRapido>("GestaoFrotasHome.filtroRapido", "todos");
 
   useEffect(() => {
     buscarTodos();
@@ -506,23 +507,23 @@ export default function GestaoFrotasHome() {
 
   // Higieniza filtros persistidos quando opções deixam de existir
   useEffect(() => {
-    if (filtroTipo !== "todos" && !tiposDisponiveis.includes(filtroTipo)) {
+    if (tiposDisponiveis.length && filtroTipo !== "todos" && !tiposDisponiveis.includes(filtroTipo)) {
       setFiltroTipo("todos");
       setFiltroSubtipo("todos");
     }
   }, [filtroTipo, tiposDisponiveis]);
 
   useEffect(() => {
-    if (filtroSubtipo !== "todos" && !subtiposDisponiveis.includes(filtroSubtipo)) {
+    if (tiposDisponiveis.length && tipoMetaMap.size && filtroSubtipo !== "todos" && !subtiposDisponiveis.includes(filtroSubtipo)) {
       setFiltroSubtipo("todos");
     }
-  }, [filtroSubtipo, subtiposDisponiveis]);
+  }, [filtroSubtipo, subtiposDisponiveis, tiposDisponiveis, tipoMetaMap]);
 
   useEffect(() => {
-    if (filtroEquipe !== "todas" && !equipesDisponiveis.includes(filtroEquipe)) {
+    if (todos.length && filtroEquipe !== "todas" && !equipesDisponiveis.includes(filtroEquipe)) {
       setFiltroEquipe("todas");
     }
-  }, [filtroEquipe, equipesDisponiveis]);
+  }, [filtroEquipe, equipesDisponiveis, todos.length]);
 
   function limparFiltros() {
     setFiltroCategoria("todos");

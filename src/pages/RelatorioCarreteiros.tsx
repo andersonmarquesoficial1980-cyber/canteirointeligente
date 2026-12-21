@@ -2,6 +2,7 @@
  * WF Carreteiros — Relatório por Período
  * Rota: /relatorios/carreteiros
  */
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -78,9 +79,9 @@ export default function RelatorioCarreteiros() {
   const { trail, goTo } = useNavigationTrail({ label: "Relatório Carreteiros" });
   const hoje = new Date();
   const primeiroDiaMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
-  const [dataInicio, setDataInicio] = useState(formatDateInput(primeiroDiaMes));
-  const [dataFim, setDataFim] = useState(formatDateInput(hoje));
-  const [placa, setPlaca] = useState("");
+  const [dataInicio, setDataInicio] = useNavState("RelatorioCarreteiros.dataInicio", formatDateInput(primeiroDiaMes));
+  const [dataFim, setDataFim] = useNavState("RelatorioCarreteiros.dataFim", formatDateInput(hoje));
+  const [placa, setPlaca] = useNavState("RelatorioCarreteiros.placa", "");
   const [placas, setPlacas] = useState<string[]>([]);
   const [trips, setTrips] = useState<any[]>([]);
   const [ogsMap, setOgsMap] = useState<Record<string, string>>({});
@@ -187,6 +188,8 @@ export default function RelatorioCarreteiros() {
 
     setLoading(false);
   };
+
+  useRefazerBusca(buscou, true, buscar);
 
   const excluirViagem = async (id: string) => {
     if (!(isAdmin && canDelete)) return;

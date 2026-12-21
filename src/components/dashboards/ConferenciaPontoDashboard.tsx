@@ -5,6 +5,7 @@
  * dias de ponto importados × RDO (matrícula + data) → ranking, pendências de vínculo e avisos de batidas.
  * Importar, resolver conflitos e fechar competência continuam na tela de Conferência (link no rodapé).
  */
+import { useNavState } from "@/hooks/useNavState";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -567,8 +568,8 @@ const LIMITE = 300;
 type Filtro = "todas" | "pendentes" | "avisos" | StatusVinculo;
 
 function Detalhes({ painel }: { painel: PainelPonto }) {
-  const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [busca, setBusca] = useNavState("ConferenciaPontoDashboard.busca", "");
+  const [filtro, setFiltro] = useNavState<Filtro>("ConferenciaPontoDashboard.filtro", "todas");
   const [aberta, setAberta] = useState<string | null>(null);
   const linhas = useMemo(() => filtrarDetalhes(painel.detalhes, { busca, filtro }), [painel.detalhes, busca, filtro]);
   const motivos = painel.pendencias.map((p) => p.status);

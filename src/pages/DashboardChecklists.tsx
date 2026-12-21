@@ -3,6 +3,7 @@
  * Todos os checklists feitos no Workflux: pré-operação de equipamentos, Comboio, Área de Abastecimento e inspeções SST.
  * Rota: /dashboards/checklists. Cobertura por diário e PDF/foto de cada checklist ficam em WF Relatórios → Checklist Pré-Operação.
  */
+import { useNavState } from "@/hooks/useNavState";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ChevronDown, ChevronRight, Download, Loader2 } from "lucide-react";
@@ -43,15 +44,15 @@ export default function DashboardChecklists() {
   const companyId = (profile as any)?.company_id || null;
 
   const hoje = hojeSP();
-  const [ini, setIni] = useState(`${hoje.slice(0, 8)}01`);
-  const [fim, setFim] = useState(hoje);
+  const [ini, setIni] = useNavState("DashboardChecklists.ini", `${hoje.slice(0, 8)}01`);
+  const [fim, setFim] = useNavState("DashboardChecklists.fim", hoje);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<ChecklistLinha[]>([]);
   const [nomes, setNomes] = useState<Record<string, string>>({});
-  const [origem, setOrigem] = useState<"" | OrigemChecklist>("");
-  const [resultado, setResultado] = useState<"" | "nc" | "ok">("");
-  const [busca, setBusca] = useState("");
+  const [origem, setOrigem] = useNavState<"" | OrigemChecklist>("DashboardChecklists.origem", "");
+  const [resultado, setResultado] = useNavState<"" | "nc" | "ok">("DashboardChecklists.resultado", "");
+  const [busca, setBusca] = useNavState("DashboardChecklists.busca", "");
   const [abertos, setAbertos] = useState<Set<string>>(new Set());
   const [detalhes, setDetalhes] = useState<Record<string, DetalheChecklist | "carregando" | "erro">>({});
 

@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { StorageImage } from "@/components/StorageMedia";
 /**
  * WF Gestão de Pessoas — Lista de Funcionários
@@ -608,11 +609,11 @@ export default function GestaoPessoasEquipe() {
   const [equipesCadastro, setEquipesCadastro] = useState<string[]>([]);
   const [catalogoEquipesGlobal, setCatalogoEquipesGlobal] = useState<{ nome: string; responsavel_employee_id: string | null }[]>([]);
   const [loading, setLoading] = useState(true);
-  const [aba, setAba] = useState<Aba>(abaInicial);
-  const [busca, setBusca] = useState(buscaParam);
+  const [aba, setAba] = useNavState<Aba>("GestaoPessoasEquipe.aba", abaInicial);
+  const [busca, setBusca] = useNavState("GestaoPessoasEquipe.busca", buscaParam);
   const [mostrarSalario, setMostrarSalario] = useState(false);
   const [dataExportacao, setDataExportacao] = useState(hojeISO());
-  const [equipeExportSelecionada, setEquipeExportSelecionada] = useState<string>("__todas__");
+  const [equipeExportSelecionada, setEquipeExportSelecionada] = useNavState<string>("GestaoPessoasEquipe.equipeExportSelecionada", "__todas__");
   const [custoCompetencia, setCustoCompetencia] = useState<string>("");
   const [custoFuncionarioMap, setCustoFuncionarioMap] = useState<Record<string, number>>({});
   const [custoTotalCompetencia, setCustoTotalCompetencia] = useState<number>(0);

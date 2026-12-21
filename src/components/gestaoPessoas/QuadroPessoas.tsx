@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
@@ -56,7 +57,7 @@ export default function QuadroPessoas({ funcionarios, catalogo, onAtualizarEquip
   const { profile } = useUserProfile();
   const podeMover = permissions?.modulo_programador === true;
   const [userId, setUserId] = useState<string | null>(null);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("QuadroPessoas.busca", "");
   const [movendoId, setMovendoId] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<{ pessoa: PessoaCard; de: string | null; para: string | null; alocacaoId?: string } | null>(null);
   const [dialogo, setDialogo] = useState<{ estado: EstadoMovimento; card: PessoaCard } | null>(null);

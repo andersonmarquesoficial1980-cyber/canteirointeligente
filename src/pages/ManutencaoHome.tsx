@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { ChecklistGestaoBanner } from "@/components/ChecklistGestaoBanner";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -76,7 +77,7 @@ export default function ManutencaoHome() {
   const [confirmandoId, setConfirmandoId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadingProgramacoes, setLoadingProgramacoes] = useState(false);
-  const [filtroStatus, setFiltroStatus] = useState("todas");
+  const [filtroStatus, setFiltroStatus] = useNavState("ManutencaoHome.filtroStatus", "todas");
   const [modalNovaOS, setModalNovaOS] = useState(false);
 
   useEffect(() => { buscarDados(); }, []);

@@ -1,6 +1,7 @@
 /**
  * PontoAprovacoes — Gestor/Admin aprova ou reprova solicitações de ponto
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { ArrowLeft, CheckCircle2, XCircle, Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,7 @@ export default function PontoAprovacoes() {
   const { profile } = useUserProfile();
 
   const [solicitacoes, setSolicitacoes] = useState<Solicitacao[]>([]);
-  const [filtroStatus, setFiltroStatus] = useState("pendente");
+  const [filtroStatus, setFiltroStatus] = useNavState("PontoAprovacoes.filtroStatus", "pendente");
   const [loading, setLoading] = useState(false);
   const [processando, setProcessando] = useState<string | null>(null);
   const [motivoReprovacao, setMotivoReprovacao] = useState<Record<string, string>>({});

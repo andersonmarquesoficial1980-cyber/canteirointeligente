@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
@@ -276,8 +277,8 @@ export default function OrcamentosHome() {
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [funcoesCadastro, setFuncoesCadastro] = useState<string[]>([]);
   const [custosMdo, setCustosMdo] = useState<CustoFuncionarioMensal[]>([]);
-  const [competenciaCusto, setCompetenciaCusto] = useState<string>("");
-  const [equipeCustoFiltro, setEquipeCustoFiltro] = useState<string>("TODAS");
+  const [competenciaCusto, setCompetenciaCusto] = useNavState<string>("OrcamentosHome.competenciaCusto", "");
+  const [equipeCustoFiltro, setEquipeCustoFiltro] = useNavState<string>("OrcamentosHome.equipeCustoFiltro", "TODAS");
   const [diasBaseMensal, setDiasBaseMensal] = useState<number>(22);
 
   const [orcamentos, setOrcamentos] = useState<OrcamentoLista[]>([]);

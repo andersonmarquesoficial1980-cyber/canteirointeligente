@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export default function FuncionariosManager() {
   const [items, setItems] = useState<any[]>([]);
   const [equipes, setEquipes] = useState<{ nome: string; responsavel: string | null }[]>([]);
   const [centrosCusto, setCentrosCusto] = useState<{id:string, nome:string, codigo?: string | null}[]>([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useNavState("FuncionariosManager.search", "");
   const [companyId, setCompanyId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<{ open: boolean; mode: "new" | "edit" }>({ open: false, mode: "new" });
   const [form, setForm] = useState<Funcionario>(EMPTY);

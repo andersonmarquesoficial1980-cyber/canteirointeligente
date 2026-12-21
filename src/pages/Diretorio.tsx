@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
@@ -76,7 +77,7 @@ function TurnoBadge({ turno }: { turno: string }) {
 }
 
 export default function Diretorio() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useNavState("Diretorio.search", "");
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [equipment, setEquipment] = useState<EquipmentFleet[]>([]);
   const [loading, setLoading] = useState(true);

@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -222,7 +223,7 @@ export default function MeusLancamentos() {
     } catch {}
     return "equipamentos";
   })();
-  const [aba, setAba] = useState<"equipamentos" | "rdos" | "ocorrencias">(abaInicial);
+  const [aba, setAba] = useNavState<"equipamentos" | "rdos" | "ocorrencias">("MeusLancamentos.aba", abaInicial);
   const breadcrumbLabel = aba === "rdos"
     ? "Meus Lançamentos (RDOs)"
     : aba === "ocorrencias"
@@ -724,7 +725,8 @@ export default function MeusLancamentos() {
         ? tipoEquipamento
         : "todos";
 
-    if (tipoEquipamentoAtivo !== tipoEquipamento) {
+    // Sem o cadastro de tipos carregado não dá para saber se o filtro é válido: não apaga.
+    if (categorias.length && tipoEquipamentoAtivo !== tipoEquipamento) {
       setTipoEquipamento("todos");
     }
 
@@ -739,7 +741,7 @@ export default function MeusLancamentos() {
         ? subtipoEquipamento
         : "todos";
 
-    if (subtipoEquipamentoAtivo !== subtipoEquipamento) {
+    if (categorias.length && subtipoEquipamentoAtivo !== subtipoEquipamento) {
       setSubtipoEquipamento("todos");
     }
 
@@ -1003,16 +1005,17 @@ export default function MeusLancamentos() {
     };
   }, [currentUserId]);
 
-  // Resetar subtipo e frota ao mudar tipo
-  useEffect(() => {
+  // Trocar o tipo limpa subtipo e frota; trocar o subtipo limpa a frota. Só na escolha do usuário,
+  // para não apagar os filtros restaurados ao voltar.
+  const escolherTipo = (tipo: string) => {
+    setTipoEquipamento(tipo);
     setSubtipoEquipamento("todos");
     setFrotaSelecionada("todas");
-  }, [tipoEquipamento]);
-
-  // Resetar frota ao mudar subtipo
-  useEffect(() => {
+  };
+  const escolherSubtipo = (subtipo: string) => {
+    setSubtipoEquipamento(subtipo);
     setFrotaSelecionada("todas");
-  }, [subtipoEquipamento]);
+  };
 
   // Persiste filtros no sessionStorage sempre que mudam
   useEffect(() => {
@@ -1144,7 +1147,7 @@ export default function MeusLancamentos() {
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <span className="rdo-label">Tipo de Equipamento</span>
-              <Select value={tipoEquipamento} onValueChange={setTipoEquipamento}>
+              <Select value={tipoEquipamento} onValueChange={escolherTipo}>
                 <SelectTrigger className="h-11 rounded-xl">
                   <SelectValue placeholder="Todos" />
                 </SelectTrigger>
@@ -1164,7 +1167,7 @@ export default function MeusLancamentos() {
               <span className="rdo-label">Subtipo</span>
               <Select
                 value={subtipoEquipamento}
-                onValueChange={setSubtipoEquipamento}
+                onValueChange={escolherSubtipo}
                 disabled={tipoEquipamento === "todos" || subtipos.length === 0}
               >
                 <SelectTrigger className="h-11 rounded-xl">

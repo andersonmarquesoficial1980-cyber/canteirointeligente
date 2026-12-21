@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { FileSpreadsheet, Printer, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -25,7 +26,7 @@ export default function RelatorioQuadroHoje({ companyId }: { companyId: string }
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [selecionadas, setSelecionadas] = useState<string[]>([]); // chaves; vazio = todas
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("RelatorioQuadroHoje.busca", "");
   const [ultimaMovHistorico, setUltimaMovHistorico] = useState<Record<string, Movimento>>({});
 
   useEffect(() => {
@@ -63,7 +64,7 @@ export default function RelatorioQuadroHoje({ companyId }: { companyId: string }
 
   const ultimaMovAlocacao = useMemo(() => Object.fromEntries(alocacoes.map((a) => [a.employee_id, { data: a.data_inicio, de: a.equipe_origem, para: a.equipe_destino }])), [alocacoes]);
   const ocultasAdmin = useEquipesOcultas();
-  const [mostrarAdmin, setMostrarAdmin] = useState(false);
+  const [mostrarAdmin, setMostrarAdmin] = useNavState("RelatorioQuadroHoje.mostrarAdmin", false);
   const completas = useMemo(
     () => montarLinhasQuadroHoje({ pessoas: projetadas as PessoaHoje[], ogs, ultimaMovHistorico, ultimaMovAlocacao }),
     [projetadas, ogs, ultimaMovHistorico, ultimaMovAlocacao],

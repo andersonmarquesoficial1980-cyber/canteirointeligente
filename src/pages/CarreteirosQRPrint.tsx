@@ -2,6 +2,7 @@
  * /carreteiros/qrcodes
  * Gera QR Codes para impressão — um por caminhão.
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Printer, Search, Truck } from "lucide-react";
@@ -28,7 +29,7 @@ export default function CarreteirosQRPrint() {
   const goBack = useSmartBack(origem === "gestao-frotas" ? "/gestao-frotas" : "/carreteiros");
   const origemQuery = origem ? `?origem=${encodeURIComponent(origem)}` : "";
   const [trucks, setTrucks] = useState<TruckReg[]>([]);
-  const [filtro, setFiltro] = useState("");
+  const [filtro, setFiltro] = useNavState("CarreteirosQRPrint.filtro", "");
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const printRef = useRef<HTMLDivElement>(null);

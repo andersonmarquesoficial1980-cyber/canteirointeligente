@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { ehMacarico } from "@/lib/macarico";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
@@ -44,7 +45,7 @@ export default function QuadroFrotas({ equipamentos, catalogo, onAtualizarSetor,
   const { permissions } = usePermissions();
   const podeMover = permissions?.modulo_programador === true;
   const [userId, setUserId] = useState<string | null>(null);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("QuadroFrotas.busca", "");
   const [movendoId, setMovendoId] = useState<string | null>(null);
   const [ultimo, setUltimo] = useState<{ equip: EquipamentoQuadro & Record<string, any>; de: string | null; para: string | null } | null>(null);
 

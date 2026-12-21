@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useMemo, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +43,7 @@ export default function OperadoresHabilitados() {
   const goBack = useSmartBack(origem === "gestao-frotas" ? "/gestao-frotas" : "/");
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const [searchByType, setSearchByType] = useState<Record<string, string>>({});
+  const [searchByType, setSearchByType] = useNavState<Record<string, string>>("OperadoresHabilitados.searchByType", {});
 
   const { data: accessContext, isLoading: loadingAccess } = useQuery({
     queryKey: ["operadores-habilitados-access"],

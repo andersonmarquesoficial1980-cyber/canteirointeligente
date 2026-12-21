@@ -1,3 +1,4 @@
+import { useNavState, useSelecaoLembrada } from "@/hooks/useNavState";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import {
@@ -70,9 +71,11 @@ export default function WhatsAppInbox() {
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [filtro, setFiltro] = useState<"all" | "open" | "unread">("all");
+  const [busca, setBusca] = useNavState("WhatsAppInbox.busca", "");
+  const [filtro, setFiltro] = useNavState<"all" | "open" | "unread">("WhatsAppInbox.filtro", "all");
   const msgEndRef = useRef<HTMLDivElement>(null);
+
+  useSelecaoLembrada("WhatsAppInbox", selected, conversations, (conversa) => setSelected(conversa));
 
   const loadConversations = useCallback(async () => {
     const { data } = await supabase

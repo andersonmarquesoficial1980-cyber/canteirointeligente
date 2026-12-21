@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, FileSpreadsheet, Printer, Search, Tractor } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -84,15 +85,15 @@ export default function RelatorioEquipamentosPersonalizado() {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [filterType, setFilterType] = useState("TODOS");
-  const [filterTeam, setFilterTeam] = useState("TODAS");
-  const [includeInactive, setIncludeInactive] = useState(false);
+  const [search, setSearch] = useNavState("RelatorioEquipamentosPersonalizado.search", "");
+  const [filterType, setFilterType] = useNavState("RelatorioEquipamentosPersonalizado.filterType", "TODOS");
+  const [filterTeam, setFilterTeam] = useNavState("RelatorioEquipamentosPersonalizado.filterTeam", "TODAS");
+  const [includeInactive, setIncludeInactive] = useNavState("RelatorioEquipamentosPersonalizado.includeInactive", false);
   const [selected, setSelected] = useState<string[]>([]);
-  const [columns, setColumns] = useState<Column[]>(["frota", "tipo", "placa", "setor"]);
-  const [dates, setDates] = useState<Record<string, string>>({});
-  const [title, setTitle] = useState("Relatório Personalizado de Equipamentos");
-  const [note, setNote] = useState("");
+  const [columns, setColumns] = useNavState<Column[]>("RelatorioEquipamentosPersonalizado.columns", ["frota", "tipo", "placa", "setor"]);
+  const [dates, setDates] = useNavState<Record<string, string>>("RelatorioEquipamentosPersonalizado.dates", {});
+  const [title, setTitle] = useNavState("RelatorioEquipamentosPersonalizado.title", "Relatório Personalizado de Equipamentos");
+  const [note, setNote] = useNavState("RelatorioEquipamentosPersonalizado.note", "");
 
   useEffect(() => {
     const companyId = profile?.company_id;

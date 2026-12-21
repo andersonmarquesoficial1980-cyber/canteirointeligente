@@ -1,3 +1,4 @@
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Download, Search } from "lucide-react";
@@ -46,20 +47,22 @@ export default function RelatorioDivergenciasRdoDiarios({ embedded = false }: { 
   const goBack = useSmartBack("/relatorios");
   const { profile } = useUserProfile();
   const ontem = toLocalISODate(new Date(Date.now() - 86400000));
-  const [start, setStart] = useState(embedded ? ontem : toLocalISODate());
-  const [end, setEnd] = useState(embedded ? ontem : toLocalISODate());
+  const [start, setStart] = useNavState("RelatorioDivergenciasRdoDiarios.start", embedded ? ontem : toLocalISODate());
+  const [end, setEnd] = useNavState("RelatorioDivergenciasRdoDiarios.end", embedded ? ontem : toLocalISODate());
   const [loaded, setLoaded] = useState<{ start: string; end: string } | null>(null);
   const [rows, setRows] = useState<DiaryDivergence[]>([]);
   const [totals, setTotals] = useState({ rdos: 0, diarios: 0 });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [kind, setKind] = useState("todos");
-  const [search, setSearch] = useState("");
+  const [kind, setKind] = useNavState("RelatorioDivergenciasRdoDiarios.kind", "todos");
+  const [search, setSearch] = useNavState("RelatorioDivergenciasRdoDiarios.search", "");
   const visible = rows.filter(row => (kind === "todos" || row.kind === kind) &&
     (!search.trim() || [row.frota, row.ogs, row.operator, row.encarregado].join(" ").toLocaleLowerCase("pt-BR").includes(search.trim().toLocaleLowerCase("pt-BR"))));
 
   // Na Central de Operações a aba já abre consultando (ontem).
   useEffect(() => { if (embedded && profile?.company_id && !loaded && !busy) void load(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [embedded, profile?.company_id]);
+
+  useRefazerBusca(!!loaded, !embedded && !!profile?.company_id, () => load());
 
   async function load() {
     if (!profile?.company_id || !start || !end || start > end) {

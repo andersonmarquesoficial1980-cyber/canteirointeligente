@@ -1,3 +1,4 @@
+import { useEfeitoNaMudanca, useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -110,32 +111,32 @@ export default function RelatorioFuncionario() {
   const goBack = useSmartBack("/relatorios");
   const { profile } = useUserProfile();
 
-  const [filterType, setFilterType] = useState<FilterType>("funcionario");
+  const [filterType, setFilterType] = useNavState<FilterType>("RelatorioFuncionario.filterType", "funcionario");
 
   // Por Funcionário
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("RelatorioFuncionario.busca", "");
   const [cadastro, setCadastro] = useState<{ id: string; name: string; matricula: string | null }[]>([]);
 
   // Por Função
-  const [funcao, setFuncao] = useState("");
-  const [nome, setNome] = useState("");
+  const [funcao, setFuncao] = useNavState("RelatorioFuncionario.funcao", "");
+  const [nome, setNome] = useNavState("RelatorioFuncionario.nome", "");
   const [funcoes, setFuncoes] = useState<string[]>([]);
   const [nomesSelecionaveis, setNomesSelecionaveis] = useState<string[]>([]);
   const [loadingFuncoes, setLoadingFuncoes] = useState(false);
   const [loadingNomes, setLoadingNomes] = useState(false);
 
   // Por Obra / Por Encarregado
-  const [obra, setObra] = useState("");
-  const [encarregado, setEncarregado] = useState("");
+  const [obra, setObra] = useNavState("RelatorioFuncionario.obra", "");
+  const [encarregado, setEncarregado] = useNavState("RelatorioFuncionario.encarregado", "");
   const [obras, setObras] = useState<string[]>([]);
   const [encarregados, setEncarregados] = useState<string[]>([]);
   const [loadingDropdowns, setLoadingDropdowns] = useState(false);
 
   // Todos (inclui quem não está em nenhum RDO no período)
-  const [incluirDemitidos, setIncluirDemitidos] = useState(false);
+  const [incluirDemitidos, setIncluirDemitidos] = useNavState("RelatorioFuncionario.incluirDemitidos", false);
 
-  const [dataIni, setDataIni] = useState("");
-  const [dataFim, setDataFim] = useState("");
+  const [dataIni, setDataIni] = useNavState("RelatorioFuncionario.dataIni", "");
+  const [dataFim, setDataFim] = useNavState("RelatorioFuncionario.dataFim", "");
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<ResultRow[]>([]);
   const [searched, setSearched] = useState(false);
@@ -180,12 +181,13 @@ export default function RelatorioFuncionario() {
     load();
   }, [filterType, profile?.company_id]);
 
+  useEfeitoNaMudanca(() => { setNome(""); }, [funcao]);
+
   // Carregar nomes quando função é selecionada
   useEffect(() => {
     if (!funcao || filterType !== "funcao" || !profile?.company_id) return;
     const load = async () => {
       setLoadingNomes(true);
-      setNome("");
       try {
         const { data } = await (supabase as any)
           .from("rdo_efetivo")
@@ -598,6 +600,8 @@ export default function RelatorioFuncionario() {
       setLoading(false);
     }
   };
+
+  useRefazerBusca(searched, !!profile?.company_id && (filterType !== "funcionario" || cadastro.length > 0), buscar);
 
   // Enriquecimento comum: OGS/contratante, equipe do cadastro, origem do horário e alertas
   const finalizar = async (result: ResultRow[], companyId: string): Promise<ResultRow[]> => {

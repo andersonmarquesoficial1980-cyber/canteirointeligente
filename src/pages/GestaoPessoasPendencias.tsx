@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, XCircle, Clock3, ListChecks, FileSpreadsheet, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -187,8 +188,8 @@ export default function GestaoPessoasPendencias() {
 
   const [loading, setLoading] = useState(false);
   const [itens, setItens] = useState<Pendencia[]>([]);
-  const [statusFiltro, setStatusFiltro] = useState<"aberta" | "em_analise" | "aprovada" | "reprovada" | "cancelada" | "todas">("todas");
-  const [busca, setBusca] = useState("");
+  const [statusFiltro, setStatusFiltro] = useNavState<"aberta" | "em_analise" | "aprovada" | "reprovada" | "cancelada" | "todas">("GestaoPessoasPendencias.statusFiltro", "todas");
+  const [busca, setBusca] = useNavState("GestaoPessoasPendencias.busca", "");
 
   const podeTramitar = isAdmin || ["Administrador", "Gerente", "RH", "Gestão de Pessoas"].includes(String(profile?.perfil || ""));
 

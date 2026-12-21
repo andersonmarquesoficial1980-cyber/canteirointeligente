@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, FileSpreadsheet, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -73,9 +74,9 @@ export default function RelatorioPendenciasPessoal() {
   const [erro, setErro] = useState<string | null>(null);
   const [pend, setPend] = useState<PendenciaQuadro[]>([]);
   const [emps, setEmps] = useState<Record<string, Emp>>({});
-  const [f, setF] = useState<FiltrosPendencias>({ categorias: [], status: ["aberta", "em_analise"], equipe: "TODAS", funcao: "TODAS", prioridade: "TODAS", de: "", ate: "" });
-  const [titulo, setTitulo] = useState("");
-  const [obs, setObs] = useState("");
+  const [f, setF] = useNavState<FiltrosPendencias>("RelatorioPendenciasPessoal.f", { categorias: [], status: ["aberta", "em_analise"], equipe: "TODAS", funcao: "TODAS", prioridade: "TODAS", de: "", ate: "" });
+  const [titulo, setTitulo] = useNavState("RelatorioPendenciasPessoal.titulo", "");
+  const [obs, setObs] = useNavState("RelatorioPendenciasPessoal.obs", "");
 
   useEffect(() => {
     const companyId = profile?.company_id; if (!companyId) return;

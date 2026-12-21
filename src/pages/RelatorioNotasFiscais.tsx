@@ -1,3 +1,4 @@
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -174,9 +175,9 @@ export default function RelatorioNotasFiscais() {
   const navigate = useNavigate();
   const goBack = useSmartBack("/relatorios");
   const { profile } = useUserProfile();
-  const [ogs, setOgs] = useState("");
-  const [dataIni, setDataIni] = useState("");
-  const [dataFim, setDataFim] = useState("");
+  const [ogs, setOgs] = useNavState("RelatorioNotasFiscais.ogs", "");
+  const [dataIni, setDataIni] = useNavState("RelatorioNotasFiscais.dataIni", "");
+  const [dataFim, setDataFim] = useNavState("RelatorioNotasFiscais.dataFim", "");
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<NfRow[]>([]);
   const [searched, setSearched] = useState(false);
@@ -292,6 +293,8 @@ export default function RelatorioNotasFiscais() {
       setLoading(false);
     }
   };
+
+  useRefazerBusca(searched, !!profile?.company_id, buscar);
 
   return (
     <div className="min-h-screen bg-background">

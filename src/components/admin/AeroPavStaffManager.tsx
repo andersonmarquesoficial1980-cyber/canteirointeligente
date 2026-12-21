@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo, useRef } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -36,8 +37,8 @@ export default function AeroPavStaffManager() {
   const { toast } = useToast();
   const { profile } = useUserProfile();
   const [items, setItems] = useState<StaffMember[]>([]);
-  const [search, setSearch] = useState("");
-  const [filterTurno, setFilterTurno] = useState("TODOS");
+  const [search, setSearch] = useNavState("AeroPavStaffManager.search", "");
+  const [filterTurno, setFilterTurno] = useNavState("AeroPavStaffManager.filterTurno", "TODOS");
 
   const [nome, setNome] = useState("");
   const [funcao, setFuncao] = useState("");

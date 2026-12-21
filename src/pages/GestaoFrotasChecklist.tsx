@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ClipboardCheck, AlertTriangle, Clock, FileWarning, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,10 +52,10 @@ type Tab = "atrasados" | "nao_conformes" | "diario_sem" | "check_sem";
 
 export default function GestaoFrotasChecklist() {
   const goBack = useSmartBack("/gestao-frotas");
-  const [ini, setIni] = useState(() => { const n = new Date(); return toLocalISODate(new Date(n.getFullYear(), n.getMonth(), 1)); });
-  const [fim, setFim] = useState(toLocalISODate());
-  const [busca, setBusca] = useState("");
-  const [tab, setTab] = useState<Tab>("atrasados");
+  const [ini, setIni] = useNavState("GestaoFrotasChecklist.ini", () => { const n = new Date(); return toLocalISODate(new Date(n.getFullYear(), n.getMonth(), 1)); });
+  const [fim, setFim] = useNavState("GestaoFrotasChecklist.fim", toLocalISODate());
+  const [busca, setBusca] = useNavState("GestaoFrotasChecklist.busca", "");
+  const [tab, setTab] = useNavState<Tab>("GestaoFrotasChecklist.tab", "atrasados");
   const [loading, setLoading] = useState(false);
   const [cls, setCls] = useState<Cl[]>([]);
   const [dys, setDys] = useState<Dy[]>([]);

@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ChevronRight, Search, UserPlus } from "lucide-react";
@@ -56,8 +57,8 @@ export default function GestaoPessoasCandidatos() {
   const { profile } = useUserProfile();
 
   const [loading, setLoading] = useState(true);
-  const [busca, setBusca] = useState("");
-  const [statusFiltro, setStatusFiltro] = useState<string>("todos");
+  const [busca, setBusca] = useNavState("GestaoPessoasCandidatos.busca", "");
+  const [statusFiltro, setStatusFiltro] = useNavState<string>("GestaoPessoasCandidatos.statusFiltro", "todos");
   const [candidatos, setCandidatos] = useState<Candidato[]>([]);
 
   useEffect(() => {

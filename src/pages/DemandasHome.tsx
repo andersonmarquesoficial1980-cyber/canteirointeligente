@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ClipboardList, Plus, RefreshCw, Pencil, Trash2, X, Loader2, CheckCircle2 } from "lucide-react";
@@ -255,8 +256,8 @@ export default function DemandasHome() {
   detalheParams.set("returnTo", returnToBase);
   const detalheQuery = `?${detalheParams.toString()}`;
   const [novoOpen, setNovoOpen] = useState(false);
-  const [filtroStatus, setFiltroStatus] = useState<FiltroStatus>("todas");
-  const [filtroSetor, setFiltroSetor] = useState<FiltroSetor>("todos");
+  const [filtroStatus, setFiltroStatus] = useNavState<FiltroStatus>("DemandasHome.filtroStatus", "todas");
+  const [filtroSetor, setFiltroSetor] = useNavState<FiltroSetor>("DemandasHome.filtroSetor", "todos");
   const { demandas, loading, criar, atualizar, excluir, reload } = useDemandas();
 
   // estado para editar/excluir

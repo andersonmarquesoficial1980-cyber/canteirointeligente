@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, FileSpreadsheet, Printer, Search, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -179,15 +180,15 @@ export default function RelatorioFuncionariosPersonalizado() {
 
   const [loading, setLoading] = useState(false);
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useNavState("RelatorioFuncionariosPersonalizado.search", "");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [selectedColumns, setSelectedColumns] = useState<ColumnKey[]>(["name", "role", "equipe", "cpf"]);
-  const [checkinDates, setCheckinDates] = useState<Record<string, string>>({});
+  const [selectedColumns, setSelectedColumns] = useNavState<ColumnKey[]>("RelatorioFuncionariosPersonalizado.selectedColumns", ["name", "role", "equipe", "cpf"]);
+  const [checkinDates, setCheckinDates] = useNavState<Record<string, string>>("RelatorioFuncionariosPersonalizado.checkinDates", {});
   const [showDemitidos, setShowDemitidos] = useState(false);
-  const [filtroEquipe, setFiltroEquipe] = useState("TODAS");
-  const [filtroFuncao, setFiltroFuncao] = useState("TODAS");
-  const [reportTitle, setReportTitle] = useState("Relatório Personalizado de Funcionários");
-  const [observacao, setObservacao] = useState("");
+  const [filtroEquipe, setFiltroEquipe] = useNavState("RelatorioFuncionariosPersonalizado.filtroEquipe", "TODAS");
+  const [filtroFuncao, setFiltroFuncao] = useNavState("RelatorioFuncionariosPersonalizado.filtroFuncao", "TODAS");
+  const [reportTitle, setReportTitle] = useNavState("RelatorioFuncionariosPersonalizado.reportTitle", "Relatório Personalizado de Funcionários");
+  const [observacao, setObservacao] = useNavState("RelatorioFuncionariosPersonalizado.observacao", "");
 
   const equipesDisponiveis = useMemo(() => {
     return Array.from(new Set(employees.map((e) => (e.equipe || "").trim()).filter(Boolean))).sort((a, b) =>

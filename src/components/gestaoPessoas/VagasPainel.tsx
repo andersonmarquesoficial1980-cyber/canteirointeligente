@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -30,8 +31,8 @@ const formVazio = { equipe: "", funcao_id: "", quantidade: 1, observacao: "", pr
 
 export default function VagasPainel({ aberto, onFechar, vagas, equipes, funcionarios, onAlocar }: Props) {
   const { toast } = useToast();
-  const [filtroEquipe, setFiltroEquipe] = useState("");
-  const [mostrar, setMostrar] = useState<"abertas" | "todas">("abertas");
+  const [filtroEquipe, setFiltroEquipe] = useNavState("VagasPainel.filtroEquipe", "");
+  const [mostrar, setMostrar] = useNavState<"abertas" | "todas">("VagasPainel.mostrar", "abertas");
   const [novo, setNovo] = useState(false);
   const [form, setForm] = useState(formVazio);
   const [ocupado, setOcupado] = useState<string | null>(null);

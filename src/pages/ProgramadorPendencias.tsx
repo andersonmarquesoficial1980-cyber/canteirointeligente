@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, CheckSquare, Trash2 } from "lucide-react";
@@ -32,12 +33,12 @@ export default function ProgramadorPendencias() {
   const { toast } = useToast();
   const companyId = profile?.company_id || null;
 
-  const [data, setData] = useState(ontem());
+  const [data, setData] = useNavState("ProgramadorPendencias.data", ontem());
   const [loading, setLoading] = useState(false);
   const [pend, setPend] = useState<Pendencia[]>([]);
   const [alocados, setAlocados] = useState<Alocado[]>([]);
   const [sel, setSel] = useState<Set<string>>(new Set());
-  const [filtro, setFiltro] = useState("");
+  const [filtro, setFiltro] = useNavState("ProgramadorPendencias.filtro", "");
   const [ogsList, setOgsList] = useState<{ ogs_number: string; client_name: string | null }[]>([]);
 
   const [tipo, setTipo] = useState("obra");

@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -392,22 +393,22 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
   const hojeISO = toSaoPauloISODate();
   const primeiroDiaMes = `${hojeISO.slice(0, 7)}-01`;
 
-  const [dataIni, setDataIni] = useState(primeiroDiaMes);
-  const [dataFim, setDataFim] = useState(hojeISO);
-  const [filtroStatus, setFiltroStatus] = useState("");
-  const [filtroOgs, setFiltroOgs] = useState("");
-  const [filtroEng, setFiltroEng] = useState("");
-  const [filtroEquipe, setFiltroEquipe] = useState("");
-  const [busca, setBusca] = useState("");
-  const [periodoFila, setPeriodoFila] = useState("acumulado");
-  const [obraFila, setObraFila] = useState("");
-  const [engenheiroFila, setEngenheiroFila] = useState("");
-  const [buscaFila, setBuscaFila] = useState("");
+  const [dataIni, setDataIni] = useNavState("RelatorioRdoTecnicoDashboard.dataIni", primeiroDiaMes);
+  const [dataFim, setDataFim] = useNavState("RelatorioRdoTecnicoDashboard.dataFim", hojeISO);
+  const [filtroStatus, setFiltroStatus] = useNavState("RelatorioRdoTecnicoDashboard.filtroStatus", "");
+  const [filtroOgs, setFiltroOgs] = useNavState("RelatorioRdoTecnicoDashboard.filtroOgs", "");
+  const [filtroEng, setFiltroEng] = useNavState("RelatorioRdoTecnicoDashboard.filtroEng", "");
+  const [filtroEquipe, setFiltroEquipe] = useNavState("RelatorioRdoTecnicoDashboard.filtroEquipe", "");
+  const [busca, setBusca] = useNavState("RelatorioRdoTecnicoDashboard.busca", "");
+  const [periodoFila, setPeriodoFila] = useNavState("RelatorioRdoTecnicoDashboard.periodoFila", "acumulado");
+  const [obraFila, setObraFila] = useNavState("RelatorioRdoTecnicoDashboard.obraFila", "");
+  const [engenheiroFila, setEngenheiroFila] = useNavState("RelatorioRdoTecnicoDashboard.engenheiroFila", "");
+  const [buscaFila, setBuscaFila] = useNavState("RelatorioRdoTecnicoDashboard.buscaFila", "");
 
-  const [secao, setSecao] = useState<Secao>(modo === "controle" ? "preenchimento" : "dias_obra");
-  const [mostrarComparativo, setMostrarComparativo] = useState(false);
-  const [maisAnalises, setMaisAnalises] = useState(false);
-  const [maisFiltros, setMaisFiltros] = useState(false);
+  const [secao, setSecao] = useNavState<Secao>("RelatorioRdoTecnicoDashboard.secao", modo === "controle" ? "preenchimento" : "dias_obra");
+  const [mostrarComparativo, setMostrarComparativo] = useNavState("RelatorioRdoTecnicoDashboard.mostrarComparativo", false);
+  const [maisAnalises, setMaisAnalises] = useNavState("RelatorioRdoTecnicoDashboard.maisAnalises", false);
+  const [maisFiltros, setMaisFiltros] = useNavState("RelatorioRdoTecnicoDashboard.maisFiltros", false);
   const [foco, setFoco] = useState<string | null>(null);
   const [detalhe, setDetalhe] = useState<{ rdo: RdoTecnicoRow; assunto: AssuntoTab; alerta?: AlertaOperacional } | null>(null);
   const [dialogoEng, setDialogoEng] = useState<{ tipo: "registros" | "pendentes"; id: string } | null>(null);
@@ -419,8 +420,8 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
   const [ogsOptions, setOgsOptions] = useState<FiltroOption[]>([]);
   const [ogsPmsp, setOgsPmsp] = useState<string[]>([]);
   const [motivoSel, setMotivoSel] = useState<string | null>(null);
-  const [fUsina, setFUsina] = useState({ usina: "", equipe: "", ogs: "", situacao: "" });
-  const [fClima, setFClima] = useState({ equipe: "", ogs: "", situacao: "", intensidade: "" });
+  const [fUsina, setFUsina] = useNavState("RelatorioRdoTecnicoDashboard.fUsina", { usina: "", equipe: "", ogs: "", situacao: "" });
+  const [fClima, setFClima] = useNavState("RelatorioRdoTecnicoDashboard.fClima", { equipe: "", ogs: "", situacao: "", intensidade: "" });
   const [engMap, setEngMap] = useState<Record<string, string>>({});
   const [equipesCadastro, setEquipesCadastro] = useState<{ nome: string; exibir?: boolean | null }[]>([]);
   const [engenheirosIdentificados, setEngenheirosIdentificados] = useState<EngenheiroIdentificado[]>([]);

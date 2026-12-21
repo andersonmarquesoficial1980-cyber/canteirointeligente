@@ -5055,7 +5055,7 @@ export default function AdminConfiguracoes() {
 
   useEffect(() => {
     if (activeSection === "lancamentos_admin") {
-      navigate("/admin/lancamentos");
+      navigate("/admin/lancamentos", { replace: true });
     }
   }, [activeSection, navigate]);
 

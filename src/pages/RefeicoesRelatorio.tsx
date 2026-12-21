@@ -1,3 +1,4 @@
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useMemo, useRef, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { FileDown, FileText, Loader2, Search } from "lucide-react";
@@ -15,11 +16,11 @@ const formatQuantity = (value: number | null) => value === null ? "—" : String
 
 export default function RefeicoesRelatorio({ companyId }: { companyId: string }) {
   const { toast } = useToast();
-  const [from, setFrom] = useState(() => `${isoToday().slice(0, 7)}-01`);
-  const [to, setTo] = useState(isoToday);
-  const [shift, setShift] = useState("todos");
-  const [status, setStatus] = useState("todos");
-  const [team, setTeam] = useState("Todas");
+  const [from, setFrom] = useNavState("RefeicoesRelatorio.from", () => `${isoToday().slice(0, 7)}-01`);
+  const [to, setTo] = useNavState("RefeicoesRelatorio.to", isoToday);
+  const [shift, setShift] = useNavState("RefeicoesRelatorio.shift", "todos");
+  const [status, setStatus] = useNavState("RefeicoesRelatorio.status", "todos");
+  const [team, setTeam] = useNavState("RefeicoesRelatorio.team", "Todas");
   const [data, setData] = useState<ReportData | null>(null);
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -29,6 +30,8 @@ export default function RefeicoesRelatorio({ companyId }: { companyId: string })
   const report = useMemo(() => data ? makeMealReport(data.orders, data.people, { shift, status, team }) : null,
     [data, shift, status, team]);
 
+  useRefazerBusca(!!data, true, () => search(true), "refeicoes");
+
   function changePeriod(setter: (value: string) => void, value: string) {
     requestId.current++;
     setLoading(false);
@@ -36,7 +39,7 @@ export default function RefeicoesRelatorio({ companyId }: { companyId: string })
     setTeam("Todas");
     setter(value);
   }
-  async function search() {
+  async function search(manterEquipe = false) {
     if (!from || !to || from > to) {
       toast({ title: "Informe um período válido", variant: "destructive" });
       return;
@@ -44,7 +47,7 @@ export default function RefeicoesRelatorio({ companyId }: { companyId: string })
     const request = ++requestId.current;
     setLoading(true);
     setData(null);
-    setTeam("Todas");
+    if (!manterEquipe) setTeam("Todas");
     try {
       const orders: MealOrderRow[] = [];
       let expectedOrders: number | null = null;

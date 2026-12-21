@@ -1,3 +1,4 @@
+import { useEfeitoNaMudanca, useNavState } from "@/hooks/useNavState";
 import { StorageImage, StorageLink } from "@/components/StorageMedia";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -134,12 +135,12 @@ export default function AdminLancamentos() {
   const [equipamentosCadastro, setEquipamentosCadastro] = useState<EquipamentoCadastro[]>([]);
   const [operadores, setOperadores] = useState<OperatorOption[]>([]);
 
-  const [operadorId, setOperadorId] = useState("todos");
-  const [tipoEquipamento, setTipoEquipamento] = useState("todos");
-  const [subtipoEquipamento, setSubtipoEquipamento] = useState("todos");
-  const [frota, setFrota] = useState("todos");
-  const [dataInicio, setDataInicio] = useState("");
-  const [dataFim, setDataFim] = useState("");
+  const [operadorId, setOperadorId] = useNavState("AdminLancamentos.operadorId", "todos");
+  const [tipoEquipamento, setTipoEquipamento] = useNavState("AdminLancamentos.tipoEquipamento", "todos");
+  const [subtipoEquipamento, setSubtipoEquipamento] = useNavState("AdminLancamentos.subtipoEquipamento", "todos");
+  const [frota, setFrota] = useNavState("AdminLancamentos.frota", "todos");
+  const [dataInicio, setDataInicio] = useNavState("AdminLancamentos.dataInicio", "");
+  const [dataFim, setDataFim] = useNavState("AdminLancamentos.dataFim", "");
 
   const [selecionado, setSelecionado] = useState<Lancamento | null>(null);
   const [detalheExtra, setDetalheExtra] = useState<{ areas: any[]; bits: any[]; horas: number | null }>({
@@ -324,12 +325,12 @@ export default function AdminLancamentos() {
     carregarLancamentos();
   }, [canAccess, companyId, operadorId, tipoEquipamento, subtipoEquipamento, frota, dataInicio, dataFim, categorias, equipamentosCadastro]);
 
-  useEffect(() => {
+  useEfeitoNaMudanca(() => {
     setSubtipoEquipamento("todos");
     setFrota("todos");
   }, [tipoEquipamento]);
 
-  useEffect(() => {
+  useEfeitoNaMudanca(() => {
     setFrota("todos");
   }, [subtipoEquipamento]);
 

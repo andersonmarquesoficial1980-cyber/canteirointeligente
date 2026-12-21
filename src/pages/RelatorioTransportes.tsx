@@ -2,6 +2,7 @@
  * RelatorioTransportes — Relatório de Transportes de Carreta por período
  * Rota: /relatorios/transportes?ini=...&fim=...&frota=...
  */
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -102,8 +103,8 @@ export default function RelatorioTransportes() {
   const now = new Date();
   const firstDay = toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1));
 
-  const [ini, setIni] = useState(searchParams.get("ini") || firstDay);
-  const [fim, setFim] = useState(searchParams.get("fim") || today);
+  const [ini, setIni] = useNavState("RelatorioTransportes.ini", searchParams.get("ini") || firstDay);
+  const [fim, setFim] = useNavState("RelatorioTransportes.fim", searchParams.get("fim") || today);
   const [loading, setLoading] = useState(false);
   const [diarios, setDiarios] = useState<any[]>([]);
   const [entriesByDiary, setEntriesByDiary] = useState<Record<string, any[]>>({});
@@ -159,6 +160,8 @@ export default function RelatorioTransportes() {
 
     setLoading(false);
   };
+
+  useRefazerBusca(buscado, !(searchParams.get("ini") && searchParams.get("fim")), buscar);
 
   // Busca automática se vier com parâmetros da URL
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Search, Copy, Download, Settings2, Tractor, Users, Link2Off, AlertCircle, EyeOff } from "lucide-react";
 import { toast } from "sonner";
@@ -80,20 +81,20 @@ export default function RelatorioControleRdo({ embedded = false }: { embedded?: 
 
   const hojeISO = toSaoPauloISODate();
   const mesIni = toLocalISODate(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const [ini, setIni] = useState(mesIni);
-  const [fim, setFim] = useState(hojeISO);
+  const [ini, setIni] = useNavState("RelatorioControleRdo.ini", mesIni);
+  const [fim, setFim] = useNavState("RelatorioControleRdo.fim", hojeISO);
   const [dados, setDados] = useState<Dados | null>(null);
   const [loading, setLoading] = useState(false);
   const [erro, setErro] = useState("");
 
-  const [aba, setAba] = useState<"equipamentos" | "pessoas" | "semvinculo">("equipamentos");
-  const [busca, setBusca] = useState("");
-  const [grupo, setGrupo] = useState("");
-  const [soPend, setSoPend] = useState(true);
-  const [ordem, setOrdem] = useState<"pend" | "az">("pend");
-  const [ajudantes, setAjudantes] = useState(true);
-  const [adm, setAdm] = useState(false);
-  const [semExp, setSemExp] = useState(false);
+  const [aba, setAba] = useNavState<"equipamentos" | "pessoas" | "semvinculo">("RelatorioControleRdo.aba", "equipamentos");
+  const [busca, setBusca] = useNavState("RelatorioControleRdo.busca", "");
+  const [grupo, setGrupo] = useNavState("RelatorioControleRdo.grupo", "");
+  const [soPend, setSoPend] = useNavState("RelatorioControleRdo.soPend", true);
+  const [ordem, setOrdem] = useNavState<"pend" | "az">("RelatorioControleRdo.ordem", "pend");
+  const [ajudantes, setAjudantes] = useNavState("RelatorioControleRdo.ajudantes", true);
+  const [adm, setAdm] = useNavState("RelatorioControleRdo.adm", false);
+  const [semExp, setSemExp] = useNavState("RelatorioControleRdo.semExp", false);
   const [cfgAberta, setCfgAberta] = useState(false);
   const [modal, setModal] = useState<{ titulo: string; cell: DayCell } | null>(null);
 

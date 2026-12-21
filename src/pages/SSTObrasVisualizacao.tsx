@@ -1,3 +1,4 @@
+import { useNavState, useSelecaoLembrada } from "@/hooks/useNavState";
 import { currentCompanyId } from "@/config/company";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -67,9 +68,11 @@ export default function SSTObrasVisualizacao() {
   const [funcIntegracoes, setFuncIntegracoes] = useState<FuncIntegracao[]>([]);
   const [loadingObras, setLoadingObras] = useState(true);
   const [loadingFuncs, setLoadingFuncs] = useState(false);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("SSTObrasVisualizacao.busca", "");
 
   useEffect(() => { buscarObras(); }, []);
+
+  useSelecaoLembrada("SSTObrasVisualizacao", obraSelecionada, obras, abrirObra);
 
   async function buscarObras() {
     setLoadingObras(true);
@@ -100,7 +103,6 @@ export default function SSTObrasVisualizacao() {
   async function abrirObra(obra: Obra) {
     setObraSelecionada(obra);
     setLoadingFuncs(true);
-    setBusca("");
 
     const { data: fi } = await supabase
       .from("sst_funcionarios_integracao")
@@ -174,7 +176,7 @@ export default function SSTObrasVisualizacao() {
               {obras.map(obra => {
                 const statusCor = obra.status === "ativa" ? "#22c55e" : "#94a3b8";
                 return (
-                  <button key={obra.id} onClick={() => abrirObra(obra)}
+                  <button key={obra.id} onClick={() => { setBusca(""); abrirObra(obra); }}
                     style={{
                       display: "flex", alignItems: "center", gap: 12,
                       background: "white", border: "1.5px solid #e2e8f0",

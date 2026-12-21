@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { Activity, Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,12 +23,12 @@ const fmt = (s: string) => new Date(s).toLocaleString("pt-BR", { day: "2-digit",
 
 export default function UsoSistemaManager() {
   const hoje = new Date();
-  const [inicio, setInicio] = useState(iso(new Date(hoje.getTime() - 29 * 86400000)));
-  const [fim, setFim] = useState(iso(hoje));
+  const [inicio, setInicio] = useNavState("UsoSistemaManager.inicio", iso(new Date(hoje.getTime() - 29 * 86400000)));
+  const [fim, setFim] = useNavState("UsoSistemaManager.fim", iso(hoje));
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
-  const [filtroUsuario, setFiltroUsuario] = useState<string | null>(null);
+  const [filtroUsuario, setFiltroUsuario] = useNavState<string | null>("UsoSistemaManager.filtroUsuario", null);
 
   useEffect(() => {
     let vivo = true;
