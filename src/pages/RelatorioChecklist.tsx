@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { resolveStorageUrl } from "@/lib/storageAccess";
 import { StorageImage } from "@/components/StorageMedia";
 import { useState, useEffect, useMemo } from "react";
@@ -72,12 +73,12 @@ export default function RelatorioChecklist() {
     const now = new Date();
     return toLocalISODate(new Date(now.getFullYear(), now.getMonth(), 1));
   })();
-  const [dataIni, setDataIni] = useState(firstDayCurrentMonth);
-  const [dataFim, setDataFim] = useState(toLocalISODate());
-  const [searchFrota, setSearchFrota] = useState("");
-  const [aba, setAba] = useState<"equip" | "area">("equip");
-  const [tipoSel, setTipoSel] = useState("");
-  const [statusSel, setStatusSel] = useState<"" | "nc" | "vazio">("");
+  const [dataIni, setDataIni] = useNavState("RelatorioChecklist.dataIni", firstDayCurrentMonth);
+  const [dataFim, setDataFim] = useNavState("RelatorioChecklist.dataFim", toLocalISODate());
+  const [searchFrota, setSearchFrota] = useNavState("RelatorioChecklist.searchFrota", "");
+  const [aba, setAba] = useNavState<"equip" | "area">("RelatorioChecklist.aba", "equip");
+  const [tipoSel, setTipoSel] = useNavState("RelatorioChecklist.tipoSel", "");
+  const [statusSel, setStatusSel] = useNavState<"" | "nc" | "vazio">("RelatorioChecklist.statusSel", "");
   const [areaReports, setAreaReports] = useState<ChecklistReport[]>([]);
 
   const buscarRelatorios = async () => {

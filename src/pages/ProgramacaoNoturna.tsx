@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -30,10 +31,10 @@ export default function ProgramacaoNoturna() {
   const [ogs, setOgs] = useState<Ogs[]>([]);
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [data, setData] = useState(toLocalISODate());
-  const [mes, setMes] = useState(mesAtual());
-  const [inicio, setInicio] = useState(() => intervaloMes(mesAtual()).inicio);
-  const [fim, setFim] = useState(() => intervaloMes(mesAtual()).fim);
-  const [equipeHistorico, setEquipeHistorico] = useState("");
+  const [mes, setMes] = useNavState("ProgramacaoNoturna.mes", mesAtual());
+  const [inicio, setInicio] = useNavState("ProgramacaoNoturna.inicio", () => intervaloMes(mesAtual()).inicio);
+  const [fim, setFim] = useNavState("ProgramacaoNoturna.fim", () => intervaloMes(mesAtual()).fim);
+  const [equipeHistorico, setEquipeHistorico] = useNavState("ProgramacaoNoturna.equipeHistorico", "");
   const [mensagemAberta, setMensagemAberta] = useState<string | null>(null);
   const [linhas, setLinhas] = useState<Linha[]>([novaLinha()]);
   const [comunicados, setComunicados] = useState<Comunicado[]>([]);

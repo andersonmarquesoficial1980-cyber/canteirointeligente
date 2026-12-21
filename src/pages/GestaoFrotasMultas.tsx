@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { StorageLink } from "@/components/StorageMedia";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -108,9 +109,9 @@ export default function GestaoFrotasMultas() {
   const [equipamentos, setEquipamentos] = useState<EquipRow[]>([]);
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [cnhByEmployee, setCnhByEmployee] = useState<Record<string, CnhDoc | null>>({});
-  const [filtroDataInicio, setFiltroDataInicio] = useState("");
-  const [filtroDataFim, setFiltroDataFim] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState("__todos_status");
+  const [filtroDataInicio, setFiltroDataInicio] = useNavState("GestaoFrotasMultas.filtroDataInicio", "");
+  const [filtroDataFim, setFiltroDataFim] = useNavState("GestaoFrotasMultas.filtroDataFim", "");
+  const [filtroStatus, setFiltroStatus] = useNavState("GestaoFrotasMultas.filtroStatus", "__todos_status");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [detalhesAbertos, setDetalhesAbertos] = useState<Record<string, boolean>>({});
   const [mostrarFormularioNovo, setMostrarFormularioNovo] = useState(false);

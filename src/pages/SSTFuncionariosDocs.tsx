@@ -1,3 +1,4 @@
+import { useNavState, useSelecaoLembrada } from "@/hooks/useNavState";
 import { StorageLink } from "@/components/StorageMedia";
 /**
  * SST — Documentos dos Funcionários
@@ -100,7 +101,7 @@ export default function SSTFuncionariosDocs() {
   const goBack = useSmartBack(origem === "gestao-frotas" ? "/gestao-frotas" : "/sst/integracao");
   const returnTo = encodeURIComponent(`${location.pathname}${location.search}`);
   const [employees, setEmployees] = useState<Employee[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("SSTFuncionariosDocs.busca", "");
   const [funcSelecionado, setFuncSelecionado] = useState<Employee | null>(null);
   const [documentos, setDocumentos] = useState<Documento[]>([]);
   const [loadingEmps, setLoadingEmps] = useState(true);
@@ -125,6 +126,8 @@ export default function SSTFuncionariosDocs() {
         setLoadingEmps(false);
       });
   }, []);
+
+  useSelecaoLembrada("SSTFuncionariosDocs", funcSelecionado, employees, (func) => setFuncSelecionado(func));
 
   // Contagens de docs + vencidos por funcionário
   useEffect(() => {

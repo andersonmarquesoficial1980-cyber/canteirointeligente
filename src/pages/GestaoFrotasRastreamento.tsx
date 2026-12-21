@@ -16,6 +16,7 @@
  * NÃO MISTURA fontes — o setor do cadastro é o fallback quando não há diário.
  */
 
+import { useNavState } from "@/hooks/useNavState";
 import { useMemo, useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -210,10 +211,10 @@ export default function GestaoFrotasRastreamento() {
   const [lista, setLista] = useState<EquipRastreio[]>([]);
   const [loading, setLoading] = useState(true);
   const [ultimaAtualizacao, setUltimaAtualizacao] = useState<Date | null>(null);
-  const [busca, setBusca] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState<StatusOperacao | "todos">("todos");
-  const [filtroClasse, setFiltroClasse] = useState<ClasseObservabilidade | "todos">("todos");
-  const [filtroTipo, setFiltroTipo] = useState("todos");
+  const [busca, setBusca] = useNavState("GestaoFrotasRastreamento.busca", "");
+  const [filtroStatus, setFiltroStatus] = useNavState<StatusOperacao | "todos">("GestaoFrotasRastreamento.filtroStatus", "todos");
+  const [filtroClasse, setFiltroClasse] = useNavState<ClasseObservabilidade | "todos">("GestaoFrotasRastreamento.filtroClasse", "todos");
+  const [filtroTipo, setFiltroTipo] = useNavState("GestaoFrotasRastreamento.filtroTipo", "todos");
   const [inconsistencias, setInconsistencias] = useState<InconsistenciaItem[]>([]);
   const [autoTargetDate, setAutoTargetDate] = useState(() => {
     const d = new Date();

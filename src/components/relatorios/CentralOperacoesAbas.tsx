@@ -4,6 +4,7 @@
  *  - Divergências RDO × Diário: reconcileRdoDiaries (mesma regra do relatório de Divergências).
  * Somente leitura; nenhuma alteração é feita aqui.
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
@@ -48,10 +49,10 @@ const COR: Record<DiaryDivergence["kind"], string> = { diario_sem_rdo: "#ef4444"
 
 export function AbaDivergencias({ companyId }: { companyId: string }) {
   const navigate = useNavigate();
-  const [data, setData] = useState(ontemSP());
+  const [data, setData] = useNavState("CentralOperacoesAbas.data", ontemSP());
   const [rows, setRows] = useState<DiaryDivergence[] | null>(null);
   const [totais, setTotais] = useState({ rdos: 0, diarios: 0 });
-  const [kind, setKind] = useState("todos");
+  const [kind, setKind] = useNavState("CentralOperacoesAbas.kind", "todos");
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
 
@@ -125,10 +126,10 @@ const fmtNum = (n: number) => n.toLocaleString("pt-BR");
 
 export function AbaMedidores({ companyId }: { companyId: string }) {
   const navigate = useNavigate();
-  const [dias, setDias] = useState(15);
-  const [tolKm, setTolKm] = useState(50);
-  const [tolHoras, setTolHoras] = useState(5);
-  const [tipo, setTipo] = useState("todos");
+  const [dias, setDias] = useNavState("CentralOperacoesAbas.dias", 15);
+  const [tolKm, setTolKm] = useNavState("CentralOperacoesAbas.tolKm", 50);
+  const [tolHoras, setTolHoras] = useNavState("CentralOperacoesAbas.tolHoras", 5);
+  const [tipo, setTipo] = useNavState("CentralOperacoesAbas.tipo", "todos");
   const [linhas, setLinhas] = useState<MeterDiary[] | null>(null);
   const [erro, setErro] = useState("");
   const [carregando, setCarregando] = useState(false);
@@ -208,9 +209,9 @@ const CRUZ_COR: Record<TipoCruzamento, string> = { sem_registro_no_destino: "#ef
 
 export function AbaCruzamento({ companyId }: { companyId: string }) {
   const navigate = useNavigate();
-  const [dias, setDias] = useState(15);
-  const [tipo, setTipo] = useState("todos");
-  const [busca, setBusca] = useState("");
+  const [dias, setDias] = useNavState("CentralOperacoesAbas.dias2", 15);
+  const [tipo, setTipo] = useNavState("CentralOperacoesAbas.tipo2", "todos");
+  const [busca, setBusca] = useNavState("CentralOperacoesAbas.busca", "");
   const [rows, setRows] = useState<Cruzamento[] | null>(null);
   const [totais, setTotais] = useState({ transportes: 0, internos: 0 });
   const [erro, setErro] = useState("");

@@ -1,3 +1,4 @@
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -232,11 +233,11 @@ export default function RelatorioProducaoInfra() {
   const { profile } = useUserProfile();
 
   // Filtros
-  const [dataIni, setDataIni] = useState("");
-  const [dataFim, setDataFim] = useState("");
-  const [filtroOgs, setFiltroOgs] = useState("");
-  const [filtroApontador, setFiltroApontador] = useState("");
-  const [filtroServico, setFiltroServico] = useState("");
+  const [dataIni, setDataIni] = useNavState("RelatorioProducaoInfra.dataIni", "");
+  const [dataFim, setDataFim] = useNavState("RelatorioProducaoInfra.dataFim", "");
+  const [filtroOgs, setFiltroOgs] = useNavState("RelatorioProducaoInfra.filtroOgs", "");
+  const [filtroApontador, setFiltroApontador] = useNavState("RelatorioProducaoInfra.filtroApontador", "");
+  const [filtroServico, setFiltroServico] = useNavState("RelatorioProducaoInfra.filtroServico", "");
 
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<InfraRow[]>([]);
@@ -331,6 +332,8 @@ export default function RelatorioProducaoInfra() {
       setLoading(false);
     }
   };
+
+  useRefazerBusca(searched, !!profile?.company_id, buscar);
 
   const filtrosTexto = [
     filtroOgs.trim() && `OGS: ${filtroOgs.trim()}`,

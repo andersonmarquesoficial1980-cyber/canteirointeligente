@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { erroBomba } from "@/lib/afericaoBomba";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -30,17 +31,17 @@ export default function RelatorioCombustivel() {
   const { profile } = useUserProfile();
   const companyId = (profile as any)?.company_id || null;
 
-  const [aba, setAba] = useState<Aba>("consulta");
+  const [aba, setAba] = useNavState<Aba>("RelatorioCombustivel.aba", "consulta");
   const { ini, setIni, fim, setFim, loading, erro, setErro, saidas, entradas, afericoes, chkArea, chkComboio, pendentes, carregar, preset } = useCombustivelPeriodo(companyId);
   const [valoresPend, setValoresPend] = useState<Record<string, string>>({});
 
   const [comboios, setComboios] = useState<{ frota: string; saldo: number }[]>([]);
-  const [comboioSel, setComboioSel] = useState("");
+  const [comboioSel, setComboioSel] = useNavState("RelatorioCombustivel.comboioSel", "");
   const [extrato, setExtrato] = useState<ExtratoLinha[]>([]);
   const [extratoLoading, setExtratoLoading] = useState(false);
 
-  const [tipo, setTipo] = useState<(typeof TIPOS)[number]["v"]>("saidas");
-  const [busca, setBusca] = useState("");
+  const [tipo, setTipo] = useNavState<(typeof TIPOS)[number]["v"]>("RelatorioCombustivel.tipo", "saidas");
+  const [busca, setBusca] = useNavState("RelatorioCombustivel.busca", "");
 
 
 

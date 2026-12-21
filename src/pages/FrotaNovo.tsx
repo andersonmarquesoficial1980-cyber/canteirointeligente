@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -86,7 +87,7 @@ export default function FrotaNovo() {
   const queryClient = useQueryClient();
   const { profile } = useUserProfile();
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useNavState("FrotaNovo.search", "");
   const [saving, setSaving] = useState(false);
 
   const [nome, setNome] = useState("");

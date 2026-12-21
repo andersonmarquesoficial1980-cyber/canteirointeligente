@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -225,7 +226,7 @@ export default function RelatorioEquipamento() {
   const [diarios, setDiarios] = useState<Diario[]>([]);
   const [profilesMap, setProfilesMap] = useState<Record<string, string>>({});
   const [areasMap, setAreasMap] = useState<Record<string, { m2: number; m3: number }>>({});
-  const [selectedDiaryId, setSelectedDiaryId] = useState<string | null>(null);
+  const [selectedDiaryId, setSelectedDiaryId] = useNavState<string | null>("RelatorioEquipamento.selectedDiaryId", null);
   const [timeEntriesMap, setTimeEntriesMap] = useState<Record<string, TimeEntry[]>>({});
   const [areasDetailMap, setAreasDetailMap] = useState<Record<string, ProductionArea[]>>({});
   const [bitsMap, setBitsMap] = useState<Record<string, BitEntry[]>>({});

@@ -1,3 +1,4 @@
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -159,19 +160,19 @@ export default function RelatorioAbastecimento() {
   const primeiroDiaMes = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0];
 
   // Filtros
-  const [tipoPeriodo, setTipoPeriodo] = useState<"dia" | "periodo">(iniParam && iniParam !== fimParam ? "periodo" : "periodo");
-  const [dataDia, setDataDia] = useState(iniParam || today);
-  const [dataIni, setDataIni] = useState(iniParam || primeiroDiaMes);
-  const [dataFim, setDataFim] = useState(fimParam || today);
+  const [tipoPeriodo, setTipoPeriodo] = useNavState<"dia" | "periodo">("RelatorioAbastecimento.tipoPeriodo", iniParam && iniParam !== fimParam ? "periodo" : "periodo");
+  const [dataDia, setDataDia] = useNavState("RelatorioAbastecimento.dataDia", iniParam || today);
+  const [dataIni, setDataIni] = useNavState("RelatorioAbastecimento.dataIni", iniParam || primeiroDiaMes);
+  const [dataFim, setDataFim] = useNavState("RelatorioAbastecimento.dataFim", fimParam || today);
 
   // Seleção tipo → subtipo → frota (padrão do sistema)
-  const [tipoEquip, setTipoEquip] = useState("__todos__");
-  const [subtipoEquip, setSubtipoEquip] = useState("__todos__");
-  const [frotaSel, setFrotaSel] = useState("__todas__");
-  const [ogsFiltro, setOgsFiltro] = useState("");
-  const [consumoBusca, setConsumoBusca] = useState("");
-  const [consumoSortBy, setConsumoSortBy] = useState<ConsumoSortBy>("litros");
-  const [consumoSortDir, setConsumoSortDir] = useState<ConsumoSortDir>("desc");
+  const [tipoEquip, setTipoEquip] = useNavState("RelatorioAbastecimento.tipoEquip", "__todos__");
+  const [subtipoEquip, setSubtipoEquip] = useNavState("RelatorioAbastecimento.subtipoEquip", "__todos__");
+  const [frotaSel, setFrotaSel] = useNavState("RelatorioAbastecimento.frotaSel", "__todas__");
+  const [ogsFiltro, setOgsFiltro] = useNavState("RelatorioAbastecimento.ogsFiltro", "");
+  const [consumoBusca, setConsumoBusca] = useNavState("RelatorioAbastecimento.consumoBusca", "");
+  const [consumoSortBy, setConsumoSortBy] = useNavState<ConsumoSortBy>("RelatorioAbastecimento.consumoSortBy", "litros");
+  const [consumoSortDir, setConsumoSortDir] = useNavState<ConsumoSortDir>("RelatorioAbastecimento.consumoSortDir", "desc");
 
   // Dados auxiliares
   const [equipamentos, setEquipamentos] = useState<EquipamentoCadastro[]>([]);
@@ -277,6 +278,8 @@ export default function RelatorioAbastecimento() {
     setRows((data || []) as AbastecimentoRow[]);
     setLoading(false);
   };
+
+  useRefazerBusca(buscado, equipamentos.length > 0 && categorias.length > 0, carregar);
 
   const totalLitros = useMemo(() => rows.reduce((s, r) => s + (r.litros || 0), 0), [rows]);
 

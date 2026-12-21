@@ -1,3 +1,4 @@
+import { useEfeitoNaMudanca, useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -228,13 +229,13 @@ export default function ExportarProtheus() {
   const goBack = useSmartBack("/equipamentos");
   const { categorias, loading: loadingTipos } = useEquipamentoTipos();
 
-  const [tipoEquip, setTipoEquip] = useState(""); // categoria key: CAMINHOES, CARRETAS...
-  const [subtiposSelecionados, setSubtiposSelecionados] = useState<string[]>([]); // tipoValor[]
-  const [frota, setFrota] = useState("__todas__");
+  const [tipoEquip, setTipoEquip] = useNavState("ExportarProtheus.tipoEquip", ""); // categoria key: CAMINHOES, CARRETAS...
+  const [subtiposSelecionados, setSubtiposSelecionados] = useNavState<string[]>("ExportarProtheus.subtiposSelecionados", []); // tipoValor[]
+  const [frota, setFrota] = useNavState("ExportarProtheus.frota", "__todas__");
   const [frotas, setFrotas] = useState<string[]>([]);
   const [loadingFrotas, setLoadingFrotas] = useState(false);
-  const [dataInicio, setDataInicio] = useState("");
-  const [dataFim, setDataFim] = useState("");
+  const [dataInicio, setDataInicio] = useNavState("ExportarProtheus.dataInicio", "");
+  const [dataFim, setDataFim] = useNavState("ExportarProtheus.dataFim", "");
   const [loading, setLoading] = useState(false);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [loadingValidation, setLoadingValidation] = useState(false);
@@ -295,7 +296,7 @@ export default function ExportarProtheus() {
   };
 
   // ── Reseta cascata ao trocar categoria ──────────────────────────────────────
-  useEffect(() => {
+  useEfeitoNaMudanca(() => {
     setSubtiposSelecionados([]);
     setFrota("__todas__");
     setFrotas([]);
@@ -306,6 +307,8 @@ export default function ExportarProtheus() {
     setTotal(null);
   }, [tipoEquip]);
 
+  useEfeitoNaMudanca(() => { setFrota("__todas__"); }, [subtiposSelecionados]);
+
   // ── Carrega frotas após escolher subtipo(s) ────────────────────────────────
   useEffect(() => {
     if (!subtiposSelecionados.length) {
@@ -315,7 +318,6 @@ export default function ExportarProtheus() {
     }
 
     setLoadingFrotas(true);
-    setFrota("__todas__");
     setPreviewHeader(null);
     setPreviewRows(null);
     setKmaValidationRows(null);

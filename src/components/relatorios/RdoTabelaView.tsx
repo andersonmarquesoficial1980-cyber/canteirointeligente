@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useMemo, useState } from "react";
 import { FileSpreadsheet, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,7 @@ function horarioMaisComum(valores: (string | null | undefined)[]): string {
 export function RdoTabelaView({ ogs, ini, fim, rdoList, efetivoByRdoId }: Props) {
   const { canExport, loading: loadingCanExport } = useCanExport();
 
-  const [filtroEnc, setFiltroEnc] = useState("");
+  const [filtroEnc, setFiltroEnc] = useNavState("RdoTabelaView.filtroEnc", "");
 
   const todas = useMemo(() => {
     return [...rdoList]

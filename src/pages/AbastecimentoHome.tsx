@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { buildSaidaTerceirosComboioRow } from "@/lib/tanqueAbastecimento";
 import { useState, useEffect, useMemo } from "react";
 import { fmtNum } from "@/lib/fmt";
@@ -241,13 +242,13 @@ export default function AbastecimentoHome() {
   const [abastecimentos, setAbastecimentos] = useState<AbastecimentoRow[]>([]);
   const [reposicoes, setReposicoes] = useState<ReposicaoRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filtroFonte, setFiltroFonte] = useState("todas");
-  const [filtroFrota, setFiltroFrota] = useState("");
-  const [filtroDataInicio, setFiltroDataInicio] = useState("");
-  const [filtroDataFim, setFiltroDataFim] = useState("");
-  const [filtroTipoEquipamento, setFiltroTipoEquipamento] = useState("");
-  const [filtroOgs, setFiltroOgs] = useState("");
-  const [extratoComboioFrota, setExtratoComboioFrota] = useState("");
+  const [filtroFonte, setFiltroFonte] = useNavState("AbastecimentoHome.filtroFonte", "todas");
+  const [filtroFrota, setFiltroFrota] = useNavState("AbastecimentoHome.filtroFrota", "");
+  const [filtroDataInicio, setFiltroDataInicio] = useNavState("AbastecimentoHome.filtroDataInicio", "");
+  const [filtroDataFim, setFiltroDataFim] = useNavState("AbastecimentoHome.filtroDataFim", "");
+  const [filtroTipoEquipamento, setFiltroTipoEquipamento] = useNavState("AbastecimentoHome.filtroTipoEquipamento", "");
+  const [filtroOgs, setFiltroOgs] = useNavState("AbastecimentoHome.filtroOgs", "");
+  const [extratoComboioFrota, setExtratoComboioFrota] = useNavState("AbastecimentoHome.extratoComboioFrota", "");
   const [extratoRows, setExtratoRows] = useState<ExtratoReservatorioRow[]>([]);
   const [extratoSaldoAtual, setExtratoSaldoAtual] = useState(0);
   const [extratoLoading, setExtratoLoading] = useState(false);
@@ -269,8 +270,8 @@ export default function AbastecimentoHome() {
   const [isGestor, setIsGestor] = useState(false);
 
   // Filtro de visualização em Meus/Todos os Lançamentos (oculto por padrão)
-  const [lancFiltroDia, setLancFiltroDia] = useState("");
-  const [verTodos, setVerTodos] = useState(false);
+  const [lancFiltroDia, setLancFiltroDia] = useNavState("AbastecimentoHome.lancFiltroDia", "");
+  const [verTodos, setVerTodos] = useNavState("AbastecimentoHome.verTodos", false);
   const [tanqueSaldo, setTanqueSaldo] = useState<{ nome: string; saldo: number } | null>(null);
 
   // ── Modal edição ──

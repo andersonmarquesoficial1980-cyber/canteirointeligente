@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { StorageImage } from "@/components/StorageMedia";
 import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
@@ -43,8 +44,8 @@ export default function EquipamentoOcorrencias() {
   const [equipamentos, setEquipamentos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
-  const [busca, setBusca] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState("ABERTA");
+  const [busca, setBusca] = useNavState("EquipamentoOcorrencias.busca", "");
+  const [filtroStatus, setFiltroStatus] = useNavState("EquipamentoOcorrencias.filtroStatus", "ABERTA");
   const [profile, setProfile] = useState<any>(null);
 
   // Lixeirinha visível para superadmin e admins da empresa (depois de profile ser declarado)

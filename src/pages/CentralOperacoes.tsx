@@ -3,6 +3,7 @@
  * Rota: /relatorios/central-operacoes  (modo TV: botão TV → tela cheia + rotação automática)
  * Regras de cálculo: src/lib/centralOperacoes.ts (fonte única; não recalcular aqui).
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Download, Maximize2, Minimize2, Pause, Play, RefreshCw, Search } from "lucide-react";
@@ -110,18 +111,18 @@ export default function CentralOperacoes() {
   const [hoje, setHoje] = useState(toSaoPauloISODate());
   const [searchParams] = useSearchParams();
   const abaUrl = searchParams.get("aba");
-  const [aba, setAba] = useState<TabId>(TABS.some((t) => t.id === abaUrl) ? (abaUrl as TabId) : "hoje");
-  const [limiteEq, setLimiteEq] = useState(2);
-  const [limitePe, setLimitePe] = useState(4);
-  const [busca, setBusca] = useState("");
-  const [soAlertas, setSoAlertas] = useState(true);
-  const [incluirAdm, setIncluirAdm] = useState(false);
-  const [porObra, setPorObra] = useState(false);
-  const [porEquipe, setPorEquipe] = useState(true);
-  const [mostrarIsentos, setMostrarIsentos] = useState(false);
+  const [aba, setAba] = useNavState<TabId>("CentralOperacoes.aba", TABS.some((t) => t.id === abaUrl) ? (abaUrl as TabId) : "hoje");
+  const [limiteEq, setLimiteEq] = useNavState("CentralOperacoes.limiteEq", 2);
+  const [limitePe, setLimitePe] = useNavState("CentralOperacoes.limitePe", 4);
+  const [busca, setBusca] = useNavState("CentralOperacoes.busca", "");
+  const [soAlertas, setSoAlertas] = useNavState("CentralOperacoes.soAlertas", true);
+  const [incluirAdm, setIncluirAdm] = useNavState("CentralOperacoes.incluirAdm", false);
+  const [porObra, setPorObra] = useNavState("CentralOperacoes.porObra", false);
+  const [porEquipe, setPorEquipe] = useNavState("CentralOperacoes.porEquipe", true);
+  const [mostrarIsentos, setMostrarIsentos] = useNavState("CentralOperacoes.mostrarIsentos", false);
   const [tv, setTv] = useState(false);
   const [pausado, setPausado] = useState(false);
-  const [soManut, setSoManut] = useState(false);
+  const [soManut, setSoManut] = useNavState("CentralOperacoes.soManut", false);
   const raiz = useRef<HTMLDivElement>(null);
 
   const carregar = useCallback(async () => {

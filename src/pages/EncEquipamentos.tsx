@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -64,9 +65,9 @@ export default function EncEquipamentos() {
   const [diarios, setDiarios] = useState<DiarioEquip[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>("30d");
-  const [dataInicioCustom, setDataInicioCustom] = useState(daysAgoIso(29));
-  const [dataFimCustom, setDataFimCustom] = useState(todayIso());
+  const [periodPreset, setPeriodPreset] = useNavState<PeriodPreset>("EncEquipamentos.periodPreset", "30d");
+  const [dataInicioCustom, setDataInicioCustom] = useNavState("EncEquipamentos.dataInicioCustom", daysAgoIso(29));
+  const [dataFimCustom, setDataFimCustom] = useNavState("EncEquipamentos.dataFimCustom", todayIso());
 
   const { dataInicio, dataFim } = useMemo(() => {
     if (periodPreset === "all") return { dataInicio: "", dataFim: "" };

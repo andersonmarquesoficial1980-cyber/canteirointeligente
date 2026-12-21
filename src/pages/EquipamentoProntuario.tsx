@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { currentCompanyShort } from "@/config/company";
 import { StorageLink } from "@/components/StorageMedia";
 import { useState, useEffect, useRef } from "react";
@@ -37,7 +38,7 @@ export default function EquipamentoProntuario() {
   const [docs, setDocs] = useState<any[]>([]);
   const [manutencoes, setManutencoes] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [aba, setAba] = useState<"ficha" | "documentos" | "manutencoes">("ficha");
+  const [aba, setAba] = useNavState<"ficha" | "documentos" | "manutencoes">("EquipamentoProntuario.aba", "ficha");
 
   // Form documento
   const [showFormDoc, setShowFormDoc] = useState(false);

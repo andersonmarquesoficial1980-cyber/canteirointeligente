@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -1017,7 +1018,7 @@ export default function RelatorioRdo() {
   const [clienteNome, setClienteNome] = useState("");
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [excluindo, setExcluindo] = useState<string | null>(null);
-  const [visao, setVisao] = useState<"lista" | "tabela">("lista");
+  const [visao, setVisao] = useNavState<"lista" | "tabela">("RelatorioRdo.visao", "lista");
 
   useEffect(() => {
     const carregar = async () => {

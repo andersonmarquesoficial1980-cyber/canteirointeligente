@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import {
@@ -365,15 +366,15 @@ export default function ProgramacaoFerias() {
   const { isAdmin } = useIsAdmin();
   const [employees, setEmployees] = useState<EmployeeWithVacation[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busca, setBusca] = useState(buscaInicial);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [busca, setBusca] = useNavState("ProgramacaoFerias.busca", buscaInicial);
+  const [expandedId, setExpandedId] = useNavState<string | null>("ProgramacaoFerias.expandedId", null);
   const [modalEmp, setModalEmp] = useState<Employee | null>(null);
   const [editRecord, setEditRecord] = useState<VacationRecord | null>(null);
   const [manualEmp, setManualEmp] = useState<EmployeeWithVacation | null>(null);
   const [manualHistoryError, setManualHistoryError] = useState("");
   const [canManageHistory, setCanManageHistory] = useState(false);
-  const [filtro, setFiltro] = useState<"todos" | "pendente" | "vencido" | "coletiva" | "em_ferias" | "a_confirmar" | "sem_periodo" | "dar_ferias" | "programadas">(filtroInicial);
-  const [focoAplicado, setFocoAplicado] = useState(false);
+  const [filtro, setFiltro] = useNavState<"todos" | "pendente" | "vencido" | "coletiva" | "em_ferias" | "a_confirmar" | "sem_periodo" | "dar_ferias" | "programadas">("ProgramacaoFerias.filtro", filtroInicial);
+  const [focoAplicado, setFocoAplicado] = useNavState("ProgramacaoFerias.focoAplicado", false);
   const [currentUserId, setCurrentUserId] = useState<string>("");
   const [naoConfirmarRecordId, setNaoConfirmarRecordId] = useState<string | null>(null);
   const [naoConfirmarMotivo, setNaoConfirmarMotivo] = useState("");

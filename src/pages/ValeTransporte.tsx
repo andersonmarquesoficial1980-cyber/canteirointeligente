@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { supabase } from "@/integrations/supabase/client";
@@ -166,8 +167,8 @@ function CalculadoraTab({
   companyId: string | null;
 }) {
   const { toast } = useToast();
-  const [search, setSearch] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [search, setSearch] = useNavState("ValeTransporte.search", "");
+  const [selectedId, setSelectedId] = useNavState<string | null>("ValeTransporte.selectedId", null);
 
   const q = search.toLowerCase().trim();
   const filtered = q

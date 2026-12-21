@@ -1,3 +1,4 @@
+import { useSelecaoLembrada } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Plus, Building2, Users, ChevronRight, Clock, X, Settings, AlertCircle } from "lucide-react";
@@ -189,6 +190,8 @@ export default function SSTObrasIntegracao() {
     }
     setLoadingObras(false);
   }
+
+  useSelecaoLembrada("SSTObrasIntegracao", obraSelecionada, obras, abrirObra);
 
   async function abrirObra(obra: Obra) {
     setObraSelecionada(obra);

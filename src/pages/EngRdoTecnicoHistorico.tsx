@@ -1,4 +1,5 @@
 "use client";
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -27,10 +28,10 @@ export default function EngRdoTecnicoHistorico() {
   const hoje = new Date().toISOString().split("T")[0];
   const trintaDiasAtras = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
 
-  const [filtroOgs, setFiltroOgs] = useState("");
-  const [filtroStatus, setFiltroStatus] = useState("");
-  const [filtroInicio, setFiltroInicio] = useState(trintaDiasAtras);
-  const [filtroFim, setFiltroFim] = useState(hoje);
+  const [filtroOgs, setFiltroOgs] = useNavState("EngRdoTecnicoHistorico.filtroOgs", "");
+  const [filtroStatus, setFiltroStatus] = useNavState("EngRdoTecnicoHistorico.filtroStatus", "");
+  const [filtroInicio, setFiltroInicio] = useNavState("EngRdoTecnicoHistorico.filtroInicio", trintaDiasAtras);
+  const [filtroFim, setFiltroFim] = useNavState("EngRdoTecnicoHistorico.filtroFim", hoje);
 
   const inputCls = "h-9 rounded-xl border border-border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/40";
   const labelCls = "block text-xs font-semibold text-muted-foreground mb-1";

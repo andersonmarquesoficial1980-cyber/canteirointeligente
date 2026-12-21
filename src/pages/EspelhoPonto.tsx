@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { ArrowLeft, Calendar, Clock, MapPin, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -53,9 +54,9 @@ export default function EspelhoPonto() {
   const { profile } = useUserProfile();
 
   const [funcionarios, setFuncionarios] = useState<Funcionario[]>([]);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useNavState("EspelhoPonto.selectedId", "");
   const [registros, setRegistros] = useState<Registro[]>([]);
-  const [mes, setMes] = useState(() => {
+  const [mes, setMes] = useNavState("EspelhoPonto.mes", () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   });

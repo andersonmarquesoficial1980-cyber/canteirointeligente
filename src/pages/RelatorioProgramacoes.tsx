@@ -2,6 +2,7 @@
 // Visão gerencial: obras por equipe, por OGS, por período
 // Cruzamento programado vs executado (diários de equipamento)
 
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { loadEquipesOcultas, equipeVisivel } from "@/lib/equipesOcultas";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -86,12 +87,12 @@ export default function RelatorioProgramacoes() {
   const goBack = useSmartBack(origem === "gestao-frotas" ? "/gestao-frotas" : "/programador/programacao-noturna");
 
   // filtros
-  const [dataInicio, setDataInicio] = useState(primeiroDiaMes());
-  const [dataFim, setDataFim] = useState(hoje());
-  const [filtroEquipe, setFiltroEquipe] = useState("__todas__");
-  const [filtroStatus, setFiltroStatus] = useState("__todos__");
-  const [filtroTipo, setFiltroTipo] = useState("__todos__");
-  const [busca, setBusca] = useState("");
+  const [dataInicio, setDataInicio] = useNavState("RelatorioProgramacoes.dataInicio", primeiroDiaMes());
+  const [dataFim, setDataFim] = useNavState("RelatorioProgramacoes.dataFim", hoje());
+  const [filtroEquipe, setFiltroEquipe] = useNavState("RelatorioProgramacoes.filtroEquipe", "__todas__");
+  const [filtroStatus, setFiltroStatus] = useNavState("RelatorioProgramacoes.filtroStatus", "__todos__");
+  const [filtroTipo, setFiltroTipo] = useNavState("RelatorioProgramacoes.filtroTipo", "__todos__");
+  const [busca, setBusca] = useNavState("RelatorioProgramacoes.busca", "");
 
   // dados
   const [programacoes, setProgramacoes] = useState<Programacao[]>([]);

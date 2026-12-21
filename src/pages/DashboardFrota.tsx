@@ -3,6 +3,7 @@
  * Foco: Status da frota em tempo real, mais/menos usados, abastecimento.
  * Design: Dark theme para TV.
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useState, useCallback } from "react";
 import { toSaoPauloISODate } from "@/lib/date-local";
 import { useNavigate } from "react-router-dom";
@@ -52,7 +53,7 @@ export default function DashboardFrota({ embedded = false }: { embedded?: boolea
   const [diarios, setDiarios] = useState<any[]>([]);
   const [abast, setAbast] = useState<any[]>([]);
   const [ultAbast, setUltAbast] = useState<Record<string, { data: string; litros: number }>>({});
-  const [filtroTabela, setFiltroTabela] = useState<string>("todos");
+  const [filtroTabela, setFiltroTabela] = useNavState<string>("DashboardFrota.filtroTabela", "todos");
   const [maiUsados, setMaisUsados] = useState<{ frota: string; dias: number }[]>([]);
   const [lastUpdate, setLastUpdate] = useState(now());
   const [loading, setLoading] = useState(true);

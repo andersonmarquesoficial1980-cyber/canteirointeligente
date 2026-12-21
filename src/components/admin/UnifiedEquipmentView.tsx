@@ -1,4 +1,5 @@
 // CRITICAL CORE: Visão Unificada por Equipamento — Painel de Controle
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -65,13 +66,13 @@ export default function UnifiedEquipmentView() {
   const [comboioRefuelings, setComboioRefuelings] = useState<ComboioRefueling[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("fresadora");
-  const [dateFrom, setDateFrom] = useState(() => {
+  const [activeTab, setActiveTab] = useNavState("UnifiedEquipmentView.activeTab", "fresadora");
+  const [dateFrom, setDateFrom] = useNavState("UnifiedEquipmentView.dateFrom", () => {
     const d = new Date();
     d.setDate(d.getDate() - 30);
     return d.toISOString().split("T")[0];
   });
-  const [dateTo, setDateTo] = useState(() => new Date().toISOString().split("T")[0]);
+  const [dateTo, setDateTo] = useNavState("UnifiedEquipmentView.dateTo", () => new Date().toISOString().split("T")[0]);
   const [selectedDiary, setSelectedDiary] = useState<ConsolidatedRow | null>(null);
 
   // Fontes isoladas por empresa, período e páginas estáveis (o PostgREST trunca respostas grandes).

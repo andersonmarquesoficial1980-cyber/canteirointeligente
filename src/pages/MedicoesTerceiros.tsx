@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -54,9 +55,9 @@ export default function MedicoesTerceiros() {
   const [profile, setProfile] = useState<any>(null);
 
   // Busca
-  const [frota, setFrota] = useState("");
-  const [dataInicio, setDataInicio] = useState("");
-  const [dataFim, setDataFim] = useState("");
+  const [frota, setFrota] = useNavState("MedicoesTerceiros.frota", "");
+  const [dataInicio, setDataInicio] = useNavState("MedicoesTerceiros.dataInicio", "");
+  const [dataFim, setDataFim] = useNavState("MedicoesTerceiros.dataFim", "");
   const [equipamento, setEquipamento] = useState<any>(null);
 
   // Dados do período

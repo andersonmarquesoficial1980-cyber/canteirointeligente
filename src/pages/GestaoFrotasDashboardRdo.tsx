@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { loadEquipesOcultas, equipeVisivel } from "@/lib/equipesOcultas";
 import { useNavigate } from "react-router-dom";
@@ -262,23 +263,23 @@ export default function GestaoFrotasDashboardRdo() {
   const { trail, goTo } = useNavigationTrail({ label: "Dashboard RDO Frotas" });
 
   // Período — padrão: esta semana
-  const [periodo, setPeriodo] = useState<Periodo>("semana");
-  const [dataIni, setDataIni] = useState(inicioSemana());
-  const [dataFim, setDataFim] = useState(hoje());
-  const [customIni, setCustomIni] = useState(inicioSemana());
-  const [customFim, setCustomFim] = useState(hoje());
+  const [periodo, setPeriodo] = useNavState<Periodo>("GestaoFrotasDashboardRdo.periodo", "semana");
+  const [dataIni, setDataIni] = useNavState("GestaoFrotasDashboardRdo.dataIni", inicioSemana());
+  const [dataFim, setDataFim] = useNavState("GestaoFrotasDashboardRdo.dataFim", hoje());
+  const [customIni, setCustomIni] = useNavState("GestaoFrotasDashboardRdo.customIni", inicioSemana());
+  const [customFim, setCustomFim] = useNavState("GestaoFrotasDashboardRdo.customFim", hoje());
 
   // Snapshot vs período completo
-  const [modoSnapshot, setModoSnapshot] = useState(true);
-  const [mostraSemRdo, setMostraSemRdo] = useState(false);
+  const [modoSnapshot, setModoSnapshot] = useNavState("GestaoFrotasDashboardRdo.modoSnapshot", true);
+  const [mostraSemRdo, setMostraSemRdo] = useNavState("GestaoFrotasDashboardRdo.mostraSemRdo", false);
 
   // Sidebar
-  const [modoVis, setModoVis] = useState<ModoVis>("tipo");
-  const [chipSel, setChipSel] = useState("todos");
-  const [subChipSel, setSubChipSel] = useState("todos");
+  const [modoVis, setModoVis] = useNavState<ModoVis>("GestaoFrotasDashboardRdo.modoVis", "tipo");
+  const [chipSel, setChipSel] = useNavState("GestaoFrotasDashboardRdo.chipSel", "todos");
+  const [subChipSel, setSubChipSel] = useNavState("GestaoFrotasDashboardRdo.subChipSel", "todos");
 
   // Busca
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("GestaoFrotasDashboardRdo.busca", "");
 
   // Dados
   const [allRows, setAllRows] = useState<RdoRow[]>([]);

@@ -1,7 +1,8 @@
+import { useNavState } from "@/hooks/useNavState";
 import { currentCompanyShort } from "@/config/company";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ClipboardCopy, Loader2 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useSmartBack } from "@/hooks/useSmartBack";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,22 +24,22 @@ const teamOf = (e: Employee) => e.equipe?.trim() || "Sem equipe";
 const todaySP = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
 export default function RefeicoesHome() {
-  const navigate = useNavigate();
+  const goBack = useSmartBack("/");
   const { profile, loading: loadingProfile } = useUserProfile();
   const { permissions, loading: loadingPermissions } = usePermissions();
   const { isSuperAdmin, loading: loadingModules } = useCompanyModules();
   const { toast } = useToast();
   const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
   const [selectedCompany, setSelectedCompany] = useState("");
-  const [date, setDate] = useState(todaySP);
-  const [view, setView] = useState<"pedido" | "relatorio">("pedido");
-  const [shift, setShift] = useState<"diurno" | "noturno">("diurno");
+  const [date, setDate] = useNavState("RefeicoesHome.date", todaySP);
+  const [view, setView] = useNavState<"pedido" | "relatorio">("RefeicoesHome.view", "pedido");
+  const [shift, setShift] = useNavState<"diurno" | "noturno">("RefeicoesHome.shift", "diurno");
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [order, setOrder] = useState<Order | null>(null);
   const [people, setPeople] = useState<Person[]>([]);
   const [selected, setSelected] = useState<string[]>([]);
-  const [teamFilter, setTeamFilter] = useState("Todas");
-  const [query, setQuery] = useState("");
+  const [teamFilter, setTeamFilter] = useNavState("RefeicoesHome.teamFilter", "Todas");
+  const [query, setQuery] = useNavState("RefeicoesHome.query", "");
   const [delivered, setDelivered] = useState("");
   const [note, setNote] = useState("");
   const [loading, setLoading] = useState(true);
@@ -155,7 +156,7 @@ export default function RefeicoesHome() {
   return <main className="mx-auto max-w-6xl space-y-5 p-4 md:p-8">
     <ProgramacoesDoDia companyId={companyId} />
     <header className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" onClick={() => navigate(-1)}><ArrowLeft className="mr-2 h-4 w-4" />Voltar</Button>
+      <Button variant="outline" onClick={goBack}><ArrowLeft className="mr-2 h-4 w-4" />Voltar</Button>
       <div><h1 className="text-2xl font-bold">Controle de Refeições</h1><p className="text-sm text-muted-foreground">Solicitação diária por funcionário, equipe e turno</p></div>
     </header>
     <nav aria-label="Seções de refeições" className="flex gap-2"><Button variant={view === "pedido" ? "default" : "outline"} onClick={() => setView("pedido")}>Pedido do dia</Button><Button variant={view === "relatorio" ? "default" : "outline"} onClick={() => { if (!dirty || window.confirm("Descartar seleção não salva?")) setView("relatorio"); }}>Relatórios</Button></nav>

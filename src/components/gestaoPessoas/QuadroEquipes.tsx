@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   DndContext, DragOverlay, MeasuringStrategy, MouseSensor, TouchSensor, closestCorners, pointerWithin, rectIntersection, useDraggable, useDroppable, useSensor, useSensors,
@@ -356,7 +357,7 @@ function Coluna({ coluna, ogsInfo, onEditarOgs, custo, custoRotulo, resumo, semD
 export default function QuadroEquipes({ pessoas, catalogo, busca, podeMover, movendoId, custoDe, statusVisual, onMover, onAbrir, ocultas, onAlternarColuna, onMostrarTodas, avisoPreferencia, ordem, larguras, onOrdem, onLargura, onLarguraTodas, onRestaurarLayout, layoutPersonalizado, modoCards, ordemCards, onModoCards, onOrdemCards, pendencias: pendenciasProp, onPendencia, resumoColuna, onConfirmarRetorno, rotulos: rotulosProp, vagasColuna, onVaga, ogsColuna, onEditarOgs }: Props) {
   const R: Rotulos = { ...ROTULOS_PESSOAS, ...rotulosProp };
   const pendencias = useMemo(() => pendenciasProp ?? {}, [pendenciasProp]);
-  const [soPendencia, setSoPendencia] = useState(false);
+  const [soPendencia, setSoPendencia] = useNavState("QuadroEquipes.soPendencia", false);
   const colunasBase = useMemo(
     () => montarColunas(pessoas, catalogo, busca, soPendencia ? (p) => (pendencias[p.id]?.length ?? 0) > 0 : undefined),
     [pessoas, catalogo, busca, soPendencia, pendencias],

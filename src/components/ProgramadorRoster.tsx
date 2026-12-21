@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,12 +49,12 @@ function RosterFilterChips({ label, allLabel, options, value, disabled, onChange
 
 /** The full master catalog is filtered first; only rendering is paged. */
 export function ProgramadorRoster({ kind, people, equipment, teams, saving, error, initialSelectedId, onSavePerson, onSaveEquipment, onSavePrice, onDirtyChange, pinnedTeams, onPin, onUnpin, onPresent, pinsError }: Props) {
-  const [search, setSearch] = useState("");
-  const [role, setRole] = useState("");
-  const [type, setType] = useState("");
-  const [team, setTeam] = useState("");
-  const [status, setStatus] = useState("");
-  const [sort, setSort] = useState<"asc" | "desc">("asc");
+  const [search, setSearch] = useNavState(`ProgramadorRoster.${kind}.search`, "");
+  const [role, setRole] = useNavState(`ProgramadorRoster.${kind}.role`, "");
+  const [type, setType] = useNavState(`ProgramadorRoster.${kind}.type`, "");
+  const [team, setTeam] = useNavState(`ProgramadorRoster.${kind}.team`, "");
+  const [status, setStatus] = useNavState(`ProgramadorRoster.${kind}.status`, "");
+  const [sort, setSort] = useNavState<"asc" | "desc">(`ProgramadorRoster.${kind}.sort`, "asc");
   const [visibleCount, setVisibleCount] = useState(40);
   const [selectedId, setSelectedId] = useState<string | null>(initialSelectedId || null);
   const [teamDraft, setTeamDraft] = useState("");

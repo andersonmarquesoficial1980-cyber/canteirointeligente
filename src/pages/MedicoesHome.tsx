@@ -2,6 +2,7 @@
  * WF Medições — Fechamento de medição de equipamentos terceirizados
  * Rota: /medicoes
  */
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -67,7 +68,7 @@ function DesktopMedicoesHeader({ goBack, onExport, canExport }: { goBack: () => 
 export default function MedicoesHome() {
   const navigate = useNavigate();
   const isDesktop = useDesktopWorkspace();
-  const goBack = useSmartBack("/medicoes");
+  const goBack = useSmartBack("/");
 
   // Período padrão: mês atual
   const hoje = new Date();
@@ -75,9 +76,9 @@ export default function MedicoesHome() {
   const mesAtual = String(hoje.getMonth() + 1).padStart(2, "0");
   const lastDay = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
 
-  const [ini, setIni] = useState(`${anoAtual}-${mesAtual}-01`);
-  const [fim, setFim] = useState(`${anoAtual}-${mesAtual}-${String(lastDay).padStart(2, "0")}`);
-  const [fornecedorSel, setFornecedorSel] = useState("");
+  const [ini, setIni] = useNavState("MedicoesHome.ini", `${anoAtual}-${mesAtual}-01`);
+  const [fim, setFim] = useNavState("MedicoesHome.fim", `${anoAtual}-${mesAtual}-${String(lastDay).padStart(2, "0")}`);
+  const [fornecedorSel, setFornecedorSel] = useNavState("MedicoesHome.fornecedorSel", "");
   const [fornecedores, setFornecedores] = useState<string[]>([]);
   const [equipamentos, setEquipamentos] = useState<any[]>([]);
   const [diarios, setDiarios] = useState<any[]>([]);
@@ -138,6 +139,8 @@ export default function MedicoesHome() {
     setExpandido(exp);
     setLoading(false);
   };
+
+  useRefazerBusca(buscou, true, buscar);
 
   // Organizar diários por frota e por data
   const diariosPorFrota = useMemo(() => {

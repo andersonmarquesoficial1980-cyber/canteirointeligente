@@ -1,3 +1,4 @@
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState } from "react";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
@@ -128,9 +129,9 @@ function exportarPdf(dataIni: string, dataFim: string, rows: NfConcretoRow[]) {
 export default function RelatorioNotasFiscaisConcreto() {
   const goBack = useSmartBack("/relatorios");
   const { profile } = useUserProfile();
-  const [ogs, setOgs] = useState("");
-  const [dataIni, setDataIni] = useState("");
-  const [dataFim, setDataFim] = useState("");
+  const [ogs, setOgs] = useNavState("RelatorioNotasFiscaisConcreto.ogs", "");
+  const [dataIni, setDataIni] = useNavState("RelatorioNotasFiscaisConcreto.dataIni", "");
+  const [dataFim, setDataFim] = useNavState("RelatorioNotasFiscaisConcreto.dataFim", "");
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<NfConcretoRow[]>([]);
   const [searched, setSearched] = useState(false);
@@ -221,6 +222,8 @@ export default function RelatorioNotasFiscaisConcreto() {
       setLoading(false);
     }
   };
+
+  useRefazerBusca(searched, !!profile?.company_id, buscar);
 
   return (
     <div className="min-h-screen bg-background">

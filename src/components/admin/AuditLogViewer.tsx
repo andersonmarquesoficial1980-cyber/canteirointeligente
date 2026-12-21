@@ -2,6 +2,7 @@
  * AuditLogViewer — Logs de auditoria no Painel de Controle
  * Mostra quem fez o quê e quando
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Search, RefreshCw, ChevronDown, ChevronUp } from "lucide-react";
@@ -32,10 +33,10 @@ function fmtDateTime(d: string) {
 export function AuditLogViewer() {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busca, setBusca] = useState("");
-  const [filtroAcao, setFiltroAcao] = useState("");
+  const [busca, setBusca] = useNavState("AuditLogViewer.busca", "");
+  const [filtroAcao, setFiltroAcao] = useNavState("AuditLogViewer.filtroAcao", "");
   const [expandido, setExpandido] = useState<string | null>(null);
-  const [pagina, setPagina] = useState(0);
+  const [pagina, setPagina] = useNavState("AuditLogViewer.pagina", 0);
   const POR_PAGINA = 50;
 
   const carregar = async () => {

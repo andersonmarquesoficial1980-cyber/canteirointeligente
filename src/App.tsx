@@ -16,6 +16,7 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import OfflineIndicator from "@/components/OfflineIndicator";
 import { ImpersonationBanner } from "@/components/ImpersonationBanner";
 import { useAuth } from "@/hooks/useAuth";
+import { NavMemoryProvider } from "@/hooks/useNavState";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useOfflineSync } from "@/hooks/useOfflineSync";
 import { useCompanyModules } from "@/hooks/useCompanyModules";
@@ -677,7 +678,9 @@ const App = () => {
             syncing={syncing}
             lastSync={lastSync}
           />
-          <AppRoutes />
+          <NavMemoryProvider>
+            <AppRoutes />
+          </NavMemoryProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

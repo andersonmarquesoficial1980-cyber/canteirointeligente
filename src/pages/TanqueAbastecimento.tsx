@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Loader2, Fuel, Trash2 } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
@@ -49,7 +50,7 @@ export default function TanqueAbastecimento() {
   const [searchParams] = useSearchParams();
   const abaInicial = searchParams.get("aba");
   const abaFixa = ABAS.some((a) => a.id === abaInicial);
-  const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.id === abaInicial) ? (abaInicial as Aba) : "saida");
+  const [aba, setAba] = useNavState<Aba>("TanqueAbastecimento.aba", ABAS.some((a) => a.id === abaInicial) ? (abaInicial as Aba) : "saida");
   const [loading, setLoading] = useState(true);
   const [salvando, setSalvando] = useState(false);
   const [reload, setReload] = useState(0);

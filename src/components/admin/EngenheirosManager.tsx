@@ -3,6 +3,7 @@
  * "Engenheiro responsável" do RDO.
  * Usa a tabela employees (is_engenheiro flag). Sem banco duplicado.
  */
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useCallback } from "react";
 import { Search, Loader2, HardHat, Check } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -18,7 +19,7 @@ interface Funcionario {
 
 export default function EngenheirosManager() {
   const [todos, setTodos] = useState<Funcionario[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useNavState("EngenheirosManager.busca", "");
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState<string | null>(null);
   const { toast } = useToast();

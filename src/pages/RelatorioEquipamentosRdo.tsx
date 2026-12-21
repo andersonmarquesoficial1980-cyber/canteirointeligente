@@ -1,3 +1,4 @@
+import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -190,15 +191,15 @@ export default function RelatorioEquipamentosRdo() {
   const { profile } = useUserProfile();
   const { categorias } = useEquipamentoTipos();
   
-  const [filterType, setFilterType] = useState<FilterType>("frota");
-  const [frota, setFrota] = useState("");
-  const [tipoEquip, setTipoEquip] = useState(""); // categoria key
-  const [subtipoEquip, setSubtipoEquip] = useState("");
+  const [filterType, setFilterType] = useNavState<FilterType>("RelatorioEquipamentosRdo.filterType", "frota");
+  const [frota, setFrota] = useNavState("RelatorioEquipamentosRdo.frota", "");
+  const [tipoEquip, setTipoEquip] = useNavState("RelatorioEquipamentosRdo.tipoEquip", ""); // categoria key
+  const [subtipoEquip, setSubtipoEquip] = useNavState("RelatorioEquipamentosRdo.subtipoEquip", "");
   const [equipamentosCadastro, setEquipamentosCadastro] = useState<EquipamentoCadastro[]>([]);
-  const [obra, setObra] = useState("");
-  const [encarregado, setEncarregado] = useState("");
-  const [dataIni, setDataIni] = useState("");
-  const [dataFim, setDataFim] = useState("");
+  const [obra, setObra] = useNavState("RelatorioEquipamentosRdo.obra", "");
+  const [encarregado, setEncarregado] = useNavState("RelatorioEquipamentosRdo.encarregado", "");
+  const [dataIni, setDataIni] = useNavState("RelatorioEquipamentosRdo.dataIni", "");
+  const [dataFim, setDataFim] = useNavState("RelatorioEquipamentosRdo.dataFim", "");
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<ResultRow[]>([]);
   const [searched, setSearched] = useState(false);
@@ -582,6 +583,8 @@ export default function RelatorioEquipamentosRdo() {
       setLoading(false);
     }
   };
+
+  useRefazerBusca(searched, !!profile?.company_id && (filterType !== "frota" || (equipamentosCadastro.length > 0 && categorias.length > 0)), buscar);
 
   const getFilterLabel = (): string => {
     switch (filterType) {

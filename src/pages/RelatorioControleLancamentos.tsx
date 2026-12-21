@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
@@ -378,16 +379,16 @@ export default function RelatorioControleLancamentos() {
   const ultimoDia   = toLocalISODate(hoje);
   const hojeISO = ultimoDia;
 
-  const [aba, setAba]           = useState<"usuario" | "equipamento">("equipamento");
-  const [dataIni, setDataIni]   = useState(primeiroDia);
-  const [dataFim, setDataFim]   = useState(ultimoDia);
+  const [aba, setAba]           = useNavState<"usuario" | "equipamento">("RelatorioControleLancamentos.aba", "equipamento");
+  const [dataIni, setDataIni]   = useNavState("RelatorioControleLancamentos.dataIni", primeiroDia);
+  const [dataFim, setDataFim]   = useNavState("RelatorioControleLancamentos.dataFim", ultimoDia);
   const [loadedRange, setLoadedRange] = useState({ start: primeiroDia, end: ultimoDia });
-  const [busca, setBusca]       = useState("");
-  const [tipoFiltro, setTipoFiltro]           = useState("");
-  const [apenasSemlancamento, setApenasSemlancamento] = useState(false);
-  const [apenasPendentes, setApenasPendentes] = useState(false);
-  const [apenasRetro, setApenasRetro] = useState(false);
-  const [ordem, setOrdem]       = useState<"pendencias" | "az">("pendencias");
+  const [busca, setBusca]       = useNavState("RelatorioControleLancamentos.busca", "");
+  const [tipoFiltro, setTipoFiltro]           = useNavState("RelatorioControleLancamentos.tipoFiltro", "");
+  const [apenasSemlancamento, setApenasSemlancamento] = useNavState("RelatorioControleLancamentos.apenasSemlancamento", false);
+  const [apenasPendentes, setApenasPendentes] = useNavState("RelatorioControleLancamentos.apenasPendentes", false);
+  const [apenasRetro, setApenasRetro] = useNavState("RelatorioControleLancamentos.apenasRetro", false);
+  const [ordem, setOrdem]       = useNavState<"pendencias" | "az">("RelatorioControleLancamentos.ordem", "pendencias");
   const [loading, setLoading]   = useState(false);
   const [fetchError, setFetchError] = useState("");
   const [diarios, setDiarios]   = useState<DiarioRow[]>([]);
@@ -396,7 +397,7 @@ export default function RelatorioControleLancamentos() {
   const [todasFrotas, setTodasFrotas]     = useState<EquipMeta[]>([]);
   const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
   const [modal, setModal] = useState<{ titulo: string; rows: DiarioRow[] } | null>(null);
-  const [selKey, setSelKey] = useState<string>("");
+  const [selKey, setSelKey] = useNavState<string>("RelatorioControleLancamentos.selKey", "");
   const [cfgAberta, setCfgAberta] = useState(false);
   const [cfgBusca, setCfgBusca] = useState("");
 

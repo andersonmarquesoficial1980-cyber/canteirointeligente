@@ -4,6 +4,7 @@
  * Fonte única: employees (origem PROPRIO) + posição de hoje (férias/afastados/alocação temporária) do Quadro Pessoas.
  * Salário fica oculto; só admin vê, e só depois de marcar "Mostrar salário".
  */
+import { useNavState } from "@/hooks/useNavState";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Minimize2, Search, Users, Briefcase, X } from "lucide-react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
@@ -66,10 +67,10 @@ export default function ReuniaoPessoas() {
   const [erro, setErro] = useState("");
   const [atualizadoEm, setAtualizadoEm] = useState<Date | null>(null);
 
-  const [visao, setVisao] = useState<Visao>("funcao");
-  const [grupo, setGrupo] = useState<string>("__todos__");
-  const [filtroSitu, setFiltroSitu] = useState<"todos" | Situ | "sem_rdo">("todos");
-  const [busca, setBusca] = useState("");
+  const [visao, setVisao] = useNavState<Visao>("ReuniaoPessoas.visao", "funcao");
+  const [grupo, setGrupo] = useNavState<string>("ReuniaoPessoas.grupo", "__todos__");
+  const [filtroSitu, setFiltroSitu] = useNavState<"todos" | Situ | "sem_rdo">("ReuniaoPessoas.filtroSitu", "todos");
+  const [busca, setBusca] = useNavState("ReuniaoPessoas.busca", "");
   const [mostrarSalario, setMostrarSalario] = useState(false);
   const [fichaId, setFichaId] = useState<string | null>(null);
   const [editObsId, setEditObsId] = useState<string | null>(null);

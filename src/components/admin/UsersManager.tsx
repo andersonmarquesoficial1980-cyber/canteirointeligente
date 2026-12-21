@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -62,7 +63,7 @@ export default function UsersManager({ limitado = false, podeResetarSenha = fals
   const [impersonating, setImpersonating] = useState<string | null>(null);
   const [togglingExport, setTogglingExport] = useState<string | null>(null);
   const [showInactive, setShowInactive] = useState(false);
-  const [buscaUsuario, setBuscaUsuario] = useState("");
+  const [buscaUsuario, setBuscaUsuario] = useNavState("UsersManager.buscaUsuario", "");
   const [showPwd, setShowPwd] = useState(false);
   const [showEditPwd, setShowEditPwd] = useState(false);
   const [resetando, setResetando] = useState<any | null>(null);

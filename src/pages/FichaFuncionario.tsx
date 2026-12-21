@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { StorageImage, StorageLink } from "@/components/StorageMedia";
 /**
  * FichaFuncionario — Prontuário completo do funcionário
@@ -441,7 +442,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
   const [historico, setHistorico] = useState<HistoricoItem[]>([]);
   const [documentos, setDocumentos] = useState<Documento[]>([]);
   const [loading, setLoading] = useState(true);
-  const [aba, setAba] = useState<"cadastro" | "documentos" | "ponto" | "vt" | "custos" | "historico" | "ferias" | "pendencias">(searchParams.get("aba") === "ferias" ? "ferias" : "cadastro");
+  const [aba, setAba] = useNavState<"cadastro" | "documentos" | "ponto" | "vt" | "custos" | "historico" | "ferias" | "pendencias">(`FichaFuncionario.aba.${id}`, searchParams.get("aba") === "ferias" ? "ferias" : "cadastro");
   const [editando, setEditando] = useState(false);
   const [form, setForm] = useState<Partial<Funcionario>>({});
   const [salvando, setSalvando] = useState(false);

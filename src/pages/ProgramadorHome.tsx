@@ -1,4 +1,5 @@
 // WF Programador — Gestão de equipes, funcionários e equipamentos
+import { useEfeitoNaMudanca, useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Users, Wrench, Calendar, CalendarDays, Save, Users2, Truck, Building2, Columns3 } from "lucide-react";
@@ -96,6 +97,7 @@ interface Frota { id: string; frota: string; tipo: string; categoria_rdo?: strin
 interface Ogs { ogs_number: string; client_name: string; location_address: string; }
 
 type Aba = "equipes" | "funcionarios" | "equipamentos" | "quadro_pessoas" | "quadro_frotas";
+const ABAS_PROGRAMADOR: Aba[] = ["equipes", "funcionarios", "equipamentos", "quadro_pessoas", "quadro_frotas"];
 type ModoFunc = "status" | "transferencia" | "admissao" | "demissao";
 type ModoEquip = "status" | "transferencia";
 
@@ -120,14 +122,23 @@ type ApplySummary = {
 
 export default function ProgramadorHome() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const origem = searchParams.get("origem") || "";
   const goBack = useSmartBack(origem === "gestao-frotas" ? "/gestao-frotas" : "/");
   const origemQuery = origem ? `?origem=${encodeURIComponent(origem)}` : "";
   const { toast } = useToast();
   const { profile } = useUserProfile();
   const companyId = profile?.company_id || null;
-  const [aba, setAba] = useState<Aba>("equipes");
+  // Cada aba é uma página: fica na URL (atualizar mantém) e entra no histórico (Voltar retorna à aba anterior).
+  const abaUrl = searchParams.get("aba") as Aba | null;
+  const aba: Aba = abaUrl && ABAS_PROGRAMADOR.includes(abaUrl) ? abaUrl : "equipes";
+  const setAba = (nova: Aba) => {
+    if (nova === aba) return;
+    const params = new URLSearchParams(searchParams);
+    if (nova === "equipes") params.delete("aba");
+    else params.set("aba", nova);
+    setSearchParams(params);
+  };
   const [saving, setSaving] = useState(false);
 
   // Dados de referência
@@ -138,7 +149,7 @@ export default function ProgramadorHome() {
 
   // Form: Programação de equipe
   const [progData, setProgData] = useState(new Date().toISOString().split("T")[0]);
-  const [progEquipe, setProgEquipe] = useState("");
+  const [progEquipe, setProgEquipe] = useNavState("ProgramadorHome.progEquipe", "");
   const [progOgs, setProgOgs] = useState("");
   const [progRua, setProgRua] = useState("");
   const [progCliente, setProgCliente] = useState("");
@@ -159,13 +170,13 @@ export default function ProgramadorHome() {
   const [forceIntegracaoOverride, setForceIntegracaoOverride] = useState(false);
   const [forceReason, setForceReason] = useState("");
   const [lastApplySummary, setLastApplySummary] = useState<ApplySummary | null>(null);
-  const [funcSearch, setFuncSearch] = useState("");
-  const [equipSearch, setEquipSearch] = useState("");
-  const [onlyChangedFunc, setOnlyChangedFunc] = useState(false);
-  const [onlyChangedEquip, setOnlyChangedEquip] = useState(false);
-  const [filterFuncStatus, setFilterFuncStatus] = useState("TODOS");
-  const [filterEquipStatus, setFilterEquipStatus] = useState("TODOS");
-  const [modoOperacaoNoturna, setModoOperacaoNoturna] = useState(false);
+  const [funcSearch, setFuncSearch] = useNavState("ProgramadorHome.funcSearch", "");
+  const [equipSearch, setEquipSearch] = useNavState("ProgramadorHome.equipSearch", "");
+  const [onlyChangedFunc, setOnlyChangedFunc] = useNavState("ProgramadorHome.onlyChangedFunc", false);
+  const [onlyChangedEquip, setOnlyChangedEquip] = useNavState("ProgramadorHome.onlyChangedEquip", false);
+  const [filterFuncStatus, setFilterFuncStatus] = useNavState("ProgramadorHome.filterFuncStatus", "TODOS");
+  const [filterEquipStatus, setFilterEquipStatus] = useNavState("ProgramadorHome.filterEquipStatus", "TODOS");
+  const [modoOperacaoNoturna, setModoOperacaoNoturna] = useNavState("ProgramadorHome.modoOperacaoNoturna", false);
   const [modoReuniao, setModoReuniao] = useState(false);
   const [presentationKind, setPresentationKind] = useState<"equipes" | "funcionarios" | "equipamentos">("equipes");
   const [presentationTeam, setPresentationTeam] = useState("");
@@ -178,6 +189,7 @@ export default function ProgramadorHome() {
     return () => document.body.removeAttribute("data-presentation");
   }, [modoReuniao]);
   const [rosterDirty, setRosterDirty] = useState(false);
+  useEfeitoNaMudanca(() => { setRosterDirty(false); }, [aba]);
   const [showAdmission, setShowAdmission] = useState(false);
   const [cadastrosLoading, setCadastrosLoading] = useState(false);
   const [cadastrosError, setCadastrosError] = useState("");
@@ -558,7 +570,7 @@ export default function ProgramadorHome() {
     setForceReason("");
   }, [progData, progPeriodo, progOgs, progEquipe]);
 
-  useEffect(() => {
+  useEfeitoNaMudanca(() => {
     setFuncSearch("");
     setEquipSearch("");
     setOnlyChangedFunc(false);

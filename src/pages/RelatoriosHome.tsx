@@ -1,3 +1,4 @@
+import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -97,23 +98,27 @@ export default function RelatoriosHome() {
   }, [shouldRestoreFromQuery]);
 
   // Cascata de seleção — restaura do sessionStorage ao montar
-  const [step, setStep] = useState<"tipo" | "subtipo" | "frota_ogs" | "periodo">(
+  const [step, setStep] = useNavState<"tipo" | "subtipo" | "frota_ogs" | "periodo">(
+    "RelatoriosHome.step",
     (saved.step as any) || "tipo"
   );
-  const [tipoRel, setTipoRel] = useState(saved.tipoRel || "");
-  const [tipoEquip, setTipoEquip] = useState(saved.tipoEquip || "");
-  const [frotaSelecionada, setFrotaSelecionada] = useState(
+  const [tipoRel, setTipoRel] = useNavState("RelatoriosHome.tipoRel", saved.tipoRel || "");
+  const [tipoEquip, setTipoEquip] = useNavState("RelatoriosHome.tipoEquip", saved.tipoEquip || "");
+  const [frotaSelecionada, setFrotaSelecionada] = useNavState<string>(
+    "RelatoriosHome.frotaSelecionada",
     saved.frotaSelecionada || (saved.tipoRel !== "rdo" ? (saved.frotaOgs || "") : "")
   );
-  const [ogsSelecionada, setOgsSelecionada] = useState(
+  const [ogsSelecionada, setOgsSelecionada] = useNavState<string>(
+    "RelatoriosHome.ogsSelecionada",
     saved.ogsSelecionada || (saved.tipoRel === "rdo" ? (saved.frotaOgs || "") : "")
   );
-  const [tipoPeriodo, setTipoPeriodo] = useState<"dia" | "periodo">(
+  const [tipoPeriodo, setTipoPeriodo] = useNavState<"dia" | "periodo">(
+    "RelatoriosHome.tipoPeriodo",
     (saved.tipoPeriodo as any) || "dia"
   );
-  const [dataDia, setDataDia] = useState(saved.dataDia || toLocalISODate());
-  const [dataIni, setDataIni] = useState(saved.dataIni || "");
-  const [dataFim, setDataFim] = useState(saved.dataFim || "");
+  const [dataDia, setDataDia] = useNavState("RelatoriosHome.dataDia", saved.dataDia || toLocalISODate());
+  const [dataIni, setDataIni] = useNavState("RelatoriosHome.dataIni", saved.dataIni || "");
+  const [dataFim, setDataFim] = useNavState("RelatoriosHome.dataFim", saved.dataFim || "");
   const alvoSelecionado = tipoRel === "rdo" ? ogsSelecionada : frotaSelecionada;
 
   // Dados dinâmicos
@@ -210,7 +215,7 @@ export default function RelatoriosHome() {
 
   useEffect(() => {
     if (tipoRel !== "equipamento") return;
-    if (!tipoEquip) return;
+    if (!tipoEquip || !tiposEquip.length) return; // cadastros ainda carregando
     if (tiposEquip.includes(tipoEquip)) return;
 
     setTipoEquip("");
