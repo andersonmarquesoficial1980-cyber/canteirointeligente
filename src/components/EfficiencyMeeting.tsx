@@ -118,9 +118,9 @@ export function EfficiencyMeeting({ companyId, mode = "equipes", teams, people, 
           options={costOptions} hidden={hiddenCostCenters} storageKey={shortcutKey("centros")}
           onToggle={toggle(setHiddenCostCenters)} onReset={() => setHiddenCostCenters([])} />
         <p className="border-t border-border/60 pt-1 text-xs text-muted-foreground" aria-label="Indicadores do filtro atual">
-          {mode !== "equipamentos" && <span>Pessoas no filtro <strong className="text-foreground tabular-nums">{view.people.length}</strong></span>}
+          {mode !== "equipamentos" && <span>Pessoas no filtro <strong className="text-operational-value tabular-nums">{view.people.length}</strong></span>}
           {mode === "equipes" && " · "}
-          {mode !== "funcionarios" && <span>Equipamentos no filtro <strong className="text-foreground tabular-nums">{view.equipment.length}</strong></span>}
+          {mode !== "funcionarios" && <span>Equipamentos no filtro <strong className="text-operational-value tabular-nums">{view.equipment.length}</strong></span>}
         </p>
       </div>
       <div className="min-w-0 space-y-2" data-testid="presentation-content" style={{ zoom: `${zoom}%` }}>

@@ -137,7 +137,7 @@ export default function CentrosCustoManager() {
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">{centros.length} centro(s) de custo</p>
+      <p className="text-xs text-operational-neutral">{centros.length} centro(s) de custo</p>
 
       <div className="space-y-2">
         {centros.length === 0 ? (

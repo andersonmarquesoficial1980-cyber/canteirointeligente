@@ -1190,16 +1190,16 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
       <div data-testid="resumo-status" className="divide-y rounded-lg border text-sm">
         <p className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-3 py-1.5">
           <span className="w-28 shrink-0 text-xs font-bold uppercase tracking-wide text-muted-foreground">Lançamento</span>
-          <span>Enviados <strong>{fmtNum(kpis.enviados)}</strong></span>
-          <span>Rascunhos <strong>{fmtNum(kpis.rascunhos)}</strong></span>
-          <span>Com chuva <strong>{fmtNum(kpis.comChuva)}</strong></span>
-          <span>Conformidade dos equipamentos <strong>{fmtNum(kpis.percConformeEquip, 1)}%</strong></span>
+          <span>Enviados <strong className="text-operational-value">{fmtNum(kpis.enviados)}</strong></span>
+          <span>Rascunhos <strong className="text-operational-value">{fmtNum(kpis.rascunhos)}</strong></span>
+          <span>Com chuva <strong className="text-operational-value">{fmtNum(kpis.comChuva)}</strong></span>
+          <span>Conformidade dos equipamentos <strong className="text-operational-value">{fmtNum(kpis.percConformeEquip, 1)}%</strong></span>
         </p>
         <p className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 px-3 py-1.5">
           <span className="w-28 shrink-0 text-xs font-bold uppercase tracking-wide text-muted-foreground">Sem produção</span>
-          <span><strong>{fmtNum(kpis.semProducao)}</strong> RDOs</span>
-          <span data-testid="resumo-sem-producao" className="text-muted-foreground">{kpis.folgasFeriados} folga/feriado · {kpis.outrosMotivosSemProducao} outros motivos</span>
-          <span>Base/Volume: <strong>{fmtNum(kpis.volumeM3, 1)} m³</strong></span>
+          <span><strong className="text-operational-value">{fmtNum(kpis.semProducao)}</strong> RDOs</span>
+          <span data-testid="resumo-sem-producao" className="text-operational-neutral">{kpis.folgasFeriados} folga/feriado · {kpis.outrosMotivosSemProducao} outros motivos</span>
+          <span>Base/Volume: <strong className="text-operational-value">{fmtNum(kpis.volumeM3, 1)} m³</strong></span>
         </p>
       </div>
       <div data-testid="chips-operacionais" className="flex flex-wrap gap-1.5">
@@ -1235,8 +1235,8 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
                 {linhasComparativo.map(l => (
                   <tr key={l.titulo} className="border-t">
                     <td className="py-0.5 pr-2">{l.titulo}</td>
-                    <td className="py-0.5 pr-2 font-bold">{fmtNum(l.c.atual, l.frac)}</td>
-                    <td className="py-0.5 pr-2 text-muted-foreground">{fmtNum(l.c.anterior, l.frac)}</td>
+                    <td className="text-operational-value py-0.5 pr-2 font-bold">{fmtNum(l.c.atual, l.frac)}</td>
+                    <td className="py-0.5 pr-2 text-operational-neutral">{fmtNum(l.c.anterior, l.frac)}</td>
                     <td className="py-0.5"><DeltaPill delta={l.c.delta} perc={l.c.perc} invert={l.invert} /></td>
                   </tr>
                 ))}
@@ -1272,7 +1272,7 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
           {sel("Equipe", fUsina.equipe, v => setFUsina(f => ({ ...f, equipe: v })), distintos(r => r.equipe))}
           {sel("OGS", fUsina.ogs, v => setFUsina(f => ({ ...f, ogs: v })), distintos(r => r.ogs_number))}
           {sel("Situação", fUsina.situacao, v => setFUsina(f => ({ ...f, situacao: v })), ["Atendeu", "Não atendeu", "Sem avaliação"])}
-          <span className="text-xs text-muted-foreground">{lista.length} de {listaBase.length}</span>
+          <span className="text-xs text-operational-neutral">{lista.length} de {listaBase.length}</span>
           {ativo && <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setFUsina({ usina: "", equipe: "", ogs: "", situacao: "" })}>Limpar filtros</Button>}
         </div>
       );
@@ -1287,7 +1287,7 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
           {sel("Intensidade", fClima.intensidade, v => setFClima(f => ({ ...f, intensidade: v })), [...new Set(listaBase.map(r => r.intensidade_chuva || "Não informada"))].sort((a, b) => a.localeCompare(b, "pt-BR")))}
           {sel("Equipe", fClima.equipe, v => setFClima(f => ({ ...f, equipe: v })), distintos(r => r.equipe))}
           {sel("OGS", fClima.ogs, v => setFClima(f => ({ ...f, ogs: v })), distintos(r => r.ogs_number))}
-          <span className="text-xs text-muted-foreground">{lista.length} de {listaBase.length}</span>
+          <span className="text-xs text-operational-neutral">{lista.length} de {listaBase.length}</span>
           {ativo && <Button type="button" variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => setFClima({ equipe: "", ogs: "", situacao: "", intensidade: "" })}>Limpar filtros</Button>}
         </div>
       );
@@ -1608,7 +1608,7 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
           <input aria-label="Busca na fila" value={buscaFila} onChange={e => setBuscaFila(e.target.value)} placeholder="Obra ou responsável" className="mt-0.5 h-9 w-full rounded-lg border px-2 text-sm text-foreground" />
         </label>
       </div>
-      <p className="shrink-0 text-sm text-muted-foreground" data-testid="total-fila-validacao">{filaFiltrada.length} pendentes no total · {validacoesPendentes.reduce((s, p) => s + p.pendentes.length, 0)} vinculados · {monitoramento.unassigned.length} sem identificação por ID. {dataFim < ENGINEERING_VALIDATION_START ? "Não há fila de validação antes do marco de 17/07/2026." : `RDOs de ${fmtDate(inicioFila)} até ${fmtDate(dataFim)}.`}</p>
+      <p className="shrink-0 text-sm text-operational-neutral" data-testid="total-fila-validacao">{filaFiltrada.length} pendentes no total · {validacoesPendentes.reduce((s, p) => s + p.pendentes.length, 0)} vinculados · {monitoramento.unassigned.length} sem identificação por ID. {dataFim < ENGINEERING_VALIDATION_START ? "Não há fila de validação antes do marco de 17/07/2026." : `RDOs de ${fmtDate(inicioFila)} até ${fmtDate(dataFim)}.`}</p>
       <Interpretar>
         <p>Somente RDOs visíveis ao seu acesso; "mais antigo" indica a data do RDO, não a data do envio para validação. Esta tabela não avalia validações já concluídas.</p>
         {monitoramento.unassigned.length > 0 && <p>{monitoramento.unassigned.length} pendentes sem engenheiro identificado por perfil de usuário — conferir vínculo antes de cobrar alguém.</p>}
@@ -1739,7 +1739,7 @@ export default function RelatorioRdoTecnicoDashboard({ modo = "obra" }: { modo?:
           <span className="line-clamp-2 text-xs font-bold leading-tight text-muted-foreground" title="Cada serviço na sua própria produção; nada é somado entre serviços diferentes.">Produção em m² (por serviço)</span>
           <div className="mt-0.5 space-y-0.5 text-xs text-indigo-700">
             {[["Fresagem", kpis.fresagemM2], ["RAP espumado", kpis.rapM2], ["Geogrelha", kpis.geogrelhaM2]].map(([nome, v]) => (
-              <div key={nome as string} className="flex items-baseline justify-between gap-2"><span className="text-muted-foreground">{nome}</span><strong className="text-sm">{pronto ? fmtNum(v as number, 1) : "—"}</strong></div>
+              <div key={nome as string} className="flex items-baseline justify-between gap-2"><span className="text-muted-foreground">{nome}</span><strong className="text-sm text-operational-value">{pronto ? fmtNum(v as number, 1) : "—"}</strong></div>
             ))}
           </div>
         </div>
@@ -1933,7 +1933,7 @@ function KpiCard({
         <Icon className={`hidden h-4 w-4 shrink-0 sm:block ${cor}`} />
       </div>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-        <p className="text-xl font-black leading-tight text-foreground">{valor}</p>
+        <p className="text-xl font-black leading-tight text-operational-value">{valor}</p>
         {delta != null && deltaPct !== undefined ? <span className="hidden sm:inline-flex"><DeltaPill delta={delta} perc={deltaPct} invert={invert} /></span> : null}
       </div>
       {subtitulo != null ? <p className="whitespace-normal text-xs leading-tight text-muted-foreground">{subtitulo}</p> : null}

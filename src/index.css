@@ -20,6 +20,7 @@
     /* Indicadores operacionais mantêm o azul original (#155EEF) em qualquer tema. */
     --operational: 219.91 87.20% 50.98%;
     --operational-neutral: 210.81 18.41% 39.41%;
+    --operational-value: 205.71 43.21% 15.88%;
 
     --secondary: 204.00 45.45% 97.84%;
     --secondary-foreground: 0 0% 30%;
@@ -89,6 +90,13 @@
 }
 
 @layer utilities {
+  .operational-badge {
+    --primary: var(--operational);
+    --foreground: var(--operational-value);
+    --secondary: 210 25% 96%;
+    --border: 210 20% 90%;
+  }
+
   .text-gradient {
     color: hsl(var(--foreground));
   }

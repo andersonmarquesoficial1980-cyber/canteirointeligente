@@ -177,7 +177,7 @@ export default function ManutencaoDocumentos() {
                     {doc.numero_documento && <p className="text-xs text-muted-foreground">Nº {doc.numero_documento}</p>}
                     <div className="flex gap-3 mt-1 text-xs">
                       {doc.data_vencimento && (
-                        <span className={vencido ? "text-red-600 font-bold" : alerta ? "text-orange-600 font-semibold" : "text-muted-foreground"}>
+                        <span className={vencido ? "text-red-600 font-bold" : alerta ? "text-orange-600 font-semibold" : "text-operational-neutral"}>
                           Vence: {fmtDate(doc.data_vencimento)} {vencido ? "⛔ VENCIDO" : alerta ? `(${dias} dias)` : ""}
                         </span>
                       )}

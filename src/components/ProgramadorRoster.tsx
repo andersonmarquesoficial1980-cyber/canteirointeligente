@@ -134,7 +134,7 @@ export function ProgramadorRoster({ kind, people, equipment, teams, saving, erro
     <section className="space-y-3" aria-label={kind === "funcionarios" ? "Lista de funcionários" : "Lista de equipamentos"}>
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div><h2 className="text-lg font-bold">{kind === "funcionarios" ? "Funcionários" : "Equipamentos"}</h2>
-          <p className="text-xs text-muted-foreground">{rows.length} de {kind === "funcionarios" ? people.length : equipment.length} registros · Cadastro central · Clique em Gerenciar para alterar equipe, status{kind === "equipamentos" ? " ou valor mensal" : ""}.</p></div>
+          <p className="text-xs text-operational-neutral">{rows.length} de {kind === "funcionarios" ? people.length : equipment.length} registros · Cadastro central · Clique em Gerenciar para alterar equipe, status{kind === "equipamentos" ? " ou valor mensal" : ""}.</p></div>
         {onPresent && <Button type="button" variant="outline" size="sm" disabled={saving || busy || dirty || !!error}
           onClick={() => onPresent(team === "__sem__" ? "__sem_equipe__" : team)}>Apresentar lista</Button>}
       </div>

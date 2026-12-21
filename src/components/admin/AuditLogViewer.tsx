@@ -109,7 +109,7 @@ export function AuditLogViewer() {
       ) : (
         <div className="space-y-1.5">
           {filtrados.map(log => {
-            const acao = ACAO_CONFIG[log.acao] || { label: log.acao, cor: "bg-muted text-muted-foreground border-border" };
+            const acao = ACAO_CONFIG[log.acao] || { label: log.acao, cor: "bg-muted text-operational-neutral border-border" };
             const tabelaLabel = TABELA_LABEL[log.tabela] || log.tabela;
             const isExpanded = expandido === log.id;
             const temDetalhes = log.dados_antes || log.dados_depois;
@@ -165,7 +165,7 @@ export function AuditLogViewer() {
 
       {/* Paginação */}
       <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">{filtrados.length} registro{filtrados.length !== 1 ? "s" : ""}</p>
+        <p className="text-xs text-operational-neutral">{filtrados.length} registro{filtrados.length !== 1 ? "s" : ""}</p>
         <div className="flex gap-2">
           <button
             disabled={pagina === 0}

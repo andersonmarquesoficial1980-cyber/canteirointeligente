@@ -192,7 +192,7 @@ function DetalheFalha({ falha, companyId, userId, podeEditar, onClose, onChanged
         </DialogHeader>
         <div className="space-y-4">
           {falha.descricao && <p className="text-sm">{falha.descricao}</p>}
-          {falha.status === "cancelada" && <p className="text-sm text-muted-foreground">Falha cancelada{falha.motivo_cancelamento ? `: ${falha.motivo_cancelamento}` : ""}.</p>}
+          {falha.status === "cancelada" && <p className="text-sm text-operational-neutral">Falha cancelada{falha.motivo_cancelamento ? `: ${falha.motivo_cancelamento}` : ""}.</p>}
 
           {falha.status !== "cancelada" && (
             <section className="space-y-2">

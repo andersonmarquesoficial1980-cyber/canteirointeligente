@@ -388,7 +388,7 @@ export default function VisualizarRdo() {
                       ))}
                       <tr className="bg-muted/40 font-bold">
                         <td colSpan={3} className="p-2 border border-border text-right">TOTAL</td>
-                        <td className="p-2 border border-border text-right">{totalTon.toFixed(2)}</td>
+                        <td className="text-operational-value p-2 border border-border text-right">{totalTon.toFixed(2)}</td>
                         <td className="p-2 border border-border" />
                       </tr>
                     </tbody>
@@ -424,7 +424,7 @@ export default function VisualizarRdo() {
                       ))}
                       <tr className="bg-muted/40 font-bold">
                         <td colSpan={2} className="p-2 border border-border text-right">TOTAL</td>
-                        <td className="p-2 border border-border text-right">{totalM3Concreto.toFixed(2)}</td>
+                        <td className="text-operational-value p-2 border border-border text-right">{totalM3Concreto.toFixed(2)}</td>
                         <td className="p-2 border border-border" colSpan={2} />
                       </tr>
                     </tbody>
@@ -481,7 +481,7 @@ export default function VisualizarRdo() {
                         })}
                       <tr className="bg-muted/40 font-bold">
                         <td colSpan={isInfra ? 5 : 4} className="p-2 border border-border text-right">TOTAL</td>
-                        <td className="p-2 border border-border text-right">{totalArea.toFixed(2)}</td>
+                        <td className="text-operational-value p-2 border border-border text-right">{totalArea.toFixed(2)}</td>
                         <td colSpan={isInfra ? 2 : 4} className="p-2 border border-border" />
                       </tr>
                     </tbody>
@@ -533,7 +533,7 @@ export default function VisualizarRdo() {
                       })}
                       <tr className="bg-blue-100/70 font-bold">
                         <td colSpan={9} className="p-2 border border-blue-200 text-right">TOTAL ÁREA</td>
-                        <td className="p-2 border border-blue-200 text-right">{totalAreaSinalizacao.toFixed(2)}</td>
+                        <td className="text-operational-value p-2 border border-blue-200 text-right">{totalAreaSinalizacao.toFixed(2)}</td>
                       </tr>
                     </tbody>
                   </table>

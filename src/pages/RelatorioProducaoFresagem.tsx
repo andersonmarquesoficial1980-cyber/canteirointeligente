@@ -339,11 +339,11 @@ export default function RelatorioProducaoFresagem() {
                 <div className="text-sm">
                   <p className="font-bold text-operational">{resumo.total} conferência{resumo.total !== 1 ? "s" : ""} de fresagem</p>
                   <p className="text-xs text-muted-foreground">
-                    RDO: <strong>{fmtNum(resumo.areaRdo)} m²</strong> · Diário: <strong>{fmtNum(resumo.areaDiario)} m²</strong> ·
-                    Diferença: <strong>{fmtDif(resumo.areaDiario - resumo.areaRdo)} m²</strong>
+                    RDO: <strong className="text-operational-neutral">{fmtNum(resumo.areaRdo)} m²</strong> · Diário: <strong className="text-operational-neutral">{fmtNum(resumo.areaDiario)} m²</strong> ·
+                    Diferença: <strong className="text-operational-neutral">{fmtDif(resumo.areaDiario - resumo.areaRdo)} m²</strong>
                     <br />
-                    Volume RDO: <strong>{fmtNum(resumo.volumeRdo)} m³</strong> · Diário: <strong>{fmtNum(resumo.volumeDiario)} m³</strong> ·
-                    Diferença: <strong>{fmtDif(resumo.volumeDiario - resumo.volumeRdo)} m³</strong>
+                    Volume RDO: <strong className="text-operational-neutral">{fmtNum(resumo.volumeRdo)} m³</strong> · Diário: <strong className="text-operational-neutral">{fmtNum(resumo.volumeDiario)} m³</strong> ·
+                    Diferença: <strong className="text-operational-neutral">{fmtDif(resumo.volumeDiario - resumo.volumeRdo)} m³</strong>
                     {filtrosTexto && <> · Filtros: {filtrosTexto}</>}
                   </p>
                 </div>

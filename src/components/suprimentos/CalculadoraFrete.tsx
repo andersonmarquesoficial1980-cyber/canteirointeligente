@@ -239,7 +239,7 @@ export function CalculadoraFrete() {
                     ? "Usar a frota própria gera uma economia de:" 
                     : "Pagar o frete gera uma economia de:"}
                 </p>
-                <p className="text-2xl font-bold">
+                <p className="text-operational-value text-2xl font-bold">
                   {"R$ " + fmtNum(resultado.diferenca, 2)}
                 </p>
               </div>

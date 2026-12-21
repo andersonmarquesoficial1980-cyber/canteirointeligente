@@ -368,15 +368,15 @@ export default function UnifiedEquipmentView() {
                               {row.diary.meter_initial ?? "—"}
                             </span>
                           </TableCell>
-                          <TableCell className="text-xs text-right">{row.diary.meter_final ?? "—"}</TableCell>
-                          <TableCell className="text-xs text-right font-medium">{row.totalM2 > 0 ? row.totalM2.toFixed(1) : "—"}</TableCell>
-                          <TableCell className="text-xs text-right font-medium">{row.totalM3 > 0 ? row.totalM3.toFixed(2) : "—"}</TableCell>
+                          <TableCell className="text-xs text-operational-value text-right">{row.diary.meter_final ?? "—"}</TableCell>
+                          <TableCell className="text-xs text-operational-value text-right font-medium">{row.totalM2 > 0 ? row.totalM2.toFixed(1) : "—"}</TableCell>
+                          <TableCell className="text-xs text-operational-value text-right font-medium">{row.totalM3 > 0 ? row.totalM3.toFixed(2) : "—"}</TableCell>
                           <TableCell className="text-xs text-right">
-                            <span className={`font-medium ${row.dieselReported > 0 ? "text-foreground" : "text-muted-foreground"}`}>
+                            <span className={`font-medium ${row.dieselReported > 0 ? "text-operational-value" : "text-operational-neutral"}`}>
                               {row.dieselReported > 0 ? row.dieselReported.toFixed(1) : "—"}
                             </span>
                           </TableCell>
-                          <TableCell className="text-xs text-right font-medium">
+                          <TableCell className="text-xs text-operational-value text-right font-medium">
                             {row.dieselComboio > 0 ? row.dieselComboio.toFixed(1) : "—"}
                           </TableCell>
                         </TableRow>
@@ -388,18 +388,18 @@ export default function UnifiedEquipmentView() {
                 {/* Totals row */}
                 <div className="px-4 py-3 border-t border-border bg-secondary/30 flex flex-wrap gap-4 text-xs font-bold">
                   <span className="text-muted-foreground">Totais:</span>
-                  <span className="text-foreground">
+                  <span className="text-operational-value">
                     <Ruler className="w-3 h-3 inline mr-1" />
                     {consolidatedRows.reduce((s, r) => s + r.totalM2, 0).toFixed(1)} m²
                   </span>
-                  <span className="text-foreground">
+                  <span className="text-operational-value">
                     {consolidatedRows.reduce((s, r) => s + r.totalM3, 0).toFixed(2)} m³
                   </span>
-                  <span className="text-foreground">
+                  <span className="text-operational-value">
                     <Fuel className="w-3 h-3 inline mr-1" />
                     Diário: {consolidatedRows.reduce((s, r) => s + r.dieselReported, 0).toFixed(1)} L
                   </span>
-                  <span className="text-foreground">Comboio: {comboioTotal.toFixed(1)} L</span>
+                  <span className="text-operational-value">Comboio: {comboioTotal.toFixed(1)} L</span>
                   <span className="text-muted-foreground font-normal">Fontes separadas; não somar sem conciliar.</span>
                 </div>
               </div>

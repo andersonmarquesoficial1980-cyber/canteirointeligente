@@ -989,7 +989,7 @@ export default function OrcamentosHome() {
 
             <div className="rounded-md border px-3 py-2 text-sm bg-muted/30">
               <div className="text-xs text-muted-foreground">Funções com base calculada</div>
-              <div className="font-bold text-lg">{custosMaoDeObraAgregados.length}</div>
+              <div className="text-operational-value font-bold text-lg">{custosMaoDeObraAgregados.length}</div>
               <div className="text-[11px] text-muted-foreground mt-1">
                 Ao selecionar uma função em Mão de obra, o custo diário é sugerido automaticamente.
               </div>
@@ -1002,11 +1002,11 @@ export default function OrcamentosHome() {
           <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="rounded-md border px-3 py-2 bg-muted/20">
               <div className="text-xs text-muted-foreground">Funcionários na base filtrada</div>
-              <div className="font-bold text-lg">{resumoBaseCusto.totalFuncionarios}</div>
+              <div className="text-operational-value font-bold text-lg">{resumoBaseCusto.totalFuncionarios}</div>
             </div>
             <div className="rounded-md border px-3 py-2 bg-muted/20">
               <div className="text-xs text-muted-foreground">Custo total da base filtrada</div>
-              <div className="font-bold text-lg">{toMoney(resumoBaseCusto.total)}</div>
+              <div className="text-operational-value font-bold text-lg">{toMoney(resumoBaseCusto.total)}</div>
             </div>
             <div className="rounded-md border px-3 py-2 bg-muted/20">
               <div className="text-xs text-muted-foreground">Competência ativa</div>
@@ -1226,19 +1226,19 @@ export default function OrcamentosHome() {
           <CardContent className="grid grid-cols-1 md:grid-cols-4 gap-3 pb-0">
             <div className="rounded-md border px-3 py-2 bg-background">
               <div className="text-xs text-muted-foreground">Total de pessoas (soma quantidades)</div>
-              <div className="font-bold text-lg">{resumoGeralEquipe.totalPessoas}</div>
+              <div className="text-operational-value font-bold text-lg">{resumoGeralEquipe.totalPessoas}</div>
             </div>
             <div className="rounded-md border px-3 py-2 bg-background">
               <div className="text-xs text-muted-foreground">Qtd de funções</div>
-              <div className="font-bold text-lg">{resumoGeralEquipe.qtdFuncoes}</div>
+              <div className="text-operational-value font-bold text-lg">{resumoGeralEquipe.qtdFuncoes}</div>
             </div>
             <div className="rounded-md border px-3 py-2 bg-background">
               <div className="text-xs text-muted-foreground">Custo total mão de obra</div>
-              <div className="font-bold text-lg">{toMoney(resumoGeralEquipe.custoTotalMaoDeObra)}</div>
+              <div className="text-operational-value font-bold text-lg">{toMoney(resumoGeralEquipe.custoTotalMaoDeObra)}</div>
             </div>
             <div className="rounded-md border px-3 py-2 bg-background">
               <div className="text-xs text-muted-foreground">Custo médio por função</div>
-              <div className="font-bold text-lg">{toMoney(resumoGeralEquipe.custoMedioPorFuncao)}</div>
+              <div className="text-operational-value font-bold text-lg">{toMoney(resumoGeralEquipe.custoMedioPorFuncao)}</div>
             </div>
           </CardContent>
           <CardContent className="space-y-2">

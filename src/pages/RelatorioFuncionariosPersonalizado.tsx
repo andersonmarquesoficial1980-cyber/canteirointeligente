@@ -544,7 +544,7 @@ export default function RelatorioFuncionariosPersonalizado() {
                   {groupedByCheckin.map((group) => (
                     <div key={group.key} className="border rounded-md p-2">
                       <p className="text-xs font-bold">{group.label}</p>
-                      <p className="text-xs text-muted-foreground">{group.rows.length} colaborador(es)</p>
+                      <p className="text-xs text-operational-neutral">{group.rows.length} colaborador(es)</p>
                     </div>
                   ))}
                 </div>

@@ -213,7 +213,7 @@ export default function EquipesManager() {
                   <Users className="w-4 h-4 text-primary shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="font-bold text-sm">{equipe.nome}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-operational-neutral">
                       {equipe.responsavel ? `Resp.: ${equipe.responsavel}` : "Sem responsável"}
                       {equipe.centro_custo ? ` · CC: ${equipe.centro_custo}` : ""}
                       {` · ${membrosEquipe.length} funcionário(s)`}

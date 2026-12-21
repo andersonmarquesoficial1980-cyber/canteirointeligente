@@ -593,7 +593,7 @@ export default function QuadroEquipes({ pessoas, catalogo, busca, podeMover, mov
                                   if (modoCards === "manual") onOrdemCards(chaveColuna(d), [...d.pessoas.map((x) => x.id), p.id]);
                                 }}>
                                   <span className="flex-1 truncate uppercase">{d.nome}</span>
-                                  <span className="ml-2 text-[11px] text-muted-foreground">{d.pessoas.length}</span>
+                                  <span className="ml-2 text-[11px] text-operational-neutral">{d.pessoas.length}</span>
                                 </ContextMenuItem>
                               ))}
                             </ContextMenuSubContent>

@@ -196,7 +196,7 @@ export default function RefeicoesRelatorio({ companyId }: { companyId: string })
     {data && report && <>
       <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
         {[["Solicitadas", report.requested], ["Entregues (turno)", formatQuantity(report.delivered)], ["Diferença (entregues)", formatQuantity(report.difference)], ["Aguardando entrega", report.pending], ["Pedidos em rascunho", report.drafts]].map(([label, value]) =>
-          <Card key={label}><CardContent className="pt-5"><p className="text-sm text-muted-foreground">{label}</p><strong className="text-2xl">{value}</strong></CardContent></Card>) }
+          <Card key={label}><CardContent className="pt-5"><p className="text-sm text-muted-foreground">{label}</p><strong className="text-2xl text-operational-value">{value}</strong></CardContent></Card>) }
       </div>
       <p className="text-sm text-muted-foreground">Período carregado: {brMealDate(data.from)} a {brMealDate(data.to)}. Rascunhos não contam como solicitadas; pedidos fechados sem entrega não entram na diferença. {team !== "Todas" && "Entrega por equipe não registrada: entregues e diferença ficam em branco."}</p>
       <Card><CardHeader><div className="flex flex-wrap items-center justify-between gap-2"><CardTitle>Pedidos ({report.entries.length})</CardTitle><div className="flex gap-2">

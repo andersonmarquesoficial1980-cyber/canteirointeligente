@@ -183,7 +183,7 @@ export default function DashboardChecklists() {
             <div className="min-w-[220px] flex-1"><span className="rdo-label">Buscar</span><Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="equipamento, responsável, OGS…" className="h-10" /></div>
             <ExportButton variant="outline" size="sm" className="gap-2" disabled={filtradas.length === 0} onClick={exportarCsv}><Download className="w-4 h-4" /> CSV</ExportButton>
           </div>
-          <p className="text-xs text-muted-foreground">{filtradas.length} checklist(s) · {fmtData(ini)} a {fmtData(fim)}{filtradas.length > LIMITE_TABELA ? ` · mostrando os ${LIMITE_TABELA} mais recentes (o CSV traz todos)` : ""}</p>
+          <p className="text-xs text-operational-neutral">{filtradas.length} checklist(s) · {fmtData(ini)} a {fmtData(fim)}{filtradas.length > LIMITE_TABELA ? ` · mostrando os ${LIMITE_TABELA} mais recentes (o CSV traz todos)` : ""}</p>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead><tr className="text-left text-muted-foreground"><th className="pr-3 pb-1">Data</th><th className="pr-3">Origem</th><th className="pr-3">Turno</th><th className="pr-3">Equipamento / Referência</th><th className="pr-3">Responsável</th><th className="pr-3">OGS</th><th className="pr-3">Itens</th><th>Resultado</th></tr></thead>

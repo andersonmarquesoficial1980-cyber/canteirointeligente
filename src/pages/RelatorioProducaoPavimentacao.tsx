@@ -463,7 +463,7 @@ export default function RelatorioProducaoPavimentacao() {
                       {rows.length} linha{rows.length !== 1 ? "s" : ""} encontrada{rows.length !== 1 ? "s" : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Área total: <strong>{fmtNum(totalArea)} m²</strong>
+                      Área total: <strong className="text-operational-neutral">{fmtNum(totalArea)} m²</strong>
                       {semMaquina > 0 && <> &nbsp;·&nbsp; <span className="font-semibold text-amber-700">⚠ {semMaquina} linha{semMaquina !== 1 ? "s" : ""} sem fresadora/vibro no RDO</span></>}
                       {filtrosTexto && <> &nbsp;·&nbsp; Filtros: {filtrosTexto}</>}
                     </p>
@@ -525,7 +525,7 @@ export default function RelatorioProducaoPavimentacao() {
                               <td className="px-3 py-2 border-b border-border/50 text-muted-foreground max-w-[160px] truncate" title={r.local || ""}>{r.local || "-"}</td>
                               <td className="px-3 py-2 border-b border-border/50 font-medium">{r.tipo_servico || "-"}</td>
                               <td
-                                className={`px-3 py-2 border-b border-border/50 whitespace-nowrap font-semibold ${maquinaNaoInformada(r.tipo_servico, r.maquinas) ? "bg-amber-50 text-amber-800" : r.maquina_tipo === null ? "text-muted-foreground" : ""}`}
+                                className={`px-3 py-2 border-b border-border/50 whitespace-nowrap font-semibold ${maquinaNaoInformada(r.tipo_servico, r.maquinas) ? "bg-amber-50 text-amber-800" : r.maquina_tipo === null ? "text-operational-neutral" : ""}`}
                                 title={r.maquina_tipo === null
                                   ? "BGS e Rachão: sem máquina nesta coluna"
                                   : r.maquinas.length

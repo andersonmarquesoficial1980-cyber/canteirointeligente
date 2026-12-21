@@ -263,7 +263,7 @@ export default function RelatorioNotasFiscaisConcreto() {
         {searched && !loading && (
           <div className="space-y-2">
             <div className="flex items-center justify-between px-1">
-              <p className="text-xs text-muted-foreground">{rows.length} nota(s) encontrada(s)</p>
+              <p className="text-xs text-operational-neutral">{rows.length} nota(s) encontrada(s)</p>
               {rows.length > 0 && <p className="text-sm font-bold text-operational">Total: {fmtNum(totalM3)} m³</p>}
             </div>
 

@@ -124,7 +124,7 @@ export default function RelatorioDivergenciasRdoDiarios({ embedded = false }: { 
       </div>
     </section>
     {loaded && <section className="space-y-3">
-      <p className="text-xs text-muted-foreground">Exibindo {visible.length} de {rows.length} indícios. Cruzamento por empresa, data, OGS, turno e frota. Nome do operador conferido por texto exato; confira abreviações e diários ainda não enviados.</p>
+      <p className="text-xs text-operational-neutral">Exibindo {visible.length} de {rows.length} indícios. Cruzamento por empresa, data, OGS, turno e frota. Nome do operador conferido por texto exato; confira abreviações e diários ainda não enviados.</p>
       {!visible.length ? <p className="p-5 rounded-xl border text-sm">Nenhuma divergência encontrada para os filtros. Isso não comprova que todos os lançamentos foram realizados.</p> :
       <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm"><thead className="bg-muted/50"><tr>{["Data", "Situação", "OGS / Turno", "Frota", "Operador", "Encarregado", "Conferir"].map(col => <th key={col} className="text-left p-3 whitespace-nowrap">{col}</th>)}</tr></thead><tbody>{visible.map((row, index) => <tr key={`${row.kind}-${row.rdoId}-${row.diaryId}-${row.frota}-${index}`} className="border-t align-top">
         <td className="p-3 whitespace-nowrap">{fmt(row.date)}</td><td className="p-3 font-medium">{TITLES[row.kind]}<p className="font-normal text-xs text-muted-foreground mt-1">{row.detail}</p></td>

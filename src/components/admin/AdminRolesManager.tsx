@@ -230,7 +230,7 @@ export function AdminRolesManager() {
                         </TableCell>
                         <TableCell>
                           {role.active ? (
-                            <Badge variant="default">Ativo</Badge>
+                            <Badge variant="default" className="operational-badge">Ativo</Badge>
                           ) : (
                             <Badge variant="destructive">Inativo</Badge>
                           )}

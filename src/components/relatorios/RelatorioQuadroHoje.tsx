@@ -149,13 +149,13 @@ export default function RelatorioQuadroHoje({ companyId }: { companyId: string }
 
       {!carregando && !erro && (
         <div className="space-y-3">
-          <p className="text-xs text-muted-foreground px-1">{filtradas.length} pessoa(s) em {blocos.length} equipe(s)</p>
+          <p className="text-xs text-operational-neutral px-1">{filtradas.length} pessoa(s) em {blocos.length} equipe(s)</p>
           {blocos.map((b) => (
             <div key={chaveEquipe(b.equipe)} className="bg-card rounded-xl border border-border overflow-hidden">
               <div className="px-4 py-2 bg-secondary/60 flex items-baseline gap-2">
                 <h3 className="text-sm font-bold uppercase text-foreground">{b.equipe}</h3>
                 {b.ogs && <span className="text-xs font-bold rounded bg-blue-100 text-blue-700 px-1.5 py-0.5">OGS {b.ogs}</span>}
-                <span className="text-xs text-muted-foreground">({b.linhas.length})</span>
+                <span className="text-xs text-operational-neutral">({b.linhas.length})</span>
                 {b.ogs && b.atualizadoEm && <span className="text-[11px] text-muted-foreground ml-auto">OGS atualizada em {dataBR(b.atualizadoEm)}</span>}
               </div>
               <div className="overflow-x-auto">

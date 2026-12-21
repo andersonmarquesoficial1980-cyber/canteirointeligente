@@ -128,8 +128,8 @@ export function DiasObraPainel({ rows, rowsPrev, engMap, dataIni, dataFim, hojeI
             <div className="grid grid-cols-2 gap-2 lg:grid-cols-4" data-testid="resumo-dias-obra">
               <div className="rounded-xl border bg-white p-3"><div className="text-xs font-bold text-muted-foreground">Dias trabalhados</div><div className="text-2xl font-black text-emerald-700">{tot.trab}</div><div className="text-xs text-muted-foreground">soma das obras</div></div>
               <div className="rounded-xl border bg-white p-3"><div className="text-xs font-bold text-muted-foreground">Dias sem produção</div><div className="text-2xl font-black text-amber-700">{tot.sem}</div><div className="text-xs text-muted-foreground">{principal ? `principal: ${principal[0]} (${principal[1]})` : "nenhum"}</div></div>
-              <div className="rounded-xl border bg-white p-3"><div className="text-xs font-bold text-muted-foreground">Toneladas</div><div className="text-2xl font-black text-foreground">{tot.ton > 0 ? `${fmt(tot.ton)} t` : "—"}</div></div>
-              <div className="rounded-xl border bg-white p-3"><div className="text-xs font-bold text-muted-foreground">Área (fresagem, RAP, geogrelha)</div><div className="text-2xl font-black text-foreground">{tot.m2 > 0 ? `${fmt(tot.m2)} m²` : "—"}</div></div>
+              <div className="rounded-xl border bg-white p-3"><div className="text-xs font-bold text-muted-foreground">Toneladas</div><div className="text-2xl font-black text-operational-value">{tot.ton > 0 ? `${fmt(tot.ton)} t` : "—"}</div></div>
+              <div className="rounded-xl border bg-white p-3"><div className="text-xs font-bold text-muted-foreground">Área (fresagem, RAP, geogrelha)</div><div className="text-2xl font-black text-operational-value">{tot.m2 > 0 ? `${fmt(tot.m2)} m²` : "—"}</div></div>
             </div>
           );
         })()}
@@ -146,11 +146,11 @@ export function DiasObraPainel({ rows, rowsPrev, engMap, dataIni, dataFim, hojeI
                     <tr key={o.ogs} className="cursor-pointer border-t hover:bg-muted/40" onClick={() => selecionar(o.ogs)}>
                       <td className="p-2 font-bold">OGS {o.ogs}</td>
                       <td className="p-2 font-semibold text-emerald-700">{o.diasTrabalhados}</td>
-                      <td className="p-2">{textoProducao(o.producao)}</td>
+                      <td className="text-operational-value p-2">{textoProducao(o.producao)}</td>
                       <td className="p-2 text-amber-700">{o.diasSemProducao}</td>
                       <td className="p-2 text-sky-700">{chuva || "—"}</td>
                       <td className="p-2 text-orange-700">{o.liberacaoAtrasada.dias ? `${o.liberacaoAtrasada.dias} dia${o.liberacaoAtrasada.dias > 1 ? "s" : ""}` : "—"}</td>
-                      <td className={`p-2 font-semibold ${o.rdosFaltantes ? "text-red-700" : "text-muted-foreground"}`}>{o.rdosFaltantes ? `${o.rdosFaltantes} RDO${o.rdosFaltantes > 1 ? "s" : ""}` : "—"}</td>
+                      <td className={`p-2 font-semibold ${o.rdosFaltantes ? "text-red-700" : "text-operational-neutral"}`}>{o.rdosFaltantes ? `${o.rdosFaltantes} RDO${o.rdosFaltantes > 1 ? "s" : ""}` : "—"}</td>
                       <td className="p-2 text-right text-muted-foreground"><ChevronRight className="inline h-4 w-4" /></td>
                     </tr>
                   );
@@ -195,7 +195,7 @@ export function DiasObraPainel({ rows, rowsPrev, engMap, dataIni, dataFim, hojeI
         <Card alvo="trabalhado" titulo="Dias trabalhados" valor={String(obra.diasTrabalhados)} sub={`Produziu ${textoProducao(obra.producao)}`} cor="text-emerald-700" icon={Hammer} />
         <Card alvo="sem_producao" titulo="Dias sem produção" valor={String(obra.diasSemProducao)} sub={chuvaDias ? `${chuvaDias} por chuva` : "nenhum por chuva"} cor="text-amber-700" icon={CloudRain} />
         <Card alvo="sem_rdo" titulo="Dias sem RDO" valor={String(obra.diasSemRdo)} sub="nenhum engenheiro lançou" cor="text-red-700" icon={FileX2} />
-        <Card alvo="todos" titulo="Todos os dias" valor={String(obra.diasNoPeriodo)} sub={obra.rdosFaltantes ? `${obra.rdosFaltantes} RDO(s) faltando` : "RDOs em dia"} cor="text-foreground" icon={CheckCircle2} />
+        <Card alvo="todos" titulo="Todos os dias" valor={String(obra.diasNoPeriodo)} sub={obra.rdosFaltantes ? `${obra.rdosFaltantes} RDO(s) faltando` : "RDOs em dia"} cor="text-operational-value" icon={CheckCircle2} />
       </div>
 
       {obra.porCategoria.length > 0 && (

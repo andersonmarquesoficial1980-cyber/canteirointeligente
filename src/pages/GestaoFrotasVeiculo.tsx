@@ -424,7 +424,7 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
   const cnhPrincipal = cnhCondutor[0] || null;
 
   const cnhValidadeLabel = (validade: string | null) => {
-    if (!validade) return { texto: "Sem validade informada", classe: "text-muted-foreground" };
+    if (!validade) return { texto: "Sem validade informada", classe: "text-operational-neutral" };
     const dias = Math.ceil((new Date(`${validade}T12:00:00`).getTime() - Date.now()) / 86400000);
     if (dias < 0) return { texto: `⛔ Vencida em ${fmtDate(validade)}`, classe: "text-red-600 font-semibold" };
     if (dias <= 30) return { texto: `⚠️ Vence em ${fmtDate(validade)} (${dias} dias)`, classe: "text-orange-600 font-semibold" };

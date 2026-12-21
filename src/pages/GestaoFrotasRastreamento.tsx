@@ -1014,7 +1014,7 @@ export default function GestaoFrotasRastreamento() {
           </div>
         </div>
 
-        <p className="text-center text-[10px] text-muted-foreground pb-4">
+        <p className="text-center text-[10px] text-operational-neutral pb-4">
           {listaFiltrada.length} de {lista.length} equipamentos •{" "}
           {new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })}
         </p>

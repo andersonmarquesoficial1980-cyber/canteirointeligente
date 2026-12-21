@@ -99,13 +99,13 @@ export default function GestaoFrotasProducao() {
           <button onClick={() => setParam("aba", "vibroacabadora")} aria-pressed={aba === "vibroacabadora"}
             className={`rounded-xl border bg-card p-3 text-left ${aba === "vibroacabadora" ? "border-primary ring-1 ring-primary" : ""}`}>
             <p className="text-xs text-muted-foreground">Vibroacabadora</p>
-            <p className="text-xl font-bold">{fmtNumero(resumo.toneladas)} t</p>
+            <p className="text-operational-value text-xl font-bold">{fmtNumero(resumo.toneladas)} t</p>
             <p className="text-xs text-muted-foreground">{resumo.vibroLancados} lançado(s) · {resumo.vibroPendentes} pendente(s)</p>
           </button>
           <button onClick={() => setParam("aba", "fresadora")} aria-pressed={aba === "fresadora"}
             className={`rounded-xl border bg-card p-3 text-left ${aba === "fresadora" ? "border-primary ring-1 ring-primary" : ""}`}>
             <p className="text-xs text-muted-foreground">Fresadora</p>
-            <p className="text-xl font-bold">{fmtNumero(resumo.metros)} m</p>
+            <p className="text-operational-value text-xl font-bold">{fmtNumero(resumo.metros)} m</p>
             <p className="text-xs text-muted-foreground">{resumo.fresaLancados} lançado(s) · {resumo.fresaPendentes} pendente(s)</p>
           </button>
         </div>

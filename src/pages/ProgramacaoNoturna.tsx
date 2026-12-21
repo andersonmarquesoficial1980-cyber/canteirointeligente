@@ -240,7 +240,7 @@ export default function ProgramacaoNoturna() {
       {!historyLoading && !historyError && comunicados.filter(c => !equipeHistorico || c.itens.some(i => i.equipe === equipeHistorico)).map(c => <article key={c.id} className="border rounded-lg p-4 space-y-3">
         <div>
           <h3 className="font-bold text-base">Programação de Obras · {dia(c.data)}</h3>
-          <p className="text-xs text-muted-foreground">{c.itens.length} equipe(s) · Revisão {c.revisao || 1} · Registrado em {new Date(c.created_at).toLocaleString("pt-BR")}</p>
+          <p className="text-xs text-operational-neutral">{c.itens.length} equipe(s) · Revisão {c.revisao || 1} · Registrado em {new Date(c.created_at).toLocaleString("pt-BR")}</p>
         </div>
         <div className="space-y-2 border-y py-3">
           {c.itens.filter(item => !equipeHistorico || item.equipe === equipeHistorico).map(item => <div key={item.equipe} className="text-sm">

@@ -1709,7 +1709,7 @@ function UsersManager() {
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">Usuários Cadastrados <span className="text-muted-foreground font-normal">({filteredUsers.length})</span></p>
+        <p className="text-sm font-semibold text-foreground">Usuários Cadastrados <span className="text-operational-neutral font-normal">({filteredUsers.length})</span></p>
         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
           <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} className="rounded" />
           Mostrar Desativados
@@ -1737,7 +1737,7 @@ function UsersManager() {
                 <p className="text-xs text-muted-foreground truncate">{u.email}</p>
                 <div className="flex gap-1.5 mt-1">
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">{u.perfil}</span>
-                  <Badge variant={isInactive ? "destructive" : "default"} className="text-[10px] px-2 py-0.5">
+                  <Badge variant={isInactive ? "destructive" : "default"} className="operational-badge text-[10px] px-2 py-0.5">
                     {isInactive ? "Inativo" : "Ativo"}
                   </Badge>
                 </div>
@@ -3414,7 +3414,7 @@ function OperadoresHabilitadosManager() {
               <button onClick={() => setOpenType(isOpen ? null : id)} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-muted/30 transition-colors rounded-xl">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-sm text-foreground">{label}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{habilitados.length} habilitado(s)</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-operational-neutral">{habilitados.length} habilitado(s)</span>
                 </div>
                 <span className="text-muted-foreground text-xs">{isOpen ? "▲" : "▼"}</span>
               </button>
@@ -3466,7 +3466,7 @@ function OperadoresHabilitadosManager() {
               <button onClick={() => setOpenType(isOpen ? null : id)} className="w-full flex items-center justify-between px-4 py-3 text-left hover:bg-muted/30 transition-colors rounded-xl">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-sm text-foreground">{label}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{habilitados.length} habilitado(s)</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-operational-neutral">{habilitados.length} habilitado(s)</span>
                 </div>
                 <span className="text-muted-foreground text-xs">{isOpen ? "▲" : "▼"}</span>
               </button>
@@ -3522,7 +3522,7 @@ function OperadoresHabilitadosManager() {
             >
               <div className="flex items-center gap-2">
                 <span className="font-semibold text-sm text-foreground">{label}</span>
-                <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{habilitados.length} habilitado(s)</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-operational-neutral">{habilitados.length} habilitado(s)</span>
               </div>
               <span className="text-muted-foreground text-xs">{isOpen ? "▲" : "▼"}</span>
             </button>
@@ -4371,7 +4371,7 @@ function TarifasVTManager() {
                 <button onClick={() => { setEditingId(t.id); setEditValue(String(t.valor_unitario).replace(".", ",")); }} className="text-muted-foreground hover:text-foreground p-1.5">
                   <Pencil className="w-3.5 h-3.5" />
                 </button>
-                <button onClick={() => toggleAtivo(t.id, t.ativo)} className={`text-xs px-2 py-0.5 rounded-full font-medium ${t.ativo ? 'bg-green-100 text-green-700' : 'bg-muted text-muted-foreground'}`}>
+                <button onClick={() => toggleAtivo(t.id, t.ativo)} className={`text-xs px-2 py-0.5 rounded-full font-medium ${t.ativo ? 'bg-green-100 text-green-700' : 'bg-muted text-operational-neutral'}`}>
                   {t.ativo ? "Ativo" : "Inativo"}
                 </button>
               </div>
@@ -4479,7 +4479,7 @@ function LixeiraManager() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-sm font-semibold text-foreground">Lixeira <span className="text-muted-foreground font-normal">({itens.length})</span></p>
+          <p className="text-sm font-semibold text-foreground">Lixeira <span className="text-operational-neutral font-normal">({itens.length})</span></p>
           <p className="text-xs text-muted-foreground mt-0.5">Itens excluídos ficam aqui por 30 dias. Após isso são removidos automaticamente.</p>
         </div>
       </div>

@@ -423,7 +423,7 @@ export default function RelatorioProducaoInfra() {
                       {rows.length} linha{rows.length !== 1 ? "s" : ""} encontrada{rows.length !== 1 ? "s" : ""}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      Área total: <strong>{fmtNum(totalArea)} m²</strong>
+                      Área total: <strong className="text-operational-neutral">{fmtNum(totalArea)} m²</strong>
                       {filtrosTexto && <> &nbsp;·&nbsp; Filtros: {filtrosTexto}</>}
                     </p>
                   </div>

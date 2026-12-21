@@ -534,7 +534,7 @@ export default function RelatorioAbastecimento() {
           <>
             {/* Resumo */}
             <div className="rdo-card bg-operational/5 border-operational/20 flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{rows.length} abastecimento{rows.length !== 1 ? "s" : ""}</span>
+              <span className="text-sm text-operational-neutral">{rows.length} abastecimento{rows.length !== 1 ? "s" : ""}</span>
               <span className="text-sm font-bold text-operational">Total: {fmtNumLib(totalLitros)} L</span>
             </div>
 

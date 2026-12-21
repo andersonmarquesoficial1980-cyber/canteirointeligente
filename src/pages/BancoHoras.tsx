@@ -3102,7 +3102,7 @@ function ConferenciaOperacional({ profile }: { profile: { company_id: string } }
                   <p className="text-xs text-muted-foreground">{s.funcionario.funcao} · {s.diasTrabalhados} dias</p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className={`text-base font-bold ${s.saldo > 0 ? "text-green-600" : s.saldo < 0 ? "text-red-600" : "text-muted-foreground"}`}>
+                  <p className={`text-base font-bold ${s.saldo > 0 ? "text-green-600" : s.saldo < 0 ? "text-red-600" : "text-operational-neutral"}`}>
                     {fmtHoras(s.saldo)}
                   </p>
                   <p className="text-[10px] text-muted-foreground">

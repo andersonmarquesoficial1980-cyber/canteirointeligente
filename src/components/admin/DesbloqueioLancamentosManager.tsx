@@ -380,9 +380,9 @@ export default function DesbloqueioLancamentosManager() {
             <span className="text-muted-foreground">Selecione usuários e período para ver o resumo.</span>
           ) : (
             <>
-              <strong>{selectedUserIds.length}</strong> usuário(s) × <strong>{dias.length}</strong> dia(s)
-              {dataInicio && dataFim && <> ({fmtCurta(dataInicio)} a {fmtCurta(dataFim)})</>} × <strong>{tiposAlvo.length}</strong> tipo(s)
-              {" = "}<strong>{novas.length}</strong> nova(s) liberação(ões)
+              <strong className="text-operational-value">{selectedUserIds.length}</strong> usuário(s) × <strong className="text-operational-value">{dias.length}</strong> dia(s)
+              {dataInicio && dataFim && <> ({fmtCurta(dataInicio)} a {fmtCurta(dataFim)})</>} × <strong className="text-operational-value">{tiposAlvo.length}</strong> tipo(s)
+              {" = "}<strong className="text-operational-value">{novas.length}</strong> nova(s) liberação(ões)
               {jaLiberadas > 0 && <span className="text-muted-foreground"> · {jaLiberadas} já liberada(s), serão ignoradas</span>}
             </>
           )}
@@ -400,7 +400,7 @@ export default function DesbloqueioLancamentosManager() {
           <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input value={filtroUsuario} onChange={(e) => setFiltroUsuario(e.target.value)} placeholder="Filtrar liberações por usuário..." className="h-10 pl-9" />
         </div>
-        <span className="text-xs text-muted-foreground whitespace-nowrap">{unlocks.length} liberação(ões) ativa(s)</span>
+        <span className="text-xs text-operational-neutral whitespace-nowrap">{unlocks.length} liberação(ões) ativa(s)</span>
       </div>
 
       <div className="space-y-2">

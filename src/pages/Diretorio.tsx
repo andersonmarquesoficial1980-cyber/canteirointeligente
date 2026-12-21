@@ -157,7 +157,7 @@ export default function Diretorio() {
               <p className="text-center text-muted-foreground py-8">Nenhum funcionário encontrado.</p>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground mb-2">
+                <p className="text-xs text-operational-neutral mb-2">
                   {filteredStaff.length} resultado{filteredStaff.length !== 1 ? "s" : ""}
                 </p>
                 {filteredStaff.map((s) => (
@@ -186,7 +186,7 @@ export default function Diretorio() {
               <p className="text-center text-muted-foreground py-8">Nenhum equipamento encontrado.</p>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground mb-2">
+                <p className="text-xs text-operational-neutral mb-2">
                   {filteredEquip.length} resultado{filteredEquip.length !== 1 ? "s" : ""}
                 </p>
                 {filteredEquip.map((e) => (

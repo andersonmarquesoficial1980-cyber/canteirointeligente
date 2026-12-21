@@ -231,7 +231,7 @@ function CalculadoraTab({
                 <div key={t.id} className="flex items-center justify-between border rounded-lg p-3">
                   <div>
                     <p className="text-sm font-medium">{t.tipo_transporte}</p>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-xs text-operational-neutral">
                       R$ {Number(t.valor_unitario).toFixed(2).replace(".", ",")} cada
                     </p>
                   </div>
@@ -258,11 +258,11 @@ function CalculadoraTab({
             <div className="bg-muted/50 rounded-lg p-4 space-y-2 mt-4">
               <div className="flex justify-between text-sm">
                 <span>Custo ida (1 trecho):</span>
-                <span className="font-medium">R$ {custoDiarioIda.toFixed(2).replace(".", ",")}</span>
+                <span className="text-operational-value font-medium">R$ {custoDiarioIda.toFixed(2).replace(".", ",")}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Custo diário (ida + volta):</span>
-                <span className="font-medium">R$ {(custoDiarioIda * 2).toFixed(2).replace(".", ",")}</span>
+                <span className="text-operational-value font-medium">R$ {(custoDiarioIda * 2).toFixed(2).replace(".", ",")}</span>
               </div>
               <div className="flex justify-between text-base font-bold border-t pt-2">
                 <span>Custo mensal (22 dias):</span>
@@ -287,7 +287,7 @@ function CalculadoraTab({
         />
       </div>
 
-      <p className="text-xs text-muted-foreground">{filtered.length} funcionários</p>
+      <p className="text-xs text-operational-neutral">{filtered.length} funcionários</p>
 
       {filtered.map((s) => {
         const sc = conducoes.filter((c) => c.funcionario_id === s.id);
@@ -313,7 +313,7 @@ function CalculadoraTab({
                   R$ {mensal.toFixed(0)}/mês
                 </Badge>
               ) : (
-                <Badge variant="outline" className="text-muted-foreground shrink-0">
+                <Badge variant="outline" className="text-operational-neutral shrink-0">
                   Sem VT
                 </Badge>
               )}

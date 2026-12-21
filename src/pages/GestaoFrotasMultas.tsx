@@ -507,7 +507,7 @@ export default function GestaoFrotasMultas() {
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <p className="font-semibold text-sm">Nova multa operacional</p>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground">{multas.length} registrada(s)</span>
+              <span className="text-xs text-operational-neutral">{multas.length} registrada(s)</span>
               <Button
                 type="button"
                 variant={mostrarFormularioNovo ? "outline" : "default"}

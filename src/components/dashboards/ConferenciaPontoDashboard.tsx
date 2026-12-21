@@ -384,7 +384,7 @@ function Atualizacao({ painel, meta, consultadoEm, pdfVisivel }: { painel: Paine
 // ─── Totais ─────────────────────────────────────────────────────────────────
 
 function Cartao({ titulo, valor, sub, tom, testId }: { titulo: string; valor: string; sub?: string; tom?: "ok" | "alerta"; testId?: string }) {
-  const cor = tom === "alerta" ? "text-amber-700" : tom === "ok" ? "text-green-700" : "";
+  const cor = tom === "alerta" ? "text-amber-700" : tom === "ok" ? "text-green-700" : "text-operational-value";
   return (
     <div className="bg-card border rounded-2xl p-3" data-testid={testId}>
       <p className="text-[11px] text-muted-foreground font-semibold uppercase">{titulo}</p>
@@ -593,7 +593,7 @@ function Detalhes({ painel }: { painel: PainelPonto }) {
           </select>
         </label>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
+      <p className="mt-2 text-xs text-operational-neutral" aria-live="polite">
         {linhas.length} de {painel.detalhes.length} pessoa-dia{linhas.length > LIMITE ? ` · mostrando as ${LIMITE} primeiras (refine a busca)` : ""}
       </p>
 

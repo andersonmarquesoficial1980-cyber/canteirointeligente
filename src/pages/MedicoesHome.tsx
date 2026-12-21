@@ -383,7 +383,7 @@ export default function MedicoesHome() {
                         <p className="text-xs text-muted-foreground">Dias Trabalhados</p>
                       </div>
                       <div>
-                        <p className="text-2xl font-bold text-muted-foreground">{days.length}</p>
+                        <p className="text-2xl font-bold text-operational-neutral">{days.length}</p>
                         <p className="text-xs text-muted-foreground">Dias no Período</p>
                       </div>
                     </div>
@@ -410,7 +410,7 @@ export default function MedicoesHome() {
                         <div className="flex items-center gap-4">
                           <div className="text-right">
                             <span className="text-sm font-bold text-green-600">{trabalhados} dias trabalhados</span>
-                            {horas > 0 && <span className="text-xs text-muted-foreground ml-2">· {horas.toFixed(1)}h</span>}
+                            {horas > 0 && <span className="text-xs text-operational-neutral ml-2">· {horas.toFixed(1)}h</span>}
                           </div>
                           {isExp ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
                         </div>
@@ -424,7 +424,7 @@ export default function MedicoesHome() {
                               const diary = byDate[d];
                               const s = diary?.work_status || "";
                               const lbl = diary ? (STATUS_LABEL[s] || s.slice(0, 3) || "?") : "—";
-                              const cor = diary ? (STATUS_COR[lbl] || "bg-gray-100 text-gray-500") : "bg-muted text-muted-foreground/40";
+                              const cor = diary ? (STATUS_COR[lbl] || "bg-gray-100 text-gray-500") : "bg-muted text-operational-neutral/40";
                               const dayNum = d.split("-")[2];
                               const ogs = diary?.ogs_number;
                               return (
@@ -466,7 +466,7 @@ export default function MedicoesHome() {
                                   </div>
                                   <div className="text-right">
                                     <span className="font-semibold text-green-600">{info.dias} dias</span>
-                                    {info.horas > 0 && <span className="text-muted-foreground ml-1">· {info.horas.toFixed(1)}h</span>}
+                                    {info.horas > 0 && <span className="text-operational-neutral ml-1">· {info.horas.toFixed(1)}h</span>}
                                   </div>
                                 </div>
                               ))}

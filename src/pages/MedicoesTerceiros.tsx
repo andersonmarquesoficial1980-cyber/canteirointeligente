@@ -365,8 +365,8 @@ export default function MedicoesTerceiros() {
                       className={`w-5 h-5 rounded flex items-center justify-center ${cobrarManut ? "bg-primary text-primary-foreground" : "border-2 border-border"}`}>
                       {cobrarManut && <Check className="w-3 h-3 text-white" />}
                     </button>
-                    <span className="text-sm font-medium">{manutencoes.length} manutenção(ões)</span>
-                    <span className="text-xs text-muted-foreground ml-auto">
+                    <span className="text-operational-value text-sm font-medium">{manutencoes.length} manutenção(ões)</span>
+                    <span className="text-xs text-operational-neutral ml-auto">
                       {fmtBRL(manutencoes.reduce((s, m) => s + (m.custo || 0), 0))}
                     </span>
                   </div>
@@ -382,7 +382,7 @@ export default function MedicoesTerceiros() {
                       {cobrarOcorr && <Check className="w-3 h-3 text-white" />}
                     </button>
                     <div>
-                      <span className="text-sm font-medium">{ocorrencias.length} ocorrência(s)</span>
+                      <span className="text-operational-value text-sm font-medium">{ocorrencias.length} ocorrência(s)</span>
                       <p className="text-[10px] text-muted-foreground">Incluir no relatório (sem cobrança)</p>
                     </div>
                   </div>
@@ -398,7 +398,7 @@ export default function MedicoesTerceiros() {
                       {cobrarDiesel && <Check className="w-3 h-3 text-white" />}
                     </button>
                     <div>
-                      <span className="text-sm font-medium">{abastecimentos.reduce((s, a) => s + (a.litros || 0), 0).toFixed(0)}L diesel</span>
+                      <span className="text-operational-value text-sm font-medium">{abastecimentos.reduce((s, a) => s + (a.litros || 0), 0).toFixed(0)}L diesel</span>
                       <p className="text-[10px] text-muted-foreground">Incluir no relatório (sem cobrança)</p>
                     </div>
                   </div>

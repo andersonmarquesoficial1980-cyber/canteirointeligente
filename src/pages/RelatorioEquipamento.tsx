@@ -792,8 +792,8 @@ export default function RelatorioEquipamento() {
                     <tfoot>
                       <tr className="border-t border-border font-semibold">
                         <td className="py-2 pr-3" colSpan={4}>Totais</td>
-                        <td className="py-2 pr-3 text-right">{selectedAreas.reduce((acc, item) => acc + toNum(item.m2), 0).toFixed(2)}</td>
-                        <td className="py-2 text-right">{selectedAreas.reduce((acc, item) => acc + toNum(item.m3), 0).toFixed(2)}</td>
+                        <td className="text-operational-value py-2 pr-3 text-right">{selectedAreas.reduce((acc, item) => acc + toNum(item.m2), 0).toFixed(2)}</td>
+                        <td className="text-operational-value py-2 text-right">{selectedAreas.reduce((acc, item) => acc + toNum(item.m3), 0).toFixed(2)}</td>
                       </tr>
                     </tfoot>
                   </table>

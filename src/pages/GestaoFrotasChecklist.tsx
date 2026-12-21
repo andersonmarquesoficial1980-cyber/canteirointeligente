@@ -175,7 +175,7 @@ export default function GestaoFrotasChecklist() {
         </div>
         {erro && <p className="text-sm text-red-600">{erro}</p>}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-xs text-operational-neutral">
           {cls.length} checklists no período • {pctPrazo}% no prazo. Prazo: diurno até {DIURNO_LIMITE_HORA}h do próprio dia; noturno no próprio dia a partir de {NOTURNO_INICIO_HORA}h.
         </p>
 
@@ -183,7 +183,7 @@ export default function GestaoFrotasChecklist() {
           {kpis.map((k) => (
             <button key={k.id} onClick={() => setTab(k.id)} className={`rdo-card text-left ${tab === k.id ? "ring-2 ring-primary" : ""}`}>
               <k.icon className={`w-4 h-4 ${k.tone}`} />
-              <p className="text-2xl font-extrabold">{k.value}</p>
+              <p className="text-operational-value text-2xl font-extrabold">{k.value}</p>
               <p className="text-[11px] text-muted-foreground">{k.label}</p>
             </button>
           ))}

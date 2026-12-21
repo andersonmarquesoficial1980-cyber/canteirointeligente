@@ -17,7 +17,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 const TIPOS = ["Pavimentação", "Compactação", "Fresagem", "Transporte", "Usina", "Apoio", "Outros"];
 const STATUS_OPTIONS = [
   { value: "ativo", label: "Operando", color: "text-success" },
-  { value: "parado", label: "Parado", color: "text-muted-foreground" },
+  { value: "parado", label: "Parado", color: "text-operational-neutral" },
   { value: "manutencao", label: "Manutenção", color: "text-accent" },
 ];
 
@@ -73,7 +73,7 @@ function deriveFleetStatus(
 function statusBadge(fs: FleetStatus) {
   const info = FLEET_STATUS_MAP[fs];
   return (
-    <Badge variant={info.badgeVariant} className="text-xs gap-1">
+    <Badge variant={info.badgeVariant} className="operational-badge text-xs gap-1">
       <info.icon className="w-3 h-3" />
       {info.label}
     </Badge>
@@ -330,7 +330,7 @@ export default function FrotaNovo() {
                 <div key={key} className="flex items-center gap-1.5">
                   <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: info.color }} />
                   <span className="text-muted-foreground">{info.label}</span>
-                  <span className="font-bold text-foreground">{counts[key as FleetStatus]}</span>
+                  <span className="font-bold text-operational-value">{counts[key as FleetStatus]}</span>
                 </div>
               ))}
             </div>

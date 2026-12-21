@@ -315,7 +315,7 @@ export default function CentralOperacoes() {
                 ))}
               </div>
               <div className="rounded-xl border bg-card p-3">
-                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Obras sem RDO hoje ({obrasSemRdo.length})</h2>
+                <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-operational-neutral">Obras sem RDO hoje ({obrasSemRdo.length})</h2>
                 {obrasSemRdo.length === 0 ? <p className="text-sm text-muted-foreground">Todas as obras ativas lançaram RDO.</p> :
                   obrasSemRdo.slice(0, 8).map((o) => <div key={o.ogs} className="my-1 flex justify-between gap-2 text-sm"><span className="truncate">{o.nome}</span><Pill cor="#f59e0b">{fmtDias(o.diasSemRdo)}</Pill></div>)}
               </div>
@@ -365,7 +365,7 @@ export default function CentralOperacoes() {
             <p>Mostra os equipamentos <b>ativos que lançam diário</b> (operador ou motorista), onde estavam no último diário, e há quantos dias não têm diário.</p>
             <p>Equipamentos que ninguém lança diário (banheiro químico, torre de iluminação, compressor, rompedor, gerador etc.) ficam <b>fora da lista</b> para não gerar alarme falso{totalIsentos ? ` (${totalIsentos} no momento)` : ""}. Diário automático de pátio não conta como lançamento. Clique numa linha para abrir o relatório do equipamento.</p>
           </Ajuda>
-          <p className="text-xs text-muted-foreground">{eqVis.length} equipamento(s).</p>
+          <p className="text-xs text-operational-neutral">{eqVis.length} equipamento(s).</p>
           {porObra ? (
             <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
               {agruparPorLocal(eqVis).map((g) => (
@@ -405,7 +405,7 @@ export default function CentralOperacoes() {
             </ul>
             <p>"Sem nenhum registro há N dias" = a pessoa apareceu nos últimos {JANELA_DIAS} dias mas <b>não aparece em nenhum desses lugares há N dias ou mais</b>. Pode ser férias, afastamento ou lançamento esquecido. Ajudantes e administrativos não são cobrados (nem todos são citados em RDO ou lançam diário). Quem não aparece em nada nos {JANELA_DIAS} dias fica como "Sem registro" (provavelmente não é de campo).</p>
           </Ajuda>
-          <p className="text-xs text-muted-foreground">{peVis.length} pessoa(s).</p>
+          <p className="text-xs text-operational-neutral">{peVis.length} pessoa(s).</p>
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" onClick={() => setPorEquipe((v) => !v)}>{porEquipe ? "Ver em lista única" : "Agrupar por equipe"}</Button>
             {peVis.some((p) => p.estado === "atrasado") && <Button onClick={() => navigate("/programador/pendencias")}>Alocar pendentes no WF Programador →</Button>}

@@ -155,7 +155,7 @@ export default function RelatorioCombustivel() {
               <div className="min-w-[200px] flex-1"><span className="rdo-label">Buscar</span><Input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="equipamento, NFe, nome…" className="h-10 rounded-xl" /></div>
               <ExportButton variant="outline" size="sm" className="gap-2" disabled={linhasConsulta.rows.length === 0} onClick={exportarCsv}><Download className="w-4 h-4" /> CSV</ExportButton>
             </div>
-            <p className="text-xs text-muted-foreground">{linhasConsulta.rows.length} lançamento(s) · {fmtData(ini)} a {fmtData(fim)}</p>
+            <p className="text-xs text-operational-neutral">{linhasConsulta.rows.length} lançamento(s) · {fmtData(ini)} a {fmtData(fim)}</p>
             <div className="bg-card border rounded-2xl p-3 overflow-x-auto">
               <table className="w-full text-xs"><thead><tr className="text-left text-muted-foreground">{linhasConsulta.cols.map((c) => <th key={c} className="pr-3 pb-1">{c}</th>)}</tr></thead>
                 <tbody>{linhasConsulta.rows.map((r, i) => <tr key={i} className="border-t">{r.map((c, j) => <td key={j} className="pr-3 py-1 whitespace-nowrap">{c}</td>)}</tr>)}</tbody></table>

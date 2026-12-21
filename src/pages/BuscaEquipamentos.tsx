@@ -415,7 +415,7 @@ export default function BuscaEquipamentos() {
             ) : (
               <>
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-operational-neutral">
                     {totalResultados > resultados.length
                       ? `${resultados.length} de ${totalResultados} lançamentos`
                       : `${resultados.length} lançamento${resultados.length !== 1 ? "s" : ""}`}

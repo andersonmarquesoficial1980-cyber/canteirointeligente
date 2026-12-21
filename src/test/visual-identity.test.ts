@@ -33,6 +33,19 @@ describe('Identidade visual conservadora — legibilidade dos tokens', () => {
     expect(config).toContain('"operational-neutral": "hsl(var(--operational-neutral))"');
     expect(contrast('operational-neutral', 'background')).toBeGreaterThanOrEqual(4.5);
   });
+  it('preserva a cor original dos valores operacionais em destaque', () => {
+    expect(token('operational-value').map(channel => Math.round(channel * 255))).toEqual([23, 43, 58]);
+    const config = readFileSync(path.resolve(process.cwd(), 'tailwind.config.ts'), 'utf8');
+    expect(config).toContain('"operational-value": "hsl(var(--operational-value))"');
+    expect(contrast('operational-value', 'background')).toBeGreaterThanOrEqual(4.5);
+  });
+  it('isola os selos de status das cores da marca', () => {
+    const badge = css.match(/\.operational-badge\s*\{([^}]+)\}/)?.[1];
+    expect(badge).toContain('--primary: var(--operational)');
+    expect(badge).toContain('--foreground: var(--operational-value)');
+    expect(badge).toContain('--secondary: 210 25% 96%');
+    expect(badge).toContain('--border: 210 20% 90%');
+  });
   it('usa Inter em títulos e corpo, com cabeçalho sóbrio sem degradê', () => {
     const config = readFileSync(path.resolve(process.cwd(), 'tailwind.config.ts'), 'utf8');
     expect(config).toContain("display: ['Inter'");

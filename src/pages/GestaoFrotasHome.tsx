@@ -1240,7 +1240,7 @@ export default function GestaoFrotasHome() {
           </div>
           )}
 
-          <p className="text-xs text-muted-foreground px-1">{listaFiltrada.length} resultado{listaFiltrada.length !== 1 ? "s" : ""} — toque no card para abrir ficha completa</p>
+          <p className="text-xs text-operational-neutral px-1">{listaFiltrada.length} resultado{listaFiltrada.length !== 1 ? "s" : ""} — toque no card para abrir ficha completa</p>
 
           {mostrarFiltrosAvancados && filtrosAtivos.length > 0 && (
             <div className="px-1 flex flex-wrap gap-1.5">

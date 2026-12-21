@@ -137,7 +137,7 @@ export default function OperadoresHabilitados() {
               <AccordionTrigger className="hover:no-underline py-3">
                 <div className="flex items-center gap-2">
                   <span className="font-semibold text-foreground">{cat.label}</span>
-                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-muted-foreground">{habilitados.length} habilitado(s)</span>
+                  <span className="text-xs px-2 py-0.5 rounded-full bg-secondary text-operational-neutral">{habilitados.length} habilitado(s)</span>
                 </div>
               </AccordionTrigger>
               <AccordionContent className="pb-4">

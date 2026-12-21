@@ -878,7 +878,7 @@ export default function RelatorioFuncionario() {
               </div>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground px-1">{rows.length} registro(s) encontrado(s){filterType === "todos" && ` — ${rows.filter(r => r.rdo_id.startsWith("sem-rdo-")).length} linha(s) "sem RDO" (pessoa sem lançamento no dia)`}</p>
+                <p className="text-xs text-operational-neutral px-1">{rows.length} registro(s) encontrado(s){filterType === "todos" && ` — ${rows.filter(r => r.rdo_id.startsWith("sem-rdo-")).length} linha(s) "sem RDO" (pessoa sem lançamento no dia)`}</p>
                 <div
                   ref={topScrollRef}
                   onScroll={e => { if (tableScrollRef.current) tableScrollRef.current.scrollLeft = e.currentTarget.scrollLeft; }}

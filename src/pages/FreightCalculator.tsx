@@ -439,8 +439,8 @@ function HistoryTab() {
                 </Button>
               </div>
               <div className="flex gap-2 flex-wrap">
-                <Badge variant="outline">{Number(h.distance_km).toFixed(1)} km</Badge>
-                <Badge variant="outline">{formatCurrency(h.valor_por_km)}/km</Badge>
+                <Badge variant="outline" className="operational-badge">{Number(h.distance_km).toFixed(1)} km</Badge>
+                <Badge variant="outline" className="operational-badge">{formatCurrency(h.valor_por_km)}/km</Badge>
                 {ogs && <Badge className="bg-primary/10 text-primary border-primary/20">{ogs.ogs_number}</Badge>}
                 {h.contrato && <Badge variant="outline">{h.contrato}</Badge>}
               </div>

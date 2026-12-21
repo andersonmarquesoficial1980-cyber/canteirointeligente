@@ -1507,8 +1507,8 @@ export default function MeusLancamentos() {
                       <tfoot>
                         <tr className="border-t border-border font-semibold">
                           <td colSpan={4} className="py-1 pr-2">Totais</td>
-                          <td className="py-1 pr-2 text-right">{detalheExtra.areas.reduce((s: number, a: any) => s + (Number(a.m2) || 0), 0).toFixed(2)}</td>
-                          <td className="py-1 text-right">{detalheExtra.areas.reduce((s: number, a: any) => s + (Number(a.m3) || 0), 0).toFixed(2)}</td>
+                          <td className="text-operational-value py-1 pr-2 text-right">{detalheExtra.areas.reduce((s: number, a: any) => s + (Number(a.m2) || 0), 0).toFixed(2)}</td>
+                          <td className="text-operational-value py-1 text-right">{detalheExtra.areas.reduce((s: number, a: any) => s + (Number(a.m3) || 0), 0).toFixed(2)}</td>
                         </tr>
                       </tfoot>
                     </table>

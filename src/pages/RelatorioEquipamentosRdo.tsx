@@ -865,7 +865,7 @@ export default function RelatorioEquipamentosRdo() {
               </div>
             ) : (
               <>
-                <p className="text-xs text-muted-foreground px-1">
+                <p className="text-xs text-operational-neutral px-1">
                   {rows.length} registro(s) encontrado(s)
                   {messageNoData && (
                     <>

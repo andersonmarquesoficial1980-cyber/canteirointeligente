@@ -112,9 +112,9 @@ export default function UsoSistemaManager() {
       ) : (
         <>
           <div className="grid grid-cols-3 gap-3">
-            <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Acessos</div><div className="text-2xl font-semibold">{totalAcessos.toLocaleString("pt-BR")}</div></div>
-            <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Usuários ativos</div><div className="text-2xl font-semibold">{porUsuario.length}</div></div>
-            <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Módulos usados</div><div className="text-2xl font-semibold">{porModulo.length}</div></div>
+            <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Acessos</div><div className="text-2xl text-operational-value font-semibold">{totalAcessos.toLocaleString("pt-BR")}</div></div>
+            <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Usuários ativos</div><div className="text-2xl text-operational-value font-semibold">{porUsuario.length}</div></div>
+            <div className="rounded-lg border p-3"><div className="text-xs text-muted-foreground">Módulos usados</div><div className="text-2xl text-operational-value font-semibold">{porModulo.length}</div></div>
           </div>
 
           <Tabs defaultValue="modulos">

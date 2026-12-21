@@ -58,7 +58,7 @@ function CardDemanda({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="outline" className="text-[11px]">{getStatusLabel(demanda.status)}</Badge>
+          <Badge variant="outline" className="operational-badge text-[11px]">{getStatusLabel(demanda.status)}</Badge>
           <span>{demanda.solicitante_nome}</span>
           <span>•</span>
           <span>{new Date(demanda.created_at).toLocaleString("pt-BR")}</span>

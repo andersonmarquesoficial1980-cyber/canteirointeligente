@@ -328,7 +328,7 @@ export default function UsersManager() {
 
       {/* Cabeçalho lista */}
       <div className="flex items-center justify-between">
-        <p className="text-sm font-semibold text-foreground">Usuários Cadastrados <span className="text-muted-foreground font-normal">({filteredUsers.length})</span></p>
+        <p className="text-sm font-semibold text-foreground">Usuários Cadastrados <span className="text-operational-neutral font-normal">({filteredUsers.length})</span></p>
         <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
           <input type="checkbox" checked={showInactive} onChange={e => setShowInactive(e.target.checked)} className="rounded" />
           Mostrar Desativados

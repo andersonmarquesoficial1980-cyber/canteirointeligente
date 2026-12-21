@@ -561,7 +561,7 @@ export default function TrajetoVT() {
         {/* Seletor de rotas alternativas */}
         {results.length > 1 && (
           <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-xs font-semibold uppercase tracking-wide text-operational-neutral">
               {results.length} rotas encontradas
             </p>
             <div className="flex gap-2 overflow-x-auto pb-1">
@@ -685,7 +685,7 @@ export default function TrajetoVT() {
                       {result.fareSource === "google" ? "Valor real via Google" : "Estimado via Tabela"}
                     </Badge>
                   </span>
-                  <span className="font-medium">R$ {result.fareLocal.toFixed(2).replace(".", ",")}</span>
+                  <span className="text-operational-value font-medium">R$ {result.fareLocal.toFixed(2).replace(".", ",")}</span>
                 </div>
 
                 {/* Campo de ônibus rodoviário */}
@@ -714,13 +714,13 @@ export default function TrajetoVT() {
                 {result.temRodoviario && valorRodoviarioEditado > 0 && (
                   <div className="flex justify-between text-sm">
                     <span>Ônibus rodoviário:</span>
-                    <span className="font-medium">R$ {valorRodoviarioEditado.toFixed(2).replace(".", ",")}</span>
+                    <span className="text-operational-value font-medium">R$ {valorRodoviarioEditado.toFixed(2).replace(".", ",")}</span>
                   </div>
                 )}
 
                 <div className="flex justify-between text-sm">
                   <span>Custo diário (ida + volta):</span>
-                  <span className="font-medium">R$ {(fareTotal * 2).toFixed(2).replace(".", ",")}</span>
+                  <span className="text-operational-value font-medium">R$ {(fareTotal * 2).toFixed(2).replace(".", ",")}</span>
                 </div>
                 <div className="flex justify-between text-base font-bold border-t pt-2">
                   <span>Custo mensal (22 dias):</span>

@@ -80,7 +80,7 @@ export default function EncValidacoes() {
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground px-1">{rdos.length} RDO{rdos.length !== 1 ? "s" : ""} aguardando</p>
+          <p className="text-xs text-operational-neutral px-1">{rdos.length} RDO{rdos.length !== 1 ? "s" : ""} aguardando</p>
           {rdos.map(rdo => (
             <button
               key={rdo.id}

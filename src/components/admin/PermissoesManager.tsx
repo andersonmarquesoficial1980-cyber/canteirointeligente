@@ -338,7 +338,7 @@ export default function PermissoesManager() {
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground px-1">
+      <p className="text-xs text-operational-neutral px-1">
         {usuariosFiltrados.length} usuário{usuariosFiltrados.length !== 1 ? "s" : ""}{busca ? " encontrado" + (usuariosFiltrados.length !== 1 ? "s" : "") : ""} — clique para expandir e editar
       </p>
 

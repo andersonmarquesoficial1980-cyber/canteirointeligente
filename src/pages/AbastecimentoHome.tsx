@@ -1172,9 +1172,9 @@ export default function AbastecimentoHome() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span>{lancamentosFiltrados.length} registro{lancamentosFiltrados.length !== 1 ? "s" : ""}</span>
-                <span>Saídas: <b className="text-foreground">{fmtNum(totalSaidasDia)} L</b></span>
-                {totalEntradasDia > 0 && <span>Cargas: <b className="text-foreground">{fmtNum(totalEntradasDia)} L</b></span>}
+                <span className="text-operational-neutral">{lancamentosFiltrados.length} registro{lancamentosFiltrados.length !== 1 ? "s" : ""}</span>
+                <span>Saídas: <b className="text-operational-value">{fmtNum(totalSaidasDia)} L</b></span>
+                {totalEntradasDia > 0 && <span>Cargas: <b className="text-operational-value">{fmtNum(totalEntradasDia)} L</b></span>}
               </div>
 
               {(
@@ -1398,7 +1398,7 @@ export default function AbastecimentoHome() {
                   </div>
                   {(saldoComboio > 0 || totalAbastecido > 0) && (
                     <div className="text-xs text-muted-foreground space-y-0.5 bg-muted/40 rounded-xl px-3 py-2">
-                      {saldoComboio > 0 && <div>📦 Saldo anterior: <span className="font-semibold text-foreground">{fmtNum(saldoComboio)} L</span></div>}
+                      {saldoComboio > 0 && <div>📦 Saldo anterior: <span className="font-semibold text-operational-value">{fmtNum(saldoComboio)} L</span></div>}
                       {totalAbastecido > 0 && <div>🚜 Abastecido agora: <span className="font-semibold text-orange-600">−{fmtNum(totalAbastecido)} L</span></div>}
                     </div>
                   )}

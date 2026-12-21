@@ -793,7 +793,7 @@ export default function RelatorioChecklist() {
             <div className="grid grid-cols-3 gap-2">
               <div className="rounded-xl border border-border p-2 text-center">
                 <p className="text-[10px] text-muted-foreground uppercase">Diários</p>
-                <p className="text-lg font-extrabold text-foreground">{coverageByFrota.reduce((s, r) => s + r.totalDiarios, 0)}</p>
+                <p className="text-lg font-extrabold text-operational-value">{coverageByFrota.reduce((s, r) => s + r.totalDiarios, 0)}</p>
               </div>
               <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2 text-center">
                 <p className="text-[10px] text-emerald-700 uppercase">Com checklist</p>
@@ -821,11 +821,11 @@ export default function RelatorioChecklist() {
             );
             return (
               <div className="space-y-4">
-                <p className="text-xs text-muted-foreground px-1">{lista.length} checklist{lista.length > 1 ? "s" : ""} encontrado{lista.length > 1 ? "s" : ""}{aba === "equip" && reportsBusca.length !== reports.length ? ` (de ${reports.length})` : ""}</p>
+                <p className="text-xs text-operational-neutral px-1">{lista.length} checklist{lista.length > 1 ? "s" : ""} encontrado{lista.length > 1 ? "s" : ""}{aba === "equip" && reportsBusca.length !== reports.length ? ` (de ${reports.length})` : ""}</p>
                 {porDia(lista).map(([dia, itens]) => (
                   <section key={dia} className="space-y-2">
                     <h4 className="text-xs font-extrabold uppercase tracking-wide text-muted-foreground px-1 sticky top-0 bg-page py-1">
-                      {fmtDate(dia)} <span className="font-normal">· {itens.length} checklist{itens.length > 1 ? "s" : ""}{itens.some((r) => r.naoOkCount > 0) ? ` · ${itens.filter((r) => r.naoOkCount > 0).length} com não conforme` : ""}</span>
+                      {fmtDate(dia)} <span className="font-normal text-operational-neutral">· {itens.length} checklist{itens.length > 1 ? "s" : ""}{itens.some((r) => r.naoOkCount > 0) ? ` · ${itens.filter((r) => r.naoOkCount > 0).length} com não conforme` : ""}</span>
                     </h4>
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
                       {itens.map(report => (

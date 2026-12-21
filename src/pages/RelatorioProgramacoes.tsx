@@ -476,7 +476,7 @@ export default function RelatorioProgramacoes() {
       {/* Lista detalhada */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-semibold text-muted-foreground">
+          <p className="text-sm font-semibold text-operational-neutral">
             {loading ? "Carregando..." : `${progsFiltradas.length} programação${progsFiltradas.length !== 1 ? "ões" : ""}`}
           </p>
         </div>

@@ -151,7 +151,7 @@ export default function EngRdoTecnicoHistorico() {
         </div>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">{rdos.length} registro{rdos.length !== 1 ? "s" : ""}</p>
+          <p className="text-xs text-operational-neutral">{rdos.length} registro{rdos.length !== 1 ? "s" : ""}</p>
           {rdos.map(rdo => (
             <button
               key={rdo.id}

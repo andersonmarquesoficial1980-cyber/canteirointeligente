@@ -224,17 +224,17 @@ export default function AeroPavStaffManager() {
       <div className="grid grid-cols-3 gap-3">
         <div className="bg-card rounded-xl border border-border p-3 text-center">
           <Users className="w-5 h-5 mx-auto text-primary mb-1" />
-          <p className="text-2xl font-bold text-foreground">{items.length}</p>
+          <p className="text-2xl font-bold text-operational-value">{items.length}</p>
           <p className="text-xs text-muted-foreground">Total</p>
         </div>
         <div className="bg-card rounded-xl border border-border p-3 text-center">
           <Sun className="w-5 h-5 mx-auto text-amber-500 mb-1" />
-          <p className="text-2xl font-bold text-foreground">{countDia}<span className="text-sm font-normal text-muted-foreground">/80</span></p>
+          <p className="text-2xl font-bold text-operational-value">{countDia}<span className="text-sm font-normal text-muted-foreground">/80</span></p>
           <p className="text-xs text-muted-foreground">Turno Dia</p>
         </div>
         <div className="bg-card rounded-xl border border-border p-3 text-center">
           <Moon className="w-5 h-5 mx-auto text-indigo-400 mb-1" />
-          <p className="text-2xl font-bold text-foreground">{countNoite}<span className="text-sm font-normal text-muted-foreground">/80</span></p>
+          <p className="text-2xl font-bold text-operational-value">{countNoite}<span className="text-sm font-normal text-muted-foreground">/80</span></p>
           <p className="text-xs text-muted-foreground">Turno Noite</p>
         </div>
       </div>
@@ -294,7 +294,7 @@ export default function AeroPavStaffManager() {
         </Select>
       </div>
 
-      <p className="text-xs text-muted-foreground">{filtered.length} funcionário(s)</p>
+      <p className="text-xs text-operational-neutral">{filtered.length} funcionário(s)</p>
 
       {/* List */}
       <div className="space-y-2 max-h-[400px] overflow-y-auto">

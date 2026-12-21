@@ -1301,7 +1301,7 @@ export default function ProgramadorHome() {
                           <p className="text-xs text-muted-foreground">Nenhum funcionário encontrado com os filtros atuais.</p>
                         ) : gruposPessoas.map((group) => <section key={group.title} className="space-y-1.5" aria-label={group.title}>
                           <h5 className="sticky top-0 z-10 flex items-center justify-between rounded-md bg-muted/70 px-2.5 py-1.5 text-xs font-semibold text-foreground">
-                            {group.title}<span className="font-normal tabular-nums text-muted-foreground">{group.items.length}</span>
+                            {group.title}<span className="font-normal tabular-nums text-operational-neutral">{group.items.length}</span>
                           </h5>
                           {group.items.map((f) => {
                           const draft = funcDraft[f.id] || { equipe: f.equipe || "", status: normalizeFuncionarioStatus(f.status) };
@@ -1393,7 +1393,7 @@ export default function ProgramadorHome() {
                           <p className="text-xs text-muted-foreground">Nenhum equipamento encontrado com os filtros atuais.</p>
                         ) : gruposEquipamentos.map((group) => <section key={group.title} className="space-y-1.5" aria-label={group.title}>
                           <h5 className="sticky top-0 z-10 flex items-center justify-between rounded-md bg-muted/70 px-2.5 py-1.5 text-xs font-semibold text-foreground">
-                            {group.title}<span className="font-normal tabular-nums text-muted-foreground">{group.items.length}</span>
+                            {group.title}<span className="font-normal tabular-nums text-operational-neutral">{group.items.length}</span>
                           </h5>
                           {group.items.map((eq) => {
                           const draft = equipDraft[eq.id] || { setor: eq.setor || "", status: normalizeEquipamentoStatus(eq.status) };

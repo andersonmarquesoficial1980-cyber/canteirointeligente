@@ -915,7 +915,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
             <p className="text-[10px] text-muted-foreground">Admissão</p>
           </div>
           <div className="rounded-xl bg-background border border-border p-3 text-center">
-            <p className="text-base font-bold text-foreground">{fmtBRL(func.salario)}</p>
+            <p className="text-base font-bold text-operational-value">{fmtBRL(func.salario)}</p>
             <p className="text-[10px] text-muted-foreground">Salário</p>
           </div>
         </div>
@@ -1090,7 +1090,7 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
                   {editando
                     ? <input type="number" step="0.01" value={form.salario ?? ""} onChange={e => setForm(p => ({ ...p, salario: parseFloat(e.target.value) || null }))}
                         className="w-full text-sm bg-transparent border-b border-primary/40 outline-none py-0.5 text-foreground" />
-                    : <p className="text-sm font-medium text-foreground">{fmtBRL(func.salario)}</p>
+                    : <p className="text-sm font-medium text-operational-value">{fmtBRL(func.salario)}</p>
                   }
                 </div>
               </div>
@@ -1276,11 +1276,11 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
                 <p className="text-xs text-muted-foreground mt-1">Custo mensal estimado com VT</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 text-center">
-                <p className="text-xl font-bold text-foreground">{fmtBRL(func.salario)}</p>
+                <p className="text-xl font-bold text-operational-value">{fmtBRL(func.salario)}</p>
                 <p className="text-[10px] text-muted-foreground">Salário Base</p>
               </div>
               <div className="rounded-xl border border-border bg-card p-3 text-center">
-                <p className="text-xl font-bold text-foreground">
+                <p className="text-xl font-bold text-operational-value">
                   {func.salario && vtTotal != null ? fmtBRL(func.salario + vtTotal) : "—"}
                 </p>
                 <p className="text-[10px] text-muted-foreground">Custo Total Est. (Salário + VT)</p>
@@ -1332,10 +1332,10 @@ export default function FichaFuncionario({ embedded = false, funcionarioId, onCl
                   </div>
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-[11px] text-muted-foreground">
-                    <div>Assist. médica: <strong className="text-foreground">{fmtBRL(custoMdo.assistencia_medica)}</strong></div>
-                    <div>Seguro vida: <strong className="text-foreground">{fmtBRL(custoMdo.seguro_vida)}</strong></div>
-                    <div>Vale refeição: <strong className="text-foreground">{fmtBRL(custoMdo.vale_refeicao)}</strong></div>
-                    <div>TotalPass: <strong className="text-foreground">{fmtBRL(custoMdo.totalpass)}</strong></div>
+                    <div>Assist. médica: <strong className="text-operational-value">{fmtBRL(custoMdo.assistencia_medica)}</strong></div>
+                    <div>Seguro vida: <strong className="text-operational-value">{fmtBRL(custoMdo.seguro_vida)}</strong></div>
+                    <div>Vale refeição: <strong className="text-operational-value">{fmtBRL(custoMdo.vale_refeicao)}</strong></div>
+                    <div>TotalPass: <strong className="text-operational-value">{fmtBRL(custoMdo.totalpass)}</strong></div>
                   </div>
                 </>
               )}

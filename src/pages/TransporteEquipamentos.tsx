@@ -478,7 +478,7 @@ export default function TransporteEquipamentos() {
           </div>
         ) : (
           <div className="space-y-2">
-            <p className="text-xs text-muted-foreground font-semibold px-1">{transportes.length} transporte{transportes.length !== 1 ? "s" : ""} registrado{transportes.length !== 1 ? "s" : ""}</p>
+            <p className="text-xs text-operational-neutral font-semibold px-1">{transportes.length} transporte{transportes.length !== 1 ? "s" : ""} registrado{transportes.length !== 1 ? "s" : ""}</p>
             {transportes.map(t => (
               <div key={t.id} className="bg-white rounded-2xl border border-border p-3.5 space-y-1.5">
                 <div className="flex items-center justify-between">

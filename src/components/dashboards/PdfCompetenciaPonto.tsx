@@ -117,7 +117,7 @@ function CorpoPdf({ podeAjustar, pode, estado }: { podeAjustar: boolean; pode: b
 const Num = ({ titulo, valor, sub, testId }: { titulo: string; valor: string; sub?: string; testId?: string }) => (
   <div className="rounded-xl border p-2.5" data-testid={testId}>
     <p className="text-[11px] font-semibold uppercase text-muted-foreground">{titulo}</p>
-    <p className="text-lg font-extrabold tabular-nums">{valor}</p>
+    <p className="text-operational-value text-lg font-extrabold tabular-nums">{valor}</p>
     {sub && <p className="text-[11px] text-muted-foreground">{sub}</p>}
   </div>
 );
@@ -254,7 +254,7 @@ function ListaAlertas({ podeAjustar, alertas, competencia, porDia }: { podeAjust
           </Link>}
         </li>
       ))}
-      {alertas.length > 50 && <li className="py-1.5 text-xs text-muted-foreground">+{alertas.length - 50} alerta(s); veja todos na Conferência.</li>}
+      {alertas.length > 50 && <li className="py-1.5 text-xs text-operational-neutral">+{alertas.length - 50} alerta(s); veja todos na Conferência.</li>}
     </ul>
   );
 }

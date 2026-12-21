@@ -895,7 +895,7 @@ export default function ExportarProtheus() {
                   {subtipoLabel ? ` (${subtipoLabel})` : ""}
                   {frota && frota !== "__todas__" ? ` / Frota ${frota}` : ""} · {periodoLabel}
                 </p>
-                <p className="text-xs text-muted-foreground">{total} lançamento{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""} · {previewHeader.length} colunas</p>
+                <p className="text-xs text-operational-neutral">{total} lançamento{total !== 1 ? "s" : ""} encontrado{total !== 1 ? "s" : ""} · {previewHeader.length} colunas</p>
               </div>
               <div className="flex items-center gap-2">
                 <Button

@@ -234,7 +234,7 @@ export default function BuscaRdo() {
             ) : (
               <>
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-xs text-muted-foreground">{resultados.length} RDO{resultados.length !== 1 ? "s" : ""} encontrado{resultados.length !== 1 ? "s" : ""}</p>
+                  <p className="text-xs text-operational-neutral">{resultados.length} RDO{resultados.length !== 1 ? "s" : ""} encontrado{resultados.length !== 1 ? "s" : ""}</p>
                 </div>
 
                 {/* Agrupado por OGS */}
@@ -252,7 +252,7 @@ export default function BuscaRdo() {
                     >
                       <div className="text-left">
                         <p className="text-sm font-display font-bold text-primary">OGS {ogsNum}</p>
-                        <p className="text-xs text-muted-foreground">{rdos.length} RDO{rdos.length !== 1 ? "s" : ""} no período</p>
+                        <p className="text-xs text-operational-neutral">{rdos.length} RDO{rdos.length !== 1 ? "s" : ""} no período</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-[10px] bg-primary/10 text-primary px-2 py-0.5 rounded-full">Ver relatório →</span>

@@ -239,7 +239,7 @@ export default function FuncionariosManager() {
         </Button>
       </div>
 
-      <p className="text-xs text-muted-foreground">{filtered.length} funcionário(s)</p>
+      <p className="text-xs text-operational-neutral">{filtered.length} funcionário(s)</p>
 
       <div className="space-y-2">
         {filtered.map(f => (

@@ -261,7 +261,7 @@ export default function TimeEntriesSection({ entries, onChange, turno, showTrans
           Apontamento de Horas
         </h3>
         <div className="flex gap-3 text-xs text-muted-foreground">
-          <span>Total: <strong className="text-foreground">{totalHoras.toFixed(1)}h</strong></span>
+          <span>Total: <strong className="text-operational-value">{totalHoras.toFixed(1)}h</strong></span>
           {totalParada > 0 && (
             <span>Parada: <strong className="text-destructive">{totalParada.toFixed(1)}h</strong></span>
           )}

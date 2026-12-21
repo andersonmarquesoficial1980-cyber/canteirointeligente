@@ -203,7 +203,7 @@ export default function ProductionAreasSection({ areas, onChange, frota, date }:
               className="w-full text-left rounded-lg border border-border bg-background hover:bg-primary/5 px-3 py-2 text-sm transition-colors"
             >
               <span className="font-medium">{rdo.obra_nome || "Sem nome"}</span>
-              <span className="ml-2 text-xs text-muted-foreground">— {producao.length} área{producao.length !== 1 ? "s" : ""} de produção</span>
+              <span className="ml-2 text-xs text-operational-neutral">— {producao.length} área{producao.length !== 1 ? "s" : ""} de produção</span>
             </button>
           ))}
           <button type="button" onClick={() => setShowPicker(false)} className="text-xs text-muted-foreground underline">

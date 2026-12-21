@@ -535,7 +535,7 @@ export default function RelatorioCarreteiros() {
                         <p className="text-xs text-muted-foreground">m³ Total</p>
                       </div>
                       <div>
-                        <p className="text-2xl font-bold text-muted-foreground">{resumoPorPlaca.length}</p>
+                        <p className="text-2xl font-bold text-operational-neutral">{resumoPorPlaca.length}</p>
                         <p className="text-xs text-muted-foreground">Placas</p>
                       </div>
                     </div>
@@ -576,8 +576,8 @@ export default function RelatorioCarreteiros() {
                       <tfoot>
                         <tr className="border-t border-border font-bold">
                           <td className="py-2 pr-3">TOTAL</td>
-                          <td className="py-2 pr-3 text-right">{totalViagens}</td>
-                          <td className="py-2 pr-3 text-right">{totalM3.toFixed(2)}</td>
+                          <td className="text-operational-value py-2 pr-3 text-right">{totalViagens}</td>
+                          <td className="text-operational-value py-2 pr-3 text-right">{totalM3.toFixed(2)}</td>
                           <td colSpan={3} />
                         </tr>
                       </tfoot>
