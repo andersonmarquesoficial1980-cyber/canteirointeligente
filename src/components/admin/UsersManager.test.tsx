@@ -66,3 +66,31 @@ describe("edição de usuário não altera permissões", () => {
     expect(state.upsert).not.toHaveBeenCalled();
   });
 });
+
+describe("admin de setor", () => {
+  it("só consulta a lista quando não tem Gerenciar", async () => {
+    render(<UsersManager limitado />);
+    expect(await screen.findByText("Pessoa Teste")).toBeTruthy();
+    ["Criar Usuário", "Resetar senha"].forEach((name) => expect(screen.queryByRole("button", { name })).toBeNull());
+    ["Editar usuário", "Desativar", "Entrar como este usuário", "Desbloquear usuário", "Liberar exportação PDF/Excel"]
+      .forEach((t) => expect(screen.queryByTitle(t)).toBeNull());
+  });
+
+  it("reseta a senha e mostra o motivo quando o servidor recusa", async () => {
+    const { supabase } = await import("@/integrations/supabase/client");
+    const invoke = vi.mocked(supabase.functions.invoke);
+    invoke.mockResolvedValueOnce({ data: null, error: { message: "non-2xx", context: { json: async () => ({ error: "Só o administrador geral" }) } } } as never);
+    render(<UsersManager limitado podeResetarSenha />);
+    fireEvent.click(await screen.findByRole("button", { name: "Resetar senha" }));
+    const salvar = screen.getByRole("button", { name: "Trocar senha" });
+    expect(salvar).toHaveProperty("disabled", true);
+    fireEvent.change(screen.getByLabelText("Senha provisória"), { target: { value: "senha-ficticia" } });
+    fireEvent.click(salvar);
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Senha não trocada", description: "Só o administrador geral" })));
+    invoke.mockResolvedValueOnce({ data: { success: true }, error: null } as never);
+    fireEvent.click(screen.getByRole("button", { name: "Trocar senha" }));
+    await waitFor(() => expect(state.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "✅ Senha trocada!" })));
+    expect(invoke).toHaveBeenLastCalledWith("admin-reset-password", { body: { user_id: "u1", new_password: "senha-ficticia" } });
+    expect(state.update).not.toHaveBeenCalled();
+  });
+});

@@ -5048,8 +5048,10 @@ export default function AdminConfiguracoes() {
   const [allowedSections, setAllowedSections] = useState<Set<string> | null>(null);
   const [loadingAdminSections, setLoadingAdminSections] = useState(true);
   const [canManagePermissions, setCanManagePermissions] = useState(false);
+  const [canResetPasswords, setCanResetPasswords] = useState(false);
   const [currentUserEmail, setCurrentUserEmail] = useState("");
   const isOwnerAdmin = OWNER_ONLY_ADMIN_EMAILS.has(currentUserEmail.toLowerCase());
+  const adminDeSetor = !isOwnerAdmin && !isSuperAdmin && !permissions?.is_admin;
 
   useEffect(() => {
     if (activeSection === "lancamentos_admin") {
@@ -5260,6 +5262,9 @@ export default function AdminConfiguracoes() {
 
       if (mounted) {
         setCanManagePermissions(limitedGrant);
+        // Só concessão individual conta (mesma regra da função admin-reset-password).
+        setCanResetPasswords(allowed.has("usuarios") && (userPermRows || []).some((p: any) =>
+          p.resource === "admin_section.usuarios" && p.action === "manage"));
         setAllowedSections(allowed);
         setLoadingAdminSections(false);
       }
@@ -5323,10 +5328,10 @@ export default function AdminConfiguracoes() {
             <UnifiedEquipmentView />
           </Suspense>
         );
-      case "usuarios": return <UsersManagerExternal />;
+      case "usuarios": return <UsersManagerExternal limitado={adminDeSetor} podeResetarSenha={canResetPasswords} />;
       case "permissoes":
         return isOwnerAdmin || canManagePermissions
-          ? <PermissoesManager limitado={!isOwnerAdmin && !isSuperAdmin && !permissions?.is_admin} />
+          ? <PermissoesManager limitado={adminDeSetor} />
           : null;
       case "ogs": return <OgsManager />;
       case "materiais": return <MateriaisUnificadoManager />;

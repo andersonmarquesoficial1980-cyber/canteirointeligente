@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Pencil, Search, Eye, EyeOff, FileSpreadsheet, LogIn, UserMinus, UserCheck, Loader2 } from "lucide-react";
+import { Plus, Pencil, Search, Eye, EyeOff, FileSpreadsheet, LogIn, KeyRound, UserMinus, UserCheck, Loader2 } from "lucide-react";
 import { startImpersonation } from "@/hooks/useImpersonation";
 import { Badge } from "@/components/ui/badge";
 
@@ -26,7 +26,21 @@ const PERFIL_PERMISSIONS: Record<string, Record<string, boolean>> = {
   "Usuário":            { is_admin: false, modulo_obras: false, modulo_equipamentos: false, modulo_rh: false, modulo_carreteiros: false, modulo_programador: false, modulo_demandas: false, modulo_manutencao: false, modulo_abastecimento: false, modulo_documentos: false, modulo_relatorios: false, modulo_dashboard: false },
 };
 
-export default function UsersManager() {
+/** Em resposta 4xx o texto do servidor vem em error.context, não em data. */
+async function mensagemDaFuncao(data: any, error: any, padrao: string): Promise<string> {
+  if (data?.error) return data.error;
+  try {
+    const body = await error?.context?.json?.();
+    if (body?.error) return body.error;
+  } catch { /* resposta sem JSON: usa a mensagem genérica */ }
+  return error?.message || padrao;
+}
+
+/**
+ * `limitado`: admin de setor. Vê a lista e, com `podeResetarSenha`, troca a senha de usuários comuns.
+ * As demais ações são recusadas pelo servidor, por isso não aparecem.
+ */
+export default function UsersManager({ limitado = false, podeResetarSenha = false }: { limitado?: boolean; podeResetarSenha?: boolean }) {
   const { toast } = useToast();
   const [users, setUsers] = useState<any[]>([]);
   const [nome, setNome] = useState("");
@@ -51,6 +65,9 @@ export default function UsersManager() {
   const [buscaUsuario, setBuscaUsuario] = useState("");
   const [showPwd, setShowPwd] = useState(false);
   const [showEditPwd, setShowEditPwd] = useState(false);
+  const [resetando, setResetando] = useState<any | null>(null);
+  const [novaSenha, setNovaSenha] = useState("");
+  const [salvandoSenha, setSalvandoSenha] = useState(false);
 
   const load = async () => {
     const { data } = await supabase.from("profiles").select("*").order("nome_completo", { ascending: true });
@@ -213,7 +230,7 @@ export default function UsersManager() {
         const { data: resetResult, error: resetError } = await supabase.functions.invoke("admin-reset-password", {
           body: { user_id: editing.user_id, new_password: editPassword.trim() },
         });
-        if (resetError || resetResult?.error) throw new Error(resetResult?.error || resetError?.message || "Erro ao trocar senha");
+        if (resetError || resetResult?.error) throw new Error(await mensagemDaFuncao(resetResult, resetError, "Erro ao trocar senha"));
       }
 
       // Perfil descritivo não reescreve concessões individuais; acesso é editado somente em Permissões.
@@ -224,6 +241,21 @@ export default function UsersManager() {
     } catch (err: any) {
       toast({ title: "Erro", description: err.message, variant: "destructive" });
     } finally { setSavingEdit(false); }
+  };
+
+  const handleResetSenha = async () => {
+    if (!resetando) return;
+    setSalvandoSenha(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("admin-reset-password", {
+        body: { user_id: resetando.user_id, new_password: novaSenha.trim() },
+      });
+      if (error || !data?.success) throw new Error(await mensagemDaFuncao(data, error, "Erro ao trocar senha"));
+      toast({ title: "✅ Senha trocada!", description: `${resetando.nome_completo} vai criar uma nova senha ao entrar.` });
+      setResetando(null);
+    } catch (err: any) {
+      toast({ title: "Senha não trocada", description: err.message, variant: "destructive" });
+    } finally { setSalvandoSenha(false); }
   };
 
   const handleDeactivate = async () => {
@@ -256,8 +288,15 @@ export default function UsersManager() {
 
   return (
     <div className="space-y-4">
+      {limitado && (
+        <p className="text-xs text-muted-foreground px-1">
+          {podeResetarSenha
+            ? "Você pode consultar os usuários e trocar a senha de usuários comuns. As demais alterações ficam com o administrador geral."
+            : "Somente consulta. As alterações ficam com o administrador geral."}
+        </p>
+      )}
       {/* Formulário de criação */}
-      <div className="bg-card rounded-xl border border-border p-4 space-y-3">
+      {!limitado && <div className="bg-card rounded-xl border border-border p-4 space-y-3">
         <p className="text-sm font-semibold text-foreground">Criar Novo Usuário</p>
         <div className="space-y-1">
           <Label className="text-xs text-muted-foreground">Nome Completo *</Label>
@@ -324,7 +363,7 @@ export default function UsersManager() {
         <Button onClick={handleCreate} disabled={creating} className="w-full h-11 gap-2">
           <Plus className="w-4 h-4" /> {creating ? "Criando..." : "Criar Usuário"}
         </Button>
-      </div>
+      </div>}
 
       {/* Cabeçalho lista */}
       <div className="flex items-center justify-between">
@@ -356,7 +395,13 @@ export default function UsersManager() {
                   {isInactive && <Badge variant="destructive" className="text-[10px] px-1.5 py-0">Inativo</Badge>}
                 </div>
               </div>
-              <div className="flex items-center gap-1 ml-2">
+              {limitado && podeResetarSenha && (
+                <Button size="sm" variant="outline" className="ml-2 gap-1.5 shrink-0"
+                  onClick={() => { setNovaSenha(""); setResetando(u); }}>
+                  <KeyRound className="w-3.5 h-3.5" /> Resetar senha
+                </Button>
+              )}
+              {!limitado && <div className="flex items-center gap-1 ml-2">
                 <button onClick={() => openEdit(u)} className="text-muted-foreground hover:text-foreground p-1.5" title="Editar usuário">
                   <Pencil className="w-4 h-4" />
                 </button>
@@ -392,12 +437,30 @@ export default function UsersManager() {
                 <button onClick={() => setDeactivating(u)} className={isInactive ? "text-green-600 p-1.5" : "text-destructive p-1.5"} title={isInactive ? "Reativar" : "Desativar"}>
                   {isInactive ? <UserCheck className="w-4 h-4" /> : <UserMinus className="w-4 h-4" />}
                 </button>
-              </div>
+              </div>}
             </div>
           );
         })}
         {filteredUsers.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Nenhum usuário cadastrado.</p>}
       </div>
+
+      {/* Dialog resetar senha (admin de setor) */}
+      <Dialog open={!!resetando} onOpenChange={open => !open && !salvandoSenha && setResetando(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader><DialogTitle>Resetar senha</DialogTitle></DialogHeader>
+          <div className="space-y-1">
+            <p className="text-sm font-medium">{resetando?.nome_completo}</p>
+            <Label htmlFor="reset-senha" className="text-xs text-muted-foreground">Senha provisória</Label>
+            <Input id="reset-senha" type="text" value={novaSenha} onChange={e => setNovaSenha(e.target.value)}
+              className="h-11 bg-secondary border-border" placeholder="Mínimo 6 caracteres" autoComplete="off" autoCapitalize="none" spellCheck={false} />
+            <p className="text-[10px] text-muted-foreground">Passe esta senha para a pessoa. O sistema vai pedir uma nova no próximo acesso.</p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setResetando(null)} disabled={salvandoSenha}>Cancelar</Button>
+            <Button onClick={handleResetSenha} disabled={salvandoSenha || novaSenha.trim().length < 6}>{salvandoSenha ? "Salvando..." : "Trocar senha"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Dialog editar */}
       <Dialog open={!!editing} onOpenChange={open => !open && setEditing(null)}>

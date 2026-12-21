@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { canActOnTarget, isPlatformOwner, isUuid, loadActor } from "../_shared/adminTargetGuard.ts";
+import { guardaAlvoDelegado, podeResetarSenhas } from "../_shared/resetSenhaDelegado.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,7 +48,9 @@ Deno.serve(async (req) => {
         .maybeSingle();
       allowed = callerPerms?.is_admin === true;
     }
-    if (!allowed) return json(403, { error: "Apenas administradores podem redefinir senha" });
+    // Admin de setor com "Usuários > Gerenciar": só alcança usuários comuns da empresa
+    const delegado = !allowed && await podeResetarSenhas(supabaseAdmin, callerActor);
+    if (!allowed && !delegado) return json(403, { error: "Apenas administradores podem redefinir senha" });
 
     const { user_id, new_password } = await req.json();
     if (!isUuid(user_id) || !new_password) {
@@ -58,7 +61,10 @@ Deno.serve(async (req) => {
     }
 
     // Só mesma empresa; contas protegidas só pela plataforma (trocar a própria senha continua permitido)
-    if (user_id !== caller.id) {
+    if (delegado) {
+      const guard = await guardaAlvoDelegado(supabaseAdmin, callerActor, await loadActor(supabaseAdmin, user_id));
+      if (!guard.ok) return json(guard.status, { error: guard.error });
+    } else if (user_id !== caller.id) {
       const targetActor = await loadActor(supabaseAdmin, user_id);
       const guard = canActOnTarget(callerActor, targetActor);
       if (!guard.ok) return json(guard.status, { error: guard.error });
