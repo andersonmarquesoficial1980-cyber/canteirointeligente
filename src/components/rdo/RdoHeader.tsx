@@ -135,11 +135,6 @@ export default function RdoHeader({
 
   return (
     <div className="rdo-card space-y-5">
-      <h2 className="rdo-section-title">
-        <CalendarDays className="w-5 h-5 text-primary" />
-        Informações Gerais
-      </h2>
-
       {/* Data + Turno */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-1.5">

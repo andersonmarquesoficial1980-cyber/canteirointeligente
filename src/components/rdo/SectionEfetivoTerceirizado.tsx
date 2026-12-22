@@ -75,21 +75,8 @@ export default function SectionEfetivoTerceirizado({
   }
 
   return (
-    <div className="px-4 space-y-4">
+    <div className="space-y-4">
       <div className="rdo-card space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <h2 className="rdo-section-title">
-            <HardHat className="w-5 h-5 text-amber-600" />
-            Efetivo Terceirizado *
-          </h2>
-          {totalPessoas > 0 && (
-            <span className="text-xs font-bold px-2 py-1 rounded-full bg-amber-100 text-amber-700">
-              {totalPessoas} pessoa{totalPessoas !== 1 ? "s" : ""}
-            </span>
-          )}
-        </div>
-
         <label className="flex items-center gap-2 text-sm font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
           <Checkbox
             checked={semEfetivos}

@@ -58,12 +58,7 @@ export default function SectionInfraestrutura({
   ].filter((v, i, arr) => arr.indexOf(v) === i);
 
   return (
-    <div className="space-y-4 px-4">
-      <h2 className="rdo-section-title">
-        <Construction className="w-5 h-5 text-yellow-500" />
-        Infraestrutura
-      </h2>
-
+    <div className="space-y-4">
       <div className="rdo-card space-y-3">
         <div className="space-y-1.5">
           <span className="rdo-label">Empreiteiro</span>

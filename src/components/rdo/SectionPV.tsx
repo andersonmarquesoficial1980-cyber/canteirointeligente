@@ -116,15 +116,15 @@ export default function SectionPV({ data, onChange }: SectionPVProps) {
   };
 
   return (
-    <div className="px-4 space-y-4">
+    <div className="space-y-4">
       <input ref={fileInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={handlePhotoUpload} />
 
       {/* Localização da Rua */}
       <div className="rdo-card space-y-4">
-        <h2 className="rdo-section-title">
+        <h3 className="rdo-section-title">
           <HardHat className="w-5 h-5 text-primary" />
           Localização (PV)
-        </h2>
+        </h3>
 
         <p className="text-xs text-muted-foreground italic">
           💡 Cliente e OGS são preenchidos no cabeçalho geral do RDO.
@@ -149,10 +149,10 @@ export default function SectionPV({ data, onChange }: SectionPVProps) {
 
       {/* Modo de Execução */}
       <div className="rdo-card space-y-4">
-        <h2 className="rdo-section-title">
+        <h3 className="rdo-section-title">
           <Wrench className="w-5 h-5 text-primary" />
           Modo de Execução
-        </h2>
+        </h3>
 
         <div className="grid grid-cols-2 gap-3">
           <button
@@ -200,10 +200,10 @@ export default function SectionPV({ data, onChange }: SectionPVProps) {
 
       {/* Produção */}
       <div className="rdo-card space-y-4">
-        <h2 className="rdo-section-title">
+        <h3 className="rdo-section-title">
           <HardHat className="w-5 h-5 text-primary" />
           Produção
-        </h2>
+        </h3>
         <div className="space-y-1.5">
           <span className="rdo-label">Quantidade de PVs Executados *</span>
           <Input
@@ -219,10 +219,10 @@ export default function SectionPV({ data, onChange }: SectionPVProps) {
 
       {/* Materiais */}
       <div className="rdo-card space-y-4">
-        <h2 className="rdo-section-title">
+        <h3 className="rdo-section-title">
           <Wrench className="w-5 h-5 text-primary" />
           Consumo de Materiais
-        </h2>
+        </h3>
         {data.materiais.map((mat, idx) => (
           <div key={mat.id} className="flex gap-2 items-end">
             <div className="flex-1 space-y-1.5">
@@ -265,10 +265,10 @@ export default function SectionPV({ data, onChange }: SectionPVProps) {
 
       {/* Registro Fotográfico */}
       <div className="rdo-card space-y-4">
-        <h2 className="rdo-section-title">
+        <h3 className="rdo-section-title">
           <ImageIcon className="w-5 h-5 text-primary" />
           Registro Fotográfico
-        </h2>
+        </h3>
 
         {(["antes", "durante", "depois"] as const).map(type => {
           const key = `fotos_${type}` as keyof PVData;

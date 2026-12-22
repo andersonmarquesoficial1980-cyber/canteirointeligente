@@ -17,7 +17,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock("@/hooks/useOnlineStatus", () => ({ useOnlineStatus: () => state.online }));
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { from: (table: string) => {
+  supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: "usuario-ficticio" } } } }) }, from: (table: string) => {
     const query = {
       select: () => query,
       eq: () => query,
