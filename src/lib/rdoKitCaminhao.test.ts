@@ -33,6 +33,13 @@ describe("montarKits", () => {
     expect([...kits.keys()]).toEqual(["CC02"]);
     expect(kits.get("CC02")![0].confirmado).toBe(true);
   });
+  it("item que saiu do kit não volta, nem como sugestão, até ser escolhido de novo", () => {
+    const aus = (motivo: string) => ({ ...cam("s", "CC01", "2026-01-06"), ausencias: [{ tipo: "COMP1", motivo, frota: "COMP1", caminhao: "CC01" }] });
+    const h = [...juntos("COMP1", "CC01", 9), peq("a", "COMP1", "2026-01-05", "CC01")];
+    expect(montarKits([...h, aus("Saiu do kit")], ["COMP1"]).size).toBe(0);
+    expect(montarKits([...h, aus("Ficou na obra")], ["COMP1"]).get("CC01")![0].confirmado).toBe(true);
+    expect(montarKits([...h, aus("Saiu do kit"), peq("b", "COMP1", "2026-01-07", "CC01")], ["COMP1"]).get("CC01")![0].confirmado).toBe(true);
+  });
 });
 
 describe("kit no RDO", () => {

@@ -3,12 +3,16 @@ type Linha = Record<string, any>;
 export type LinhaHistorico = {
   rdo_id: string; data: string; frota?: string | null; categoria?: string | null; sub_tipo?: string | null; tipo?: string | null;
   nome?: string | null; empresa_dona?: string | null; caminhao_frota?: string | null;
+  /** equipamentos_nao_utilizados do RDO da linha. */
+  ausencias?: AusenciaKit[] | null;
 };
 export type ItemKit = { frota: string; tipo: string; nome: string; empresa_dona: string; /** Já foi ligado a este caminhão em um RDO; se faltar, pede o motivo. */ confirmado: boolean; /** Outros caminhões que o histórico aponta quase tanto quanto este. */ outros: string[] };
 /** Convive com as justificativas por tipo em equipamentos_nao_utilizados. */
 export type AusenciaKit = { tipo: string; motivo: string; frota?: string; caminhao?: string };
 
-export const MOTIVOS_AUSENCIA = ["Ficou na obra", "Foi com outro caminhão", "Em manutenção", "Devolvido", "Não encontrado", "Outro (explicado nas observações)"];
+export const MOTIVOS_AUSENCIA = ["Ficou na obra", "Foi com outro caminhão", "Em manutenção", "Não encontrado", "Saiu do kit", "Devolvido", "Outro (explicado nas observações)"];
+/** Com estes motivos o item deixa de fazer parte do kit nos próximos RDOs. */
+const MOTIVOS_DEFINITIVOS = ["Saiu do kit", "Devolvido"];
 
 const MIN_VEZES = 3;
 const MIN_PROPORCAO = 0.6;
@@ -24,7 +28,7 @@ export const caminhoesDoRdo = (equipamentos: Linha[]): string[] =>
   [...new Map(equipamentos.filter(ehCarroceria).map((e) => [chaveFrota(e.frota), String(e.frota).trim()])).values()];
 
 /**
- * Kit de cada caminhão. Vale o último caminhão confirmado; sem confirmação, aquele com quem o equipamento
+ * Kit de cada caminhão. Vale a escolha do apontador no último RDO enviado; sem confirmação, aquele com quem o equipamento
  * mais apareceu no mesmo RDO (só sugestão; em empate, entra no kit de cada um para o apontador decidir). `ativas` são as frotas ativas no cadastro.
  */
 export function montarKits(historico: LinhaHistorico[], ativas: string[]): Map<string, ItemKit[]> {
@@ -37,11 +41,17 @@ export function montarKits(historico: LinhaHistorico[], ativas: string[]): Map<s
     if (ativo.has(chaveFrota(l.frota))) porFrota.set(chaveFrota(l.frota), [...(porFrota.get(chaveFrota(l.frota)) || []), l]);
   }
 
+  /** O item saiu do kit depois da última vez em que foi confirmado nele. */
+  const saiu = (frota: string, caminhao: string, desde: string) => historico.some((l) => l.data > desde && (l.ausencias || []).some((a) =>
+    chaveFrota(a.frota) === frota && chaveFrota(a.caminhao) === caminhao && MOTIVOS_DEFINITIVOS.includes(a.motivo)));
+
   const kits = new Map<string, ItemKit[]>();
   for (const linhas of porFrota.values()) {
     linhas.sort((a, b) => b.data.localeCompare(a.data));
-    const caminhao = chaveFrota(linhas.find((l) => chaveFrota(l.caminhao_frota))?.caminhao_frota);
+    const ultima = linhas.find((l) => chaveFrota(l.caminhao_frota));
+    const caminhao = chaveFrota(ultima?.caminhao_frota);
     const confirmado = !!caminhao;
+    if (ultima && saiu(chaveFrota(ultima.frota), caminhao, ultima.data)) continue;
     let candidatos = [caminhao];
     if (!confirmado) {
       const rdos = new Set(linhas.map((l) => l.rdo_id));

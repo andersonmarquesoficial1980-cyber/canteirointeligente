@@ -18,7 +18,7 @@ export function useKitCaminhao({ ativo, companyId, data, tipoRdo, rdoIds }: Filt
       const inicio = new Date(`${data}T12:00:00Z`);
       inicio.setUTCDate(inicio.getUTCDate() - DIAS);
       const buscar = (campo: string, valor: string) => (supabase as any).from("rdo_equipamentos")
-        .select("*, rdo_diarios!inner(data,company_id,status_validacao,obra_nome,equipe,turno)")
+        .select("*, rdo_diarios!inner(data,company_id,status_validacao,obra_nome,equipe,turno,equipamentos_nao_utilizados)")
         .eq(campo, valor).eq("rdo_diarios.company_id", companyId).in("rdo_diarios.status_validacao", ["enviado", "validado"])
         .gte("rdo_diarios.data", inicio.toISOString().slice(0, 10)).lte("rdo_diarios.data", data);
       const respostas = await Promise.all([buscar("categoria", "PEQUENO PORTE"), buscar("sub_tipo", "CAMINHÃO CARROCERIA")]);
@@ -30,9 +30,11 @@ export function useKitCaminhao({ ativo, companyId, data, tipoRdo, rdoIds }: Filt
   const atuais = rdoIds.filter(Boolean).join("|");
   return useMemo(() => {
     const outras = (ativo && linhas || []).filter((l) => !atuais.split("|").includes(l.rdo_id));
-    const historico: LinhaHistorico[] = outras.filter((l) => l.rdo_diarios.data < data).map((l) => ({ ...l, data: l.rdo_diarios.data }));
+    const historico: LinhaHistorico[] = outras.filter((l) => l.rdo_diarios.data < data).map((l) => ({
+      ...l, data: l.rdo_diarios.data, ausencias: Array.isArray(l.rdo_diarios.equipamentos_nao_utilizados) ? l.rdo_diarios.equipamentos_nao_utilizados : [],
+    }));
     const usosNoDia: UsoNoDia[] = outras.filter((l) => l.rdo_diarios.data === data && l.frota)
       .map((l) => ({ frota: l.frota, obra: l.rdo_diarios.obra_nome || "", equipe: l.rdo_diarios.equipe || "", turno: l.rdo_diarios.turno || "" }));
-    return { kits: montarKits(historico, (maquinas || []).map((m: any) => m.frota)), usosNoDia };
+    return { kits: montarKits(historico, (maquinas || []).map((m: any) => m.frota)), usosNoDia, maquinas: (maquinas || []) as any[] };
   }, [ativo, linhas, atuais, data, maquinas]);
 }

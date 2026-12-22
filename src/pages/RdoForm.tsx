@@ -482,9 +482,9 @@ export default function RdoForm() {
     ativo: !isEditMode && !isPatioRdo && header.status_obra === "Trabalhou" && isOnline, companyId: profile?.company_id,
     tipoRdo, data: header.data, equipe: header.equipe, encarregado: header.encarregado,
   });
-  const { kits, usosNoDia } = useKitCaminhao({
-    ativo: !isPatioRdo && header.status_obra === "Trabalhou" && isOnline, companyId: profile?.company_id,
-    data: header.data, tipoRdo, rdoIds: [editParamId, draftId],
+  const { kits, usosNoDia, maquinas: maquinasAtivas } = useKitCaminhao({
+    ativo: !isPatioRdo && header.status_obra === "Trabalhou", companyId: profile?.company_id,
+    data: header.data, tipoRdo: tipoRdo === "INFRAESTRUTURA" ? "INFRA" : tipoRdo, rdoIds: [editParamId, draftId],
   });
   const partesPreenchidas: PartesRdo = {
     equipamentos: !semEquipamentos && equipamentos.some(equipamentoGravavel),
@@ -2154,7 +2154,7 @@ export default function RdoForm() {
                   )
                 )}
                 {!isPatioRdo && !semEquipamentos && (
-                  <KitCaminhao equipamentos={equipamentos} onChange={setEquipamentos} kits={kits} usosNoDia={usosNoDia} ausencias={naoUtilizados} onAusencias={setNaoUtilizados} />
+                  <KitCaminhao equipamentos={equipamentos} onChange={setEquipamentos} maquinas={maquinasAtivas} kits={kits} usosNoDia={usosNoDia} ausencias={naoUtilizados} onAusencias={setNaoUtilizados} />
                 )}
 
                 {!isPatioRdo && header.status_obra === "Trabalhou" && (header.equipe || diariosSugeridos.length > 0) && (

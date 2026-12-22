@@ -129,3 +129,28 @@ it("kit do caminhão: cobra motivo do confirmado, marca o que veio e avisa do qu
   fireEvent.click(within(kit).getByRole("checkbox", { name: /COMP025/ }));
   expect(within(kit).queryByLabelText(/Motivo de COMP025/)).toBeNull();
 });
+
+it("o apontador escolhe os equipamentos do kit de cada caminhão, mesmo sem histórico", async () => {
+  const cad = (frota: string, tipo: string, categoria_rdo: string) => ({ id: frota, frota, tipo, categoria_rdo, status: "ativo", company_id: "c1" });
+  m.db.equipamentos.push(cad("CC01", "CAMINHÃO CARROCERIA", "VEÍCULOS"), cad("CC02", "CAMINHÃO CARROCERIA", "VEÍCULOS"), cad("ROMP2", "ROMPEDOR", "PEQUENO PORTE"));
+  await abrir();
+  const botao = await screen.findByRole("button", { name: /Marcar vários/ });
+  await waitFor(() => expect((botao as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(botao);
+  for (const nome of [/CC01/, /CC02/]) fireEvent.click(await screen.findByRole("checkbox", { name: nome }));
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar 2 equipamentos" }));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Escolher equipamentos para o CC01" }));
+  const lista = await screen.findByRole("dialog");
+  expect(within(lista).getAllByRole("checkbox")).toHaveLength(2); // só pequeno porte
+  fireEvent.click(within(lista).getByRole("checkbox", { name: /COMP025/ }));
+  fireEvent.click(within(lista).getByRole("button", { name: "Adicionar 1 equipamento" }));
+  const kit = await screen.findByRole("region", { name: "Kit do caminhão CC01" });
+  expect(within(kit).getByRole("checkbox", { name: /COMP025/ }).getAttribute("aria-checked")).toBe("true");
+  expect((screen.getByLabelText("Veio em qual caminhão?") as HTMLSelectElement).value).toBe("CC01");
+
+  fireEvent.click(screen.getByRole("button", { name: "Escolher equipamentos para o CC02" }));
+  const outra = await screen.findByRole("dialog");
+  expect((within(outra).getByRole("checkbox", { name: /COMP025.*Está no CC01/ }) as HTMLButtonElement).disabled).toBe(true);
+  expect((within(outra).getByRole("checkbox", { name: /ROMP2/ }) as HTMLButtonElement).disabled).toBe(false);
+});
