@@ -32,6 +32,11 @@ import SectionDmt from "@/components/rdo/SectionDmt";
 import { useRdoRascunhoLocal } from "@/hooks/useRdoRascunhoLocal";
 import { ehEquipamentoMenor, equipamentoGravavel, equipamentoIncompleto } from "@/lib/rdoEquipamentoLista";
 import { resumoDados, resumoDispensado, resumoDmt, resumoEquipamentos, resumoEquipe, resumoLinhas, resumoTerceirizados, resumoTexto } from "@/lib/rdoResumo";
+import RepetirUltimoRdo, { type PartesRdo } from "@/components/rdo/RepetirUltimoRdo";
+import { useEquipes } from "@/hooks/useEquipes";
+import { useUltimoRdoEquipe } from "@/hooks/useUltimoRdoEquipe";
+import { classificarEquipamento } from "@/lib/rdoEquipamentoCategoria";
+import { contarPessoas, montarRepeticao } from "@/lib/rdoRepetir";
 import { gravarComplementosRdo, montarLinhasRdo, TABELAS_FILHAS, type DadosRdo } from "@/lib/rdoLinhas";
 import SectionSinalizacaoDmt, { emptySinalizacaoHorizontal, type InformacoesDmtData, type SinalizacaoHorizontalData } from "@/components/rdo/SectionSinalizacaoDmt";
 import SectionAtividadesCanteiro from "@/components/rdo/SectionAtividadesCanteiro";
@@ -314,16 +319,15 @@ export default function RdoForm() {
       return;
     }
     const equip = master[0];
-    const aliases: Record<string, string> = { "VEÍCULOS": "VEÍCULOS EM GERAL", "VEICULOS": "VEÍCULOS EM GERAL", "USINA MOVEL": "USINA MÓVEL" };
-    const categoria = aliases[equip.categoria_rdo] || equip.categoria_rdo;
-    if (!["FRESADORA", "BOBCAT", "VIBROACABADORA", "ROLO COMPACTADOR", "VEÍCULOS EM GERAL", "USINA MÓVEL", "LINHA AMARELA", "PEQUENO PORTE"].includes(categoria)) {
+    const classe = classificarEquipamento(equip);
+    if (!classe) {
       toast({ title: "Categoria não reconhecida no RDO", description: `Cadastre ${equip.frota} manualmente na seção Equipamentos.`, variant: "destructive" });
       return;
     }
     if (equipamentos.some(e => e.frota.trim().toUpperCase() === equip.frota.trim().toUpperCase())) return;
     setSemEquipamentos(false);
     setEquipamentos(current => [...current.filter(e => e.frota || e.tipo || e.nome), {
-      id: crypto.randomUUID(), categoria, subTipo: ["ROLO COMPACTADOR", "VEÍCULOS EM GERAL", "LINHA AMARELA"].includes(categoria) ? equip.tipo || "" : "", frota: equip.frota,
+      id: crypto.randomUUID(), ...classe, frota: equip.frota,
       tipo: equip.tipo || "", nome: equip.nome || "", patrimonio: "",
       empresa_dona: equip.empresa_proprietaria || "", is_menor: false, fresadora_conica: "",
     }]);
@@ -463,6 +467,47 @@ export default function RdoForm() {
     setEfetivo([{
       id: crypto.randomUUID(), matricula: "", nome: "", funcao: "", entrada: "", saida: "",
     }]);
+  };
+
+  const { getMembrosDeEquipe, getMembrosDoResponsavel, loading: carregandoMembros } = useEquipes();
+  const membrosEquipe = header.equipe ? getMembrosDeEquipe(header.equipe) : [];
+  // Um encarregado pode responder por mais de uma equipe: mostramos todas, sem escolher por ele.
+  const equipesDoEncarregado = header.equipe ? [] : equipesDisponiveis.filter(nome =>
+    getMembrosDoResponsavel(header.encarregado).some(m => m.equipe.trim() === nome));
+
+  const ultimoRdo = useUltimoRdoEquipe({
+    ativo: !isEditMode && !isPatioRdo && header.status_obra === "Trabalhou" && isOnline, companyId: profile?.company_id,
+    tipoRdo, data: header.data, equipe: header.equipe, encarregado: header.encarregado,
+  });
+  const partesPreenchidas: PartesRdo = {
+    equipamentos: !semEquipamentos && equipamentos.some(equipamentoGravavel),
+    efetivo: !semEquipeCampo && contarPessoas(efetivo) > 0,
+    terceirizados: terceirizados.some(t => t.funcionario_ids.length > 0),
+  };
+  const repetirUltimoRdo = async (partes: PartesRdo): Promise<string[] | null> => {
+    if (!ultimoRdo) return null;
+    const frotas = partes.equipamentos ? [...new Set(ultimoRdo.equipamentos.map(e => e.frota).filter(Boolean))] : [];
+    const [frotasResult, inativosResult] = await Promise.all([
+      frotas.length
+        ? (supabase as any).from("equipamentos").select("frota,status").eq("company_id", profile?.company_id).in("frota", frotas)
+        : { data: [], error: null },
+      partes.efetivo
+        ? (supabase as any).from("employees").select("id,name,matricula,status").eq("company_id", profile?.company_id).neq("status", "ativo")
+        : { data: [], error: null },
+    ]);
+    if (frotasResult.error || inativosResult.error || (partes.terceirizados && loadingTerceiros)) {
+      toast({ title: "Não foi possível repetir agora", description: "O cadastro não pôde ser conferido. Tente de novo em instantes.", variant: "destructive" });
+      return null;
+    }
+    const novo = montarRepeticao({
+      equipamentos: partes.equipamentos ? ultimoRdo.equipamentos : [],
+      efetivo: partes.efetivo ? ultimoRdo.efetivo : [],
+      terceiros: partes.terceirizados ? ultimoRdo.terceiros : [],
+    }, { frotas: frotasResult.data || [], inativos: inativosResult.data || [], empresas: empresasTerceiras, funcionariosTerceiros });
+    if (novo.equipamentos.length) { setSemEquipamentos(false); setEquipamentos(novo.equipamentos); }
+    if (novo.efetivo.length) { setSemEquipeCampo(false); setEfetivo(novo.efetivo); }
+    if (novo.terceirizados.length) { setSemEfetivoTerceirizado(false); setTerceirizados(novo.terceirizados); }
+    return novo.fora;
   };
 
   const copiarDiaAnterior = useCallback(async (opts?: { silent?: boolean }) => {
@@ -1936,10 +1981,23 @@ export default function RdoForm() {
             <div className="rdo-card space-y-2">
               <label htmlFor="rdo-equipe" className="text-sm font-semibold">Equipe deste RDO {tipoRdo === "CAUQ" && "(obrigatória quando trabalhou)"}</label>
               <select id="rdo-equipe" value={header.equipe} onChange={e => handleHeaderChange("equipe", e.target.value)} className="w-full h-11 rounded-lg border border-border bg-card px-3">
-                <option value="">Selecione a equipe para conferir os equipamentos</option>
+                <option value="">Selecione a equipe</option>
                 {header.equipe && !equipesDisponiveis.includes(header.equipe) && <option value={header.equipe}>{header.equipe} (histórico)</option>}
                 {equipesDisponiveis.map(team => <option key={team} value={team}>{team}</option>)}
               </select>
+              {equipesDoEncarregado.length > 0 && (
+                <div className="space-y-1">
+                  <p className="text-xs text-muted-foreground">{equipesDoEncarregado.length === 1 ? "Equipe deste encarregado:" : "Equipes deste encarregado:"}</p>
+                  <div className="flex flex-wrap gap-2">
+                    {equipesDoEncarregado.map(nome => (
+                      <button key={nome} type="button" onClick={() => handleHeaderChange("equipe", nome)}
+                        className="min-h-11 rounded-lg border border-primary px-3 text-sm font-semibold text-primary hover:bg-primary/5">
+                        Usar {nome}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </RdoBloco>
         )}
@@ -1973,6 +2031,9 @@ export default function RdoForm() {
           </div>
         ) : (
           <>
+            {ultimoRdo && (
+              <RepetirUltimoRdo ultimo={ultimoRdo} obraAtual={header.obra_nome} preenchidas={partesPreenchidas} onRepetir={repetirUltimoRdo} />
+            )}
             {/* Cancelou: justificativa + botão copiar dia anterior */}
             {!isPatioRdo && statusSemOperacao && (
               <div className="mx-4 rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
@@ -2134,8 +2195,10 @@ export default function RdoForm() {
                   globalSaida={globalSaida}
                   onChangeGlobalEntrada={setGlobalEntrada}
                   onChangeGlobalSaida={setGlobalSaida}
-                  encarregado={header.encarregado}
-                  onEquipeCarregada={(nome) => { if (!header.equipe) handleHeaderChange("equipe", nome); }}
+                  equipe={header.equipe}
+                  membrosEquipe={membrosEquipe}
+                  carregandoMembros={carregandoMembros}
+                  onEscolherEquipe={() => irParaBloco("dados", "rdo-equipe")}
                 />}
                 </RdoBloco>
                 {!isPatioRdo && (

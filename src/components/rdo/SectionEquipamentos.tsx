@@ -5,6 +5,9 @@ import { useMaquinasFrotaFiltered } from "@/hooks/useFilteredData";
 import { Plus, Trash2 } from "lucide-react";
 import { useRef, useEffect } from "react";
 import EquipamentoCombobox from "@/components/rdo/EquipamentoCombobox";
+import EquipamentosMultiSeletor, { type EquipamentoEscolhido } from "@/components/rdo/EquipamentosMultiSeletor";
+import { CATEGORIAS, SUB_TIPOS } from "@/lib/rdoEquipamentoCategoria";
+import { equipamentoGravavel } from "@/lib/rdoEquipamentoLista";
 
 export interface EquipamentoEntry {
   id: string;
@@ -24,41 +27,6 @@ interface Props {
   onChange: (entries: EquipamentoEntry[]) => void;
   tipoRdo: string;
 }
-
-// New granular categories
-const CATEGORIAS = [
-  "FRESADORA",
-  "BOBCAT",
-  "VIBROACABADORA",
-  "ROLO COMPACTADOR",
-  "VEÍCULOS EM GERAL",
-  "USINA MÓVEL",
-  "LINHA AMARELA",
-  "PEQUENO PORTE",
-] as const;
-
-// Categories that require a sub-type selection before fleet
-const SUB_TIPOS: Record<string, string[]> = {
-  "ROLO COMPACTADOR": ["ROLO CHAPA", "ROLO PNEU", "ROLO PÉ DE CARNEIRO"],
-  "VEÍCULOS EM GERAL": [
-    "CAMINHÃO BASCULANTE",
-    "CAMINHÃO CARROCERIA",
-    "CAMINHÃO COMBOIO",
-    "CAMINHÃO ESPARGIDOR",
-    "CAMINHÃO PIPA",
-    "CAMINHÃO PLATAFORMA",
-    "CAVALO MECANICO",
-    "MICROONIBUS",
-    "VAN",
-  ],
-  "LINHA AMARELA": [
-    "RETROESCAVADEIRA",
-    "ESCAVADEIRA",
-    "PÁ CARREGADEIRA",
-    "MOTONIVELADORA",
-    "TRATOR",
-  ],
-};
 
 // Map RDO categories to filters in maquinas_frota (tipo ou categoria)
 const CATEGORIA_TIPO_MAP: Record<string, { tipos?: string[]; categorias?: string[] }> = {
@@ -235,12 +203,22 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
     });
   };
 
+  /** Entram no fim da lista; a linha em branco inicial sai. */
+  const adicionarVarios = (escolhidos: EquipamentoEscolhido[]) => onChange([
+    ...entries.filter((e) => e.categoria || e.is_menor || equipamentoGravavel(e)),
+    ...escolhidos.map((m) => ({
+      ...emptyEquip(), categoria: m.categoria, subTipo: m.subTipo, frota: String(m.frota), tipo: m.tipo || "",
+      nome: m.nome || "", empresa_dona: m.empresa_proprietaria || "",
+    })),
+  ]);
+
   const needsSubType = (categoria: string) => !!SUB_TIPOS[categoria];
 
   return (
     <div className="space-y-4">
       {entries.map((entry, idx) => {
-        const subTypes = SUB_TIPOS[entry.categoria] || [];
+        const previstos = SUB_TIPOS[entry.categoria] || [];
+        const subTypes = previstos.length && entry.subTipo && !previstos.includes(entry.subTipo) ? [...previstos, entry.subTipo] : previstos;
         const showFleet = entry.categoria && (!needsSubType(entry.categoria) || entry.subTipo);
         const filteredFleets = getFilteredMaquinas(entry.categoria, entry.subTipo);
 
@@ -362,6 +340,7 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
       >
         <Plus className="w-5 h-5" /> Adicionar Equipamento
       </Button>
+      <EquipamentosMultiSeletor maquinas={maquinas || []} jaLancadas={entries.map((e) => e.frota).filter(Boolean)} onAdicionar={adicionarVarios} />
     </div>
   );
 }

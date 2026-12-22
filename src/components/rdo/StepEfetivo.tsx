@@ -1,10 +1,10 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Plus, Trash2, Users, Clock, Check, Zap } from "lucide-react";
+import { Plus, Trash2, Users, Clock, Check } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useFuncionarios } from "@/hooks/useFuncionarios";
-import { useEquipes } from "@/hooks/useEquipes";
+import type { MembroEquipe } from "@/hooks/useEquipes";
 
 export interface EfetivoEntry {
   id: string;
@@ -25,32 +25,21 @@ interface StepEfetivoProps {
   globalSaida: string;
   onChangeGlobalEntrada: (v: string) => void;
   onChangeGlobalSaida: (v: string) => void;
-  encarregado?: string; // para auto-match de equipe
-  onEquipeCarregada?: (nomeEquipe: string) => void;
+  equipe?: string; // escolhida em "Dados da obra"
+  membrosEquipe?: MembroEquipe[]; // funcionários ativos dessa equipe
+  carregandoMembros?: boolean;
+  onEscolherEquipe?: () => void; // leva ao campo de equipe
   semCarregarEquipe?: boolean; // RDO Pátio: lança pessoa a pessoa, sem carregar equipe
 }
 
-export default function StepEfetivo({ entries, onChange, globalEntrada, globalSaida, onChangeGlobalEntrada, onChangeGlobalSaida, encarregado, onEquipeCarregada, semCarregarEquipe }: StepEfetivoProps) {
+export default function StepEfetivo({ entries, onChange, globalEntrada, globalSaida, onChangeGlobalEntrada, onChangeGlobalSaida, equipe = "", membrosEquipe = [], carregandoMembros, onEscolherEquipe, semCarregarEquipe }: StepEfetivoProps) {
   const { funcionarios, funcoes, loading } = useFuncionarios();
-  const { equipes, getMembrosDeEquipe, getMembrosDoResponsavel, loading: loadingEquipes } = useEquipes();
   const addBtnRef = useRef<HTMLButtonElement>(null);
   const prevCountRef = useRef(entries.length);
 
-  const [equipeSelecionada, setEquipeSelecionada] = useState("");
-  const [carregado, setCarregado] = useState(false);
-
-  // Detectar equipe sugerida pelo encarregado
-  const equipeSugerida = useMemo(() => {
-    if (!encarregado) return null;
-    const membros = getMembrosDoResponsavel(encarregado);
-    if (membros.length === 0) return null;
-    return membros[0]?.equipe || null;
-  }, [encarregado, getMembrosDoResponsavel]);
-
-  const carregarEquipe = (nomeEquipe: string) => {
-    const membros = getMembrosDeEquipe(nomeEquipe);
+  const carregarEquipe = () => {
+    const membros = membrosEquipe;
     if (membros.length === 0) return;
-    onEquipeCarregada?.(nomeEquipe);
     const porFuncao: Record<string, { nomes: string[]; matriculas: string[]; ids: string[] }> = {};
     membros.forEach(m => {
       const f = m.funcao || "SEM FUNÇÃO";
@@ -72,7 +61,6 @@ export default function StepEfetivo({ entries, onChange, globalEntrada, globalSa
       employee_id: data.ids.length === 1 ? data.ids[0] : null,
     }));
     onChange(novoEfetivo);
-    setCarregado(true);
   };
 
   useEffect(() => {
@@ -161,60 +149,26 @@ export default function StepEfetivo({ entries, onChange, globalEntrada, globalSa
 
   return (
     <div className="space-y-4">
-      {/* Carregar por Equipe */}
-      {!semCarregarEquipe && !loadingEquipes && equipes.length > 0 && (
-        <div className="rdo-card space-y-3 border-2 border-primary/20 bg-primary/5">
-          <h3 className="text-sm font-display font-bold flex items-center gap-1.5" style={{ color: "hsl(220 70% 20%)" }}>
-            <Zap className="w-4 h-4 text-primary" /> Carregar Equipe Automático
-          </h3>
-
-          {equipeSugerida && !carregado && (
-            <div className="rounded-xl bg-green-50 border border-green-200 px-3 py-2 flex items-center justify-between gap-2">
-              <div>
-                <p className="text-sm font-bold text-green-800">Equipe detectada: {equipeSugerida}</p>
-                <p className="text-xs text-green-700">Com base no encarregado selecionado</p>
-              </div>
-              <Button
-                type="button"
-                size="sm"
-                className="h-9 bg-green-600 hover:bg-green-700 text-white font-bold gap-1 shrink-0"
-                onClick={() => carregarEquipe(equipeSugerida)}
-              >
-                <Zap className="w-3.5 h-3.5" /> Carregar
+      {/* A equipe é escolhida uma vez só, em "Dados da obra" */}
+      {!semCarregarEquipe && (
+        <div className="rdo-card space-y-2">
+          {!equipe ? (
+            <>
+              <p className="text-sm">Escolha a equipe em Dados da obra para carregar os nomes de uma vez.</p>
+              <Button type="button" variant="outline" className="min-h-11" onClick={onEscolherEquipe}>Escolher equipe</Button>
+            </>
+          ) : carregandoMembros ? (
+            <p className="text-sm">Buscando os nomes da equipe {equipe}...</p>
+          ) : membrosEquipe.length === 0 ? (
+            <p className="text-sm">Nenhum funcionário ativo encontrado na equipe <strong>{equipe}</strong>. Adicione as funções abaixo.</p>
+          ) : (
+            <>
+              <Button type="button" className="min-h-12 h-auto w-full gap-2 whitespace-normal text-base font-bold" onClick={carregarEquipe}>
+                <Users aria-hidden className="h-4 w-4 shrink-0" /> Carregar equipe {equipe} ({membrosEquipe.length} {membrosEquipe.length === 1 ? "pessoa" : "pessoas"})
               </Button>
-            </div>
+              {totalPessoas > 0 && <p className="text-xs text-amber-900">Carregar substitui os nomes que já estão abaixo.</p>}
+            </>
           )}
-
-          {carregado && (
-            <p className="text-sm text-green-700 font-medium">✅ Equipe carregada! Ajuste abaixo se necessário.</p>
-          )}
-
-          <div className="space-y-1.5">
-            <span className="rdo-label">Ou selecione a equipe manualmente:</span>
-            <div className="flex gap-2">
-              <Select value={equipeSelecionada} onValueChange={setEquipeSelecionada}>
-                <SelectTrigger className="h-10 bg-white border-border rounded-xl text-sm flex-1">
-                  <SelectValue placeholder="Selecione a equipe" />
-                </SelectTrigger>
-                <SelectContent className="max-h-[250px]">
-                  {equipes
-                    .filter((eq) => String(eq || "").trim() !== "")
-                    .map(eq => (
-                      <SelectItem key={eq} value={eq}>{eq}</SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
-              <Button
-                type="button"
-                size="sm"
-                className="h-10 px-4 font-bold gap-1 shrink-0"
-                disabled={!equipeSelecionada}
-                onClick={() => { carregarEquipe(equipeSelecionada); }}
-              >
-                <Zap className="w-3.5 h-3.5" /> Carregar
-              </Button>
-            </div>
-          </div>
         </div>
       )}
 
