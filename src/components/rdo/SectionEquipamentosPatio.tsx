@@ -100,11 +100,12 @@ export default function SectionEquipamentosPatio({ entries, onChange }: Props) {
           {/* Linha 1: Tipo de Equipamento (filtro) */}
           <div className="space-y-1">
             <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Tipo de Equipamento</span>
-            <Select value={entry.categoria} onValueChange={v => update(entry.id, "categoria", v)}>
+            <Select value={entry.categoria} onValueChange={v => { if (v) update(entry.id, "categoria", v); }}>
               <SelectTrigger className="bg-secondary border-border">
                 <SelectValue placeholder="Selecione o tipo..." />
               </SelectTrigger>
               <SelectContent>
+                {entry.categoria && !tipos.includes(entry.categoria) && <SelectItem value={entry.categoria}>{entry.categoria}</SelectItem>}
                 {tipos.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
               </SelectContent>
             </Select>
@@ -116,13 +117,17 @@ export default function SectionEquipamentosPatio({ entries, onChange }: Props) {
               <span className="text-xs text-muted-foreground font-semibold uppercase tracking-wide">Frota</span>
               <Select
                 value={entry.frota}
-                onValueChange={v => update(entry.id, "frota", v)}
+                onValueChange={v => { if (v) update(entry.id, "frota", v); }}
                 disabled={!entry.categoria}
               >
                 <SelectTrigger className="bg-secondary border-border">
                   <SelectValue placeholder={entry.categoria ? "Selecione..." : "Escolha o tipo primeiro"} />
                 </SelectTrigger>
                 <SelectContent>
+                  {/* Já lançado, mas fora da lista de hoje (mudou de situação ou de tipo no cadastro). */}
+                  {entry.frota && !(maquinas as any[]).some((m) => m.frota === entry.frota && String(m.tipo || "").trim() === entry.categoria) && (
+                    <SelectItem value={entry.frota}>{entry.frota}{entry.nome ? ` — ${entry.nome}` : ""}</SelectItem>
+                  )}
                   {(maquinas as any[])
                     .filter((m: any) => String(m?.frota || "").trim() !== "" && (!entry.categoria || String(m.tipo || "").trim() === entry.categoria))
                     .map((m: any) => (
