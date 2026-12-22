@@ -1,3 +1,6 @@
+import { useDataDevolucao } from "@/hooks/useDataDevolucao";
+import { passaADevolvido } from "@/lib/devolucaoEquipamento";
+import { estaDevolvido } from "@/lib/ondeEsta";
 import { currentCompanyShort } from "@/config/company";
 import { StorageLink } from "@/components/StorageMedia";
 import { useState, useEffect, useMemo } from "react";
@@ -117,6 +120,8 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
   const navigate = useNavigate();
   const goBack = useSmartBack("/gestao-frotas");
   const [veiculo, setVeiculo] = useState<any>(null);
+  const [statusSalvo, setStatusSalvo] = useState("");
+  const { pedir: pedirDevolucao, dialogo: dialogoDevolucao } = useDataDevolucao();
   const [documentos, setDocumentos] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [editando, setEditando] = useState(false);
@@ -154,7 +159,7 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
 
     const { data: v } = await (supabase as any).from("equipamentos").select("*").eq("id", id).single();
 
-    if (v) setVeiculo({ ...v, status: normalizeEquipmentStatus(v.status) });
+    if (v) { setVeiculo({ ...v, status: normalizeEquipmentStatus(v.status) }); setStatusSalvo(normalizeEquipmentStatus(v.status)); }
 
     if (v) {
       const filtros = [
@@ -391,10 +396,17 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
       setEditando(false);
       return;
     }
+    let devolucao: { data_fim_locacao?: string | null } = {};
+    if (passaADevolvido(statusSalvo, veiculo.status)) {
+      const data = await pedirDevolucao(veiculo.frota || "equipamento");
+      if (!data) return;
+      devolucao = { data_fim_locacao: data };
+    } else if (estaDevolvido(statusSalvo) && !estaDevolvido(veiculo.status)) devolucao = { data_fim_locacao: null };
 
     setSalvando(true);
     // Salva APENAS os campos operacionais — não toca nos dados cadastrais
-    await (supabase as any).from("equipamentos").update({
+    const { error } = await (supabase as any).from("equipamentos").update({
+      ...devolucao,
       status: normalizeEquipmentStatus(veiculo.status),
       setor: veiculo.setor,
       valor_mensal: veiculo.valor_mensal,
@@ -403,8 +415,11 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
       previsao_liberacao: veiculo.previsao_liberacao || null,
       updated_at: new Date().toISOString(),
     }).eq("id", id);
-    setEditando(false);
     setSalvando(false);
+    if (error) { alert(`Não foi possível salvar: ${error.message}`); return; }
+    setEditando(false);
+    setStatusSalvo(veiculo.status);
+    setVeiculo((v: any) => ({ ...v, ...devolucao }));
     if (id) onSalvo?.(id, { status: normalizeEquipmentStatus(veiculo.status), setor: veiculo.setor, valor_mensal: veiculo.valor_mensal });
   }
 
@@ -433,6 +448,7 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
 
   return (
     <div className={embedded ? "bg-page" : "min-h-screen bg-page"}>
+      {dialogoDevolucao}
       <header className="flex items-center gap-3 px-4 py-3 bg-header-gradient shadow-lg">
         <button onClick={embedded ? onClose : goBack} className="text-primary-foreground hover:bg-white/15 p-2 rounded-lg" aria-label={embedded ? "Fechar ficha" : "Voltar"}>
           {embedded ? <X className="w-5 h-5" /> : <ArrowLeft className="w-5 h-5" />}
@@ -576,6 +592,7 @@ export default function GestaoFrotasVeiculo({ embedded = false, equipamentoId, o
                 }}>
                   {statusAtual.label}
                 </span>
+                {estaDevolvido(veiculo.status) && <span className="text-sm">{veiculo.data_fim_locacao ? `em ${fmtDate(veiculo.data_fim_locacao)}` : "sem data de devolução"}</span>}
               </div>
             )}
           </div>

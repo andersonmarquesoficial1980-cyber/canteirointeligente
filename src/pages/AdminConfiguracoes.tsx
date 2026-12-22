@@ -1,3 +1,6 @@
+import { useDataDevolucao } from "@/hooks/useDataDevolucao";
+import { passaADevolvido } from "@/lib/devolucaoEquipamento";
+import { estaDevolvido } from "@/lib/ondeEsta";
 import { useState, useEffect, useMemo, Suspense, memo } from "react";
 import { lazyWithRetry as lazy } from "@/lib/lazyWithRetry";
 import { AuditLogViewer } from "@/components/admin/AuditLogViewer";
@@ -510,6 +513,7 @@ function TipoSelect({ value, onChange }: { value: string; onChange: (v: string) 
 
 function MaquinasManager() {
   const { items, loading, add, remove, update } = useCrudTable("equipamentos");
+  const { pedir: pedirDevolucao, dialogo: dialogoDevolucao } = useDataDevolucao();
   const { categorias: categoriasTipos } = useEquipamentoTipos();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -592,7 +596,11 @@ function MaquinasManager() {
     const frotaOuCentro = frota.trim();
     const marcaFinal = marca.trim();
     const serieFinal = serie.trim();
+    const devolvido = statusPainel === "DEVOLVIDO";
+    const dataDevolucao = devolvido ? await pedirDevolucao(frotaOuCentro) : null;
+    if (devolvido && !dataDevolucao) return;
     const ok = await add({
+      ...(devolvido && { data_fim_locacao: dataDevolucao }),
       frota: frotaOuCentro,
       centro_custo: frotaOuCentro || null,
       nome: nomeFinal,
@@ -650,7 +658,16 @@ function MaquinasManager() {
     const frotaOuCentro = editFrota.trim();
     const marcaFinal = editMarca.trim();
     const serieFinal = editSerie.trim();
+    const statusNovo = painelStatusToDb(editStatusPainel);
+    const statusAntes = items.find((m: any) => m.id === id)?.status;
+    let devolucao: { data_fim_locacao?: string | null } = {};
+    if (passaADevolvido(statusAntes, statusNovo)) {
+      const data = await pedirDevolucao(frotaOuCentro);
+      if (!data) return;
+      devolucao = { data_fim_locacao: data };
+    } else if (estaDevolvido(statusAntes) && !estaDevolvido(statusNovo)) devolucao = { data_fim_locacao: null };
     const ok = await update(id, {
+      ...devolucao,
       frota: frotaOuCentro,
       centro_custo: frotaOuCentro || null,
       nome: nomeFinal,
@@ -667,7 +684,7 @@ function MaquinasManager() {
       empresa_proprietaria: editEmpresa.trim() || null,
       vinculos: editVinculos,
       vinculo_rdo: editVinculos[0],
-      status: painelStatusToDb(editStatusPainel),
+      status: statusNovo,
     });
     if (ok) setEditingId(null);
   };
@@ -723,6 +740,7 @@ function MaquinasManager() {
 
   return (
     <div className="space-y-4">
+      {dialogoDevolucao}
       <div className="bg-card rounded-xl border border-border p-4 space-y-3">
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">

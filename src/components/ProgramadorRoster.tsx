@@ -208,7 +208,7 @@ export function ProgramadorRoster({ kind, people, equipment, teams, saving, erro
                 <Button type="button" variant="outline" size="sm" className="h-8" disabled={!priceDirty || rowDirty || !priceDraft.trim() || saving || busy || !!error} onClick={savePrice} aria-label={`Salvar valor mensal ${actionLabel}`}>Salvar valor mensal</Button>
               </div>}
               {notice && <p role="alert" className="text-xs text-destructive">{notice}</p>}
-              <p className="text-[11px] text-muted-foreground">As alterações são gravadas no cadastro central com histórico. Nenhuma data ou origem/destino precisa ser informada.</p>
+              <p className="text-[11px] text-muted-foreground">As alterações são gravadas no cadastro central com histórico. {kind === "equipamentos" ? "Só a devolução pede uma data." : "Nenhuma data ou origem/destino precisa ser informada."}</p>
             </div>}
           </article>;
         })}
