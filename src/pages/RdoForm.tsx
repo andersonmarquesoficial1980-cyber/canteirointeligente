@@ -40,7 +40,7 @@ import { useEquipes } from "@/hooks/useEquipes";
 import { useUltimoRdoEquipe } from "@/hooks/useUltimoRdoEquipe";
 import { classificarEquipamento } from "@/lib/rdoEquipamentoCategoria";
 import { contarPessoas, montarRepeticao } from "@/lib/rdoRepetir";
-import { gravarComplementosRdo, montarLinhasRdo, TABELAS_FILHAS, type DadosRdo } from "@/lib/rdoLinhas";
+import { gravarComplementosRdo, montarLinhasRdo, TABELAS_FILHAS, type DadosRdo, lerEquipamentosPatio } from "@/lib/rdoLinhas";
 import SectionSinalizacaoDmt, { emptySinalizacaoHorizontal, type InformacoesDmtData, type SinalizacaoHorizontalData } from "@/components/rdo/SectionSinalizacaoDmt";
 import SectionAtividadesCanteiro from "@/components/rdo/SectionAtividadesCanteiro";
 import { buildHtmlReport } from "@/lib/buildHtmlReport";
@@ -672,9 +672,12 @@ export default function RdoForm() {
 
       const statusAtual = ((rdo as any).status_validacao || "").toLowerCase();
       setEditStatusValidacao((rdo as any).status_validacao || null);
-      if (statusAtual === "rascunho") {
+      const ehRascunho = statusAtual === "rascunho";
+      if (ehRascunho) {
         setDraftId(editId);
       }
+      // No rascunho, bloco vazio é só "ainda não preenchido"; no RDO enviado, vazio quer dizer dispensado.
+      const vazioEhDispensado = !ehRascunho;
       setHeader(prev => ({
         ...prev,
         data: rdo.data || prev.data,
@@ -712,7 +715,8 @@ export default function RdoForm() {
           employee_id: e.employee_id || null,
         })));
       } else {
-        setSemEquipeCampo(true);
+        // No Pátio a caixa não aparece na tela: marcada, descartaria a mão de obra sem ninguém ver.
+        setSemEquipeCampo(vazioEhDispensado && rdo.tipo_rdo !== "PATIO");
       }
       // Efetivo Terceirizado (modo edição)
       if (tercRows?.length) {
@@ -731,7 +735,7 @@ export default function RdoForm() {
         }));
         if (restoredTerc.length > 0) setTerceirizados(restoredTerc);
       } else {
-        setSemEfetivoTerceirizado(true);
+        setSemEfetivoTerceirizado(vazioEhDispensado);
       }
       // Produção CAUQ
       if (producao?.length) {
@@ -775,6 +779,8 @@ export default function RdoForm() {
       // Equipamentos
       if (equipamentos?.length) {
         setSemEquipamentos(false);
+        // Salvar regrava a lista inteira: sem carregar o pátio, os equipamentos já lançados seriam apagados.
+        if (rdo.tipo_rdo === "PATIO") setEquipamentosPatio(lerEquipamentosPatio(equipamentos));
         setEquipamentos(equipamentos.map((e: any) => ({
           id: e.id,
           categoria: e.categoria || "",
@@ -789,7 +795,7 @@ export default function RdoForm() {
           caminhao: e.caminhao_frota || "",
         })));
       } else {
-        setSemEquipamentos(true);
+        setSemEquipamentos(vazioEhDispensado);
       }
       // NF Massa
       if (nfRows?.length) {
