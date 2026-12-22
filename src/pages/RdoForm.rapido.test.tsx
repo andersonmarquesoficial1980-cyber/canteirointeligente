@@ -15,6 +15,7 @@ vi.mock("@/hooks/useDiaryUnlock", () => ({ useDiaryUnlock: () => ({ isBlocked: f
 vi.mock("@/components/DiaryDeadlineAlerts", () => ({ DiaryDeadlineDialog: () => null }));
 vi.mock("@/integrations/supabase/client", () => {
   const from = (t: string) => {
+    const val = (l: Linha, c: string) => c.split(".").reduce((o: any, k) => o?.[k], l);
     const f: ((l: Linha) => boolean)[] = [];
     let um = false; let ordem: [string, boolean][] = [];
     const q: any = new Proxy({}, { get: (_o, k: string) => {
@@ -24,11 +25,12 @@ vi.mock("@/integrations/supabase/client", () => {
         return Promise.resolve({ data: um ? linhas[0] ?? null : linhas, error: null }).then(ok, er);
       };
       return (c: string, v: any) => {
-        if (k === "eq") f.push((l) => l[c] === v);
+        if (k === "eq") f.push((l) => val(l, c) === v);
         if (k === "neq") f.push((l) => l[c] !== v);
-        if (k === "in") f.push((l) => v.includes(l[c]));
+        if (k === "in") f.push((l) => v.includes(val(l, c)));
         if (k === "lt") f.push((l) => l[c] < v);
-        if (k === "gte") f.push((l) => l[c] >= v);
+        if (k === "gte") f.push((l) => val(l, c) >= v);
+        if (k === "lte") f.push((l) => val(l, c) <= v);
         if (k === "order") ordem = [...ordem, [c, v?.ascending !== false]];
         if (k === "maybeSingle") um = true;
         return q;
@@ -100,4 +102,30 @@ it("marca vários equipamentos de uma vez, sem deixar linha vazia nem repetir", 
   await waitFor(() => expect(screen.getAllByRole("combobox", { name: /Frota/ }).map((e) => e.textContent)).toEqual([expect.stringContaining("FA01"), expect.stringContaining("RC09")]));
   fireEvent.click(screen.getByRole("button", { name: /Marcar vários/ }));
   expect((await screen.findByRole("checkbox", { name: /FA01/ }) as HTMLButtonElement).disabled).toBe(true);
+});
+
+it("kit do caminhão: cobra motivo do confirmado, marca o que veio e avisa do que está em outro RDO", async () => {
+  const cad = (frota: string, tipo: string, categoria_rdo: string) => ({ id: frota, frota, tipo, categoria_rdo, status: "ativo", company_id: "c1" });
+  m.db.equipamentos.push(cad("CC01", "CAMINHÃO CARROCERIA", "VEÍCULOS"), cad("ROMP2", "ROMPEDOR", "PEQUENO PORTE"));
+  const pai = (data: string) => ({ data, company_id: "c1", status_validacao: "enviado", obra_nome: "777", equipe: "EQ B", turno: "Noturno" });
+  m.db.rdo_equipamentos.push(
+    { rdo_id: "k1", frota: "CC01", categoria: "VEÍCULOS EM GERAL", sub_tipo: "CAMINHÃO CARROCERIA", rdo_diarios: pai("2026-01-08") },
+    ...["COMP025", "ROMP2"].map((frota) => ({ rdo_id: "k1", frota, categoria: "PEQUENO PORTE", tipo: "X", caminhao_frota: "CC01", rdo_diarios: pai("2026-01-08") })),
+    { rdo_id: "k2", frota: "ROMP2", categoria: "PEQUENO PORTE", rdo_diarios: pai("2026-01-10") },
+  );
+  await abrir();
+  const botao = await screen.findByRole("button", { name: /Marcar vários/ });
+  await waitFor(() => expect((botao as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(botao);
+  fireEvent.click(await screen.findByRole("checkbox", { name: /CC01/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar 1 equipamento" }));
+  const kit = await screen.findByRole("region", { name: "Kit do caminhão CC01" });
+  fireEvent.change(within(kit).getByLabelText("Motivo de COMP025 não ter vindo"), { target: { value: "Ficou na obra" } });
+  expect(screen.queryByText("Lançado também em outro RDO deste dia")).toBeNull();
+  fireEvent.click(within(kit).getByRole("checkbox", { name: /ROMP2/ }));
+  expect((screen.getByLabelText("Veio em qual caminhão?") as HTMLSelectElement).value).toBe("CC01");
+  expect(screen.getByText("Lançado também em outro RDO deste dia").parentElement!.textContent).toContain("ROMP2: OGS 777, equipe EQ B, turno Noturno");
+  expect((within(kit).getByLabelText("Motivo de COMP025 não ter vindo") as HTMLSelectElement).value).toBe("Ficou na obra");
+  fireEvent.click(within(kit).getByRole("checkbox", { name: /COMP025/ }));
+  expect(within(kit).queryByLabelText(/Motivo de COMP025/)).toBeNull();
 });

@@ -50,6 +50,7 @@ export default function VisualizarRdo() {
   const [nfConcreto, setNfConcreto] = useState<any[]>([]);
   const [sinalizacaoHorizontal, setSinalizacaoHorizontal] = useState<any[]>([]);
   const [informacoesDmt, setInformacoesDmt] = useState<any[]>([]);
+  const naoUtilizados: { tipo: string; motivo: string; caminhao?: string }[] = Array.isArray(rdo?.equipamentos_nao_utilizados) ? rdo.equipamentos_nao_utilizados : [];
   const breadcrumbLabel = rdo?.obra_nome && rdo?.data
     ? `OGS ${rdo.obra_nome} ${fmtDate(rdo.data)}`
     : "Visualizar RDO";
@@ -81,7 +82,7 @@ export default function VisualizarRdo() {
           supabase.from("rdo_diarios").select("*").eq("id", id).maybeSingle(),
           supabase.from("rdo_efetivo").select("id,nome,funcao,matricula,entrada,saida,quantidade").eq("rdo_id", id).order("funcao", { ascending: true }),
           (supabase as any).from("rdo_efetivo_terceiros").select("empresa_nome,funcionario_nome").eq("rdo_id", id),
-          (supabase as any).from("rdo_equipamentos").select("id,frota,categoria,sub_tipo,tipo,nome,patrimonio,empresa_dona").eq("rdo_id", id).order("frota", { ascending: true }),
+          (supabase as any).from("rdo_equipamentos").select("*").eq("rdo_id", id).order("frota", { ascending: true }),
           (supabase as any).from("rdo_producao").select("id,tipo_servico,sentido_faixa,sentido,faixa,estaca_inicial,estaca_final,comprimento_m,largura_m,espessura_cm,area_m2,volume_m3,densidade,tonelagem,is_retrabalho").eq("rdo_id", id),
           (supabase as any).from("rdo_nf_massa").select("id,nf,placa,usina,tonelagem,tipo_material").eq("rdo_id", id).order("nf", { ascending: true }),
           (supabase as any).from("rdo_nf_concreto").select("id,nf,equipamento,quantidade_m3,tipo_concreto,fornecedor,foto_url").eq("rdo_id", id).order("nf", { ascending: true }),
@@ -350,7 +351,7 @@ export default function VisualizarRdo() {
                       {equipamentos.map((e, i) => (
                         <tr key={i} className={i % 2 === 0 ? "bg-white" : "bg-muted/10"}>
                           <td className="p-2 border border-border font-medium">{labelFrotaEquip(e)}</td>
-                          <td className="p-2 border border-border">{e.sub_tipo || e.tipo || e.categoria || "-"}</td>
+                          <td className="p-2 border border-border">{e.sub_tipo || e.tipo || e.categoria || "-"}{e.caminhao_frota && <span className="block text-muted-foreground">veio no {e.caminhao_frota}</span>}</td>
                           <td className="p-2 border border-border text-muted-foreground">{labelModeloEquip(e)}</td>
                           <td className="p-2 border border-border text-muted-foreground">{e.empresa_dona || "-"}</td>
                         </tr>
@@ -358,6 +359,15 @@ export default function VisualizarRdo() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+            )}
+
+            {naoUtilizados.length > 0 && (
+              <div className="rdo-card space-y-2">
+                <p className="text-sm font-display font-bold text-primary">EQUIPAMENTOS QUE NÃO VIERAM</p>
+                <ul className="text-xs space-y-1">
+                  {naoUtilizados.map((x, i) => <li key={i}><strong>{x.tipo}</strong>{x.caminhao && ` (caminhão ${x.caminhao})`}: {x.motivo}</li>)}
+                </ul>
               </div>
             )}
 

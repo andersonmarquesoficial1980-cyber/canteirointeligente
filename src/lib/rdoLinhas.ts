@@ -1,5 +1,6 @@
 import { sanitizeNotaFiscalNumero } from "@/lib/nf";
 import { equipamentoGravavel } from "@/lib/rdoEquipamentoLista";
+import { caminhoesDoRdo, chaveFrota, ehPequenoPorte } from "@/lib/rdoKitCaminhao";
 
 /**
  * Regra única do que cada bloco do RDO grava no banco.
@@ -51,7 +52,7 @@ const algum = (linha: any, campos: string[]) => campos.some((c) => !!linha?.[c])
 /** Remove repetidas pelo conteúdo, como fazem os índices de proteção do banco. */
 function semRepetidas(linhas: Record<string, unknown>[]) {
   const vistas = new Set<string>();
-  return linhas.filter((linha) => {
+  return linhas.filter(({ caminhao_frota: _, ...linha }) => {
     const chave = JSON.stringify(Object.values(linha).map((v) => (typeof v === "string" ? v.trim().toUpperCase() : v ?? "")));
     if (vistas.has(chave)) return false;
     vistas.add(chave);
@@ -147,6 +148,11 @@ export function montarLinhasRdo(rdoId: string, companyId: string | null, d: Dado
     }
   }
 
+  // O vínculo só vale se o caminhão também estiver neste RDO.
+  const caminhoes = caminhoesDoRdo(d.equipamentos || []);
+  const caminhaoDe = (e: any) => (ehPequenoPorte(e) && caminhoes.find((c) => chaveFrota(c) === chaveFrota(e.caminhao))) || null;
+  // Coluna só enviada quando há vínculo: RDO comum não depende da migração do kit.
+  const temKit = (d.equipamentos || []).some(caminhaoDe);
   // company_id de rdo_equipamentos é preenchido por gatilho no banco.
   incluir("rdo_equipamentos", d.tipoRdo === "PATIO"
     ? (d.equipamentosPatio || []).filter((e) => e.frota).map((e) => ({
@@ -156,6 +162,7 @@ export function montarLinhasRdo(rdoId: string, companyId: string | null, d: Dado
     : d.semEquipamentos ? [] : (d.equipamentos || []).filter(equipamentoGravavel).map((e) => ({
         rdo_id: rdoId, frota: e.frota || null, categoria: e.categoria || null, sub_tipo: e.subTipo || null, tipo: e.tipo || null,
         nome: e.nome || null, patrimonio: e.patrimonio || null, empresa_dona: e.empresa_dona || null,
+        ...(temKit ? { caminhao_frota: caminhaoDe(e) } : {}),
       })));
 
   incluir("rdo_nf_massa", d.semNota ? [] : (d.nfMassa || []).filter((n) => n.nf || n.placa || n.tonelagem).map((n) => ({
