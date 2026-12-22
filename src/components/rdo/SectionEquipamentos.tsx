@@ -8,6 +8,7 @@ import EquipamentoCombobox from "@/components/rdo/EquipamentoCombobox";
 import EquipamentosMultiSeletor, { type EquipamentoEscolhido } from "@/components/rdo/EquipamentosMultiSeletor";
 import { CATEGORIAS, SUB_TIPOS } from "@/lib/rdoEquipamentoCategoria";
 import { equipamentoGravavel } from "@/lib/rdoEquipamentoLista";
+import { caminhoesDoRdo, chaveFrota, ehPequenoPorte } from "@/lib/rdoKitCaminhao";
 
 export interface EquipamentoEntry {
   id: string;
@@ -20,6 +21,8 @@ export interface EquipamentoEntry {
   empresa_dona: string;
   is_menor: boolean;
   fresadora_conica: string;
+  /** Frota do caminhão carroceria que levou o equipamento de pequeno porte. */
+  caminhao?: string;
 }
 
 interface Props {
@@ -91,7 +94,7 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
       onChange(
         entries.map((e) =>
           e.id === id
-            ? { ...e, categoria: value, subTipo: "", frota: "", tipo: "", nome: "", empresa_dona: "", fresadora_conica: "" }
+            ? { ...e, categoria: value, subTipo: "", frota: "", tipo: "", nome: "", empresa_dona: "", fresadora_conica: "", caminhao: "" }
             : e
         )
       );
@@ -212,6 +215,7 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
     })),
   ]);
 
+  const caminhoes = caminhoesDoRdo(entries);
   const needsSubType = (categoria: string) => !!SUB_TIPOS[categoria];
 
   return (
@@ -326,6 +330,16 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
                 {/* Fresadora Cônica removida — não faz sentido no RDO de Pavimentação */}
               </div>
             )}
+                {caminhoes.length > 0 && ehPequenoPorte(entry) && (
+                  <label className="block space-y-1.5">
+                    <span className="rdo-label">Veio em qual caminhão?</span>
+                    <select value={caminhoes.find((c) => chaveFrota(c) === chaveFrota(entry.caminhao)) || ""} onChange={(e) => update(entry.id, "caminhao", e.target.value)}
+                      className="h-11 w-full rounded-xl border border-border bg-white px-3 text-sm">
+                      <option value="">Nenhum destes</option>
+                      {caminhoes.map((c) => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </label>
+                )}
               </div>
             )}
           </div>

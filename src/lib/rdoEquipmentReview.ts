@@ -1,6 +1,7 @@
 export type StandardType = { tipo: string; ativo: boolean };
 export type RdoEquipment = { tipo?: string | null; subTipo?: string | null; frota?: string | null };
-export type Exception = { tipo: string; motivo: string };
+/** `frota` e `caminhao` só existem nas ausências do kit do caminhão. */
+export type Exception = { tipo: string; motivo: string; frota?: string; caminhao?: string };
 export type Diary = {
   id: string; date: string | null; ogs_number: string | null; period: string | null;
   equipment_fleet: string | null; operator_name: string | null; operator_id?: string | null; status: string | null;

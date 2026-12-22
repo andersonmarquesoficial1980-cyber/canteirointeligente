@@ -16,6 +16,7 @@ vi.mock("@/hooks/useDiaryUnlock", () => ({ useDiaryUnlock: () => ({ isBlocked: f
 vi.mock("@/components/DiaryDeadlineAlerts", () => ({ DiaryDeadlineDialog: () => null }));
 vi.mock("@/integrations/supabase/client", () => {
   const from = (t: string) => {
+    const val = (l: Linha, c: string) => c.split(".").reduce((o: any, k) => o?.[k], l);
     const f: ((l: Linha) => boolean)[] = [];
     let um = false; let ordem: [string, boolean][] = [];
     const q: any = new Proxy({}, { get: (_o, k: string) => {
@@ -25,11 +26,12 @@ vi.mock("@/integrations/supabase/client", () => {
         return Promise.resolve({ data: um ? linhas[0] ?? null : linhas, error: null }).then(ok, er);
       };
       return (c: string, v: any) => {
-        if (k === "eq") f.push((l) => l[c] === v);
+        if (k === "eq") f.push((l) => val(l, c) === v);
         if (k === "neq") f.push((l) => l[c] !== v);
-        if (k === "in") f.push((l) => v.includes(l[c]));
+        if (k === "in") f.push((l) => v.includes(val(l, c)));
         if (k === "lt") f.push((l) => l[c] < v);
-        if (k === "gte") f.push((l) => l[c] >= v);
+        if (k === "gte") f.push((l) => val(l, c) >= v);
+        if (k === "lte") f.push((l) => val(l, c) <= v);
         if (k === "order") ordem = [...ordem, [c, v?.ascending !== false]];
         if (k === "maybeSingle") um = true;
         if (k === "insert") m.gravado[t] = [...(m.gravado[t] || []), ...[c].flat() as any[]];
@@ -105,6 +107,57 @@ it("marca vários equipamentos de uma vez, sem deixar linha vazia nem repetir", 
   expect((await screen.findByRole("checkbox", { name: /FA01/ }) as HTMLButtonElement).disabled).toBe(true);
 });
 
+it("kit do caminhão: cobra motivo do confirmado, marca o que veio e avisa do que está em outro RDO", async () => {
+  const cad = (frota: string, tipo: string, categoria_rdo: string) => ({ id: frota, frota, tipo, categoria_rdo, status: "ativo", company_id: "c1" });
+  m.db.equipamentos.push(cad("CC01", "CAMINHÃO CARROCERIA", "VEÍCULOS"), cad("ROMP2", "ROMPEDOR", "PEQUENO PORTE"));
+  const pai = (data: string) => ({ data, company_id: "c1", status_validacao: "enviado", obra_nome: "777", equipe: "EQ B", turno: "Noturno" });
+  m.db.rdo_equipamentos.push(
+    { rdo_id: "k1", frota: "CC01", categoria: "VEÍCULOS EM GERAL", sub_tipo: "CAMINHÃO CARROCERIA", rdo_diarios: pai("2026-01-08") },
+    ...["COMP025", "ROMP2"].map((frota) => ({ rdo_id: "k1", frota, categoria: "PEQUENO PORTE", tipo: "X", caminhao_frota: "CC01", rdo_diarios: pai("2026-01-08") })),
+    { rdo_id: "k2", frota: "ROMP2", categoria: "PEQUENO PORTE", rdo_diarios: pai("2026-01-10") },
+  );
+  await abrir();
+  const botao = await screen.findByRole("button", { name: /Marcar vários/ });
+  await waitFor(() => expect((botao as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(botao);
+  fireEvent.click(await screen.findByRole("checkbox", { name: /CC01/ }));
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar 1 equipamento" }));
+  const kit = await screen.findByRole("region", { name: "Kit do caminhão CC01" });
+  fireEvent.change(within(kit).getByLabelText("Motivo de COMP025 não ter vindo"), { target: { value: "Ficou na obra" } });
+  expect(screen.queryByText("Lançado também em outro RDO deste dia")).toBeNull();
+  fireEvent.click(within(kit).getByRole("checkbox", { name: /ROMP2/ }));
+  expect((screen.getByLabelText("Veio em qual caminhão?") as HTMLSelectElement).value).toBe("CC01");
+  expect(screen.getByText("Lançado também em outro RDO deste dia").parentElement!.textContent).toContain("ROMP2: OGS 777, equipe EQ B, turno Noturno");
+  expect((within(kit).getByLabelText("Motivo de COMP025 não ter vindo") as HTMLSelectElement).value).toBe("Ficou na obra");
+  fireEvent.click(within(kit).getByRole("checkbox", { name: /COMP025/ }));
+  expect(within(kit).queryByLabelText(/Motivo de COMP025/)).toBeNull();
+});
+
+it("o apontador escolhe os equipamentos do kit de cada caminhão, mesmo sem histórico", async () => {
+  const cad = (frota: string, tipo: string, categoria_rdo: string) => ({ id: frota, frota, tipo, categoria_rdo, status: "ativo", company_id: "c1" });
+  m.db.equipamentos.push(cad("CC01", "CAMINHÃO CARROCERIA", "VEÍCULOS"), cad("CC02", "CAMINHÃO CARROCERIA", "VEÍCULOS"), cad("ROMP2", "ROMPEDOR", "PEQUENO PORTE"));
+  await abrir();
+  const botao = await screen.findByRole("button", { name: /Marcar vários/ });
+  await waitFor(() => expect((botao as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(botao);
+  for (const nome of [/CC01/, /CC02/]) fireEvent.click(await screen.findByRole("checkbox", { name: nome }));
+  fireEvent.click(screen.getByRole("button", { name: "Adicionar 2 equipamentos" }));
+
+  fireEvent.click(await screen.findByRole("button", { name: "Escolher equipamentos para o CC01" }));
+  const lista = await screen.findByRole("dialog");
+  expect(within(lista).getAllByRole("checkbox")).toHaveLength(2); // só pequeno porte
+  fireEvent.click(within(lista).getByRole("checkbox", { name: /COMP025/ }));
+  fireEvent.click(within(lista).getByRole("button", { name: "Adicionar 1 equipamento" }));
+  const kit = await screen.findByRole("region", { name: "Kit do caminhão CC01" });
+  expect(within(kit).getByRole("checkbox", { name: /COMP025/ }).getAttribute("aria-checked")).toBe("true");
+  expect((screen.getByLabelText("Veio em qual caminhão?") as HTMLSelectElement).value).toBe("CC01");
+
+  fireEvent.click(screen.getByRole("button", { name: "Escolher equipamentos para o CC02" }));
+  const outra = await screen.findByRole("dialog");
+  expect((within(outra).getByRole("checkbox", { name: /COMP025.*Está no CC01/ }) as HTMLButtonElement).disabled).toBe(true);
+  expect((within(outra).getByRole("checkbox", { name: /ROMP2/ }) as HTMLButtonElement).disabled).toBe(false);
+});
+
 const reabrir = async (extra: Linha) => {
   m.db.rdo_diarios.push(rdo("aberto", "2026-01-10", extra));
   render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={["/rdo?edit=aberto"]}><RdoForm /></MemoryRouter></QueryClientProvider>);
@@ -156,4 +209,17 @@ it("Pátio reaberto traz os equipamentos gravados e salvar de novo não perde ne
   await new Promise((ok) => setTimeout(ok, 200));
   fireEvent.click(screen.getAllByRole("button", { name: /Rascunho/ })[0]);
   await waitFor(() => expect(m.gravado.rdo_equipamentos).toEqual(linhas.map((l) => ({ rdo_id: "patio", ...l }))));
+});
+
+it("rascunho com kit reaberto e salvo de novo mantém cada item no seu caminhão", async () => {
+  m.user = { id: "u1" };
+  m.db.rdo_equipamentos.push(
+    { id: "a", rdo_id: "aberto", frota: "CC01", categoria: "VEÍCULOS EM GERAL", sub_tipo: "CAMINHÃO CARROCERIA", tipo: "CAMINHÃO CARROCERIA", caminhao_frota: null },
+    { id: "b", rdo_id: "aberto", frota: "COMP025", categoria: "PEQUENO PORTE", tipo: "COMPRESSOR", caminhao_frota: "CC01" },
+  );
+  const caixas = await reabrir({ status_validacao: "rascunho", turno: "diurno" });
+  expect(await screen.findByRole("region", { name: "Kit do caminhão CC01" })).toBeTruthy();
+  expect(caixas()).toEqual([false, false, false]);
+  fireEvent.click(screen.getAllByRole("button", { name: /Rascunho/ })[0]);
+  await waitFor(() => expect(m.gravado.rdo_equipamentos?.map((e) => [e.frota, e.caminhao_frota])).toEqual([["CC01", null], ["COMP025", "CC01"]]));
 });

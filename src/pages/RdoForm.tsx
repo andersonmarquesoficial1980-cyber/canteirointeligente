@@ -22,6 +22,9 @@ import { type AeroPavData } from "@/components/rdo/SectionAeroPavGru";
 import SectionEfetivoTerceirizado, { type TerceirizadoEntry } from "@/components/rdo/SectionEfetivoTerceirizado";
 import { useEmpresasTerceiras } from "@/hooks/useEmpresasTerceiras";
 import SectionEquipamentos, { type EquipamentoEntry } from "@/components/rdo/SectionEquipamentos";
+import KitCaminhao from "@/components/rdo/KitCaminhao";
+import { useKitCaminhao } from "@/hooks/useKitCaminhao";
+import { ausenciasGravaveis, kitPendente } from "@/lib/rdoKitCaminhao";
 import SectionEquipamentosPatio, { type EquipamentoPatioEntry } from "@/components/rdo/SectionEquipamentosPatio";
 
 
@@ -479,6 +482,10 @@ export default function RdoForm() {
     ativo: !isEditMode && !isPatioRdo && header.status_obra === "Trabalhou" && isOnline, companyId: profile?.company_id,
     tipoRdo, data: header.data, equipe: header.equipe, encarregado: header.encarregado,
   });
+  const { kits, usosNoDia, maquinas: maquinasAtivas } = useKitCaminhao({
+    ativo: !isPatioRdo && header.status_obra === "Trabalhou", companyId: profile?.company_id,
+    data: header.data, tipoRdo: tipoRdo === "INFRAESTRUTURA" ? "INFRA" : tipoRdo, rdoIds: [editParamId, draftId],
+  });
   const partesPreenchidas: PartesRdo = {
     equipamentos: !semEquipamentos && equipamentos.some(equipamentoGravavel),
     efetivo: !semEquipeCampo && contarPessoas(efetivo) > 0,
@@ -577,6 +584,7 @@ export default function RdoForm() {
             empresa_dona: e.empresa_dona || "",
             is_menor: ehEquipamentoMenor(e),
             fresadora_conica: e.fresadora_conica || "",
+            caminhao: e.caminhao_frota || "",
           }))
         );
       }
@@ -784,6 +792,7 @@ export default function RdoForm() {
           empresa_dona: e.empresa_dona || "",
           is_menor: ehEquipamentoMenor(e),
           fresadora_conica: "",
+          caminhao: e.caminhao_frota || "",
         })));
       } else {
         setSemEquipamentos(vazioEhDispensado);
@@ -998,7 +1007,7 @@ export default function RdoForm() {
         obra_nome: header.obra_nome,
         ogs_id: header.ogs_id || null,
         equipe: header.equipe || null,
-        equipamentos_nao_utilizados: naoUtilizados.filter(x => x.motivo.trim()),
+        equipamentos_nao_utilizados: ausenciasGravaveis(naoUtilizados, equipamentosAtuais),
         local: header.local?.trim() || null,
         turno: normalizedTurno || "diurno",
         clima: header.status_obra || null,
@@ -1554,6 +1563,13 @@ export default function RdoForm() {
       }
     }
 
+    const kitSemMotivo = header.status_obra === "Trabalhou" && !isPatioRdo ? kitPendente(kits, equipamentosAtuais, naoUtilizados) : [];
+    if (kitSemMotivo.length) {
+      toast({ title: "Kit do caminhão incompleto", description: `Marque se veio ou escolha o motivo: ${kitSemMotivo.join(", ")}`, variant: "destructive" });
+      irParaBloco("equipamentos", "rdo-kit");
+      return;
+    }
+
     if (isOnline && profile?.company_id && header.equipe && header.status_obra === "Trabalhou") {
       const { data: latestStandards, error: standardError } = await (supabase as any)
         .from("rdo_equipamento_padroes").select("tipo,ativo")
@@ -1590,7 +1606,7 @@ export default function RdoForm() {
       obra_nome: header.obra_nome,
       ogs_id: header.ogs_id || null,
       equipe: header.equipe || null,
-      equipamentos_nao_utilizados: naoUtilizados.filter(x => x.motivo.trim()),
+      equipamentos_nao_utilizados: ausenciasGravaveis(naoUtilizados, equipamentosAtuais),
       local: header.local?.trim() || null,
       turno: normalizedTurno,
       clima: header.status_obra || null,
@@ -2142,6 +2158,9 @@ export default function RdoForm() {
                   !semEquipamentos && (
                     <SectionEquipamentos entries={equipamentos} onChange={setEquipamentos} tipoRdo={tipoRdo === "INFRAESTRUTURA" ? "INFRA" : tipoRdo} />
                   )
+                )}
+                {!isPatioRdo && !semEquipamentos && (
+                  <KitCaminhao equipamentos={equipamentos} onChange={setEquipamentos} maquinas={maquinasAtivas} kits={kits} usosNoDia={usosNoDia} ausencias={naoUtilizados} onAusencias={setNaoUtilizados} />
                 )}
 
                 {!isPatioRdo && header.status_obra === "Trabalhou" && (header.equipe || diariosSugeridos.length > 0) && (

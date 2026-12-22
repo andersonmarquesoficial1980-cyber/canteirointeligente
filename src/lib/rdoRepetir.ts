@@ -33,6 +33,7 @@ export function montarRepeticao(anterior: RdoAnterior, cadastro: CadastroAtual) 
   }).map((e) => ({
     id: crypto.randomUUID(), categoria: texto(e.categoria), subTipo: texto(e.sub_tipo), frota: texto(e.frota), tipo: texto(e.tipo),
     nome: texto(e.nome), patrimonio: texto(e.patrimonio), empresa_dona: texto(e.empresa_dona), is_menor: ehEquipamentoMenor(e), fresadora_conica: "",
+    caminhao: texto(e.caminhao_frota),
   }));
 
   const efetivo = anterior.efetivo.flatMap((e) => {
