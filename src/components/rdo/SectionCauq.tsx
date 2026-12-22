@@ -117,12 +117,7 @@ export default function SectionCauq({ entries, onChange, tipoRdo, semNota, onTog
   };
 
   return (
-    <div className="space-y-4 px-4">
-      <h2 className="rdo-section-title">
-        <FileText className="w-5 h-5 text-emerald-500" />
-        Notas Fiscais de Massa
-      </h2>
-
+    <div className="space-y-4">
       <div className="rdo-card flex items-center justify-between gap-3">
         <label htmlFor="sem-nota-cauq" className="text-sm font-semibold text-primary cursor-pointer">
           Sem Nota neste dia

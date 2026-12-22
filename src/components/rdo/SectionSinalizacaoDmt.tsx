@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NumericInput } from "@/components/ui/numeric-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Route, Ruler, Trash2 } from "lucide-react";
+import { Plus, Route, Trash2 } from "lucide-react";
 
 export interface SinalizacaoHorizontalData {
   id: string;
@@ -24,9 +24,7 @@ export interface InformacoesDmtData {
 
 interface Props {
   sinalizacoes: SinalizacaoHorizontalData[];
-  dmt: InformacoesDmtData;
   onChangeSinalizacoes: (entries: SinalizacaoHorizontalData[]) => void;
-  onChangeDmt: (data: InformacoesDmtData) => void;
 }
 
 export const emptySinalizacaoHorizontal = (): SinalizacaoHorizontalData => ({
@@ -44,9 +42,7 @@ export const emptySinalizacaoHorizontal = (): SinalizacaoHorizontalData => ({
 
 export default function SectionSinalizacaoDmt({
   sinalizacoes,
-  dmt,
   onChangeSinalizacoes,
-  onChangeDmt,
 }: Props) {
   const updateSinalizacao = (id: string, field: keyof SinalizacaoHorizontalData, value: string) => {
     onChangeSinalizacoes(sinalizacoes.map((s) => (s.id === id ? { ...s, [field]: value } : s)));
@@ -64,10 +60,6 @@ export default function SectionSinalizacaoDmt({
     onChangeSinalizacoes(sinalizacoes.filter((s) => s.id !== id));
   };
 
-  const updateDmt = (field: keyof InformacoesDmtData, value: string) => {
-    onChangeDmt({ ...dmt, [field]: value });
-  };
-
   const toNumber = (value: string) => {
     if (!value) return 0;
     const n = parseFloat(String(value).replace(",", "."));
@@ -75,12 +67,7 @@ export default function SectionSinalizacaoDmt({
   };
 
   return (
-    <div className="px-4 space-y-4">
-      <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-operational-neutral">
-        <span className="font-semibold text-foreground">Resumo:</span>{" "}
-        {sinalizacoes.length} {sinalizacoes.length === 1 ? "sinalização lançada" : "sinalizações lançadas"}
-      </div>
-
+    <div className="space-y-4">
       <div className="space-y-3">
         {sinalizacoes.map((sinalizacao, idx) => {
           const comp = toNumber(sinalizacao.comprimento_m);
@@ -92,10 +79,10 @@ export default function SectionSinalizacaoDmt({
           return (
             <div key={sinalizacao.id} className="rdo-card space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="rdo-section-title">
+                <h3 className="rdo-section-title">
                   <Route className="w-5 h-5 text-primary" />
                   Sinalização Horizontal {idx + 1}
-                </h2>
+                </h3>
                 <button
                   type="button"
                   onClick={() => removeSinalizacao(sinalizacao.id)}
@@ -222,32 +209,6 @@ export default function SectionSinalizacaoDmt({
         >
           <Plus className="w-5 h-5" /> Adicionar Sinalização
         </Button>
-      </div>
-
-      <div className="rdo-card space-y-4">
-        <h2 className="rdo-section-title">
-          <Ruler className="w-5 h-5 text-primary" />
-          Informações de DMT
-        </h2>
-
-        <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-1.5">
-            <span className="rdo-label">DMT Usina (km)</span>
-            <NumericInput
-              value={dmt.dmt_usina_km}
-              onChange={(e) => updateDmt("dmt_usina_km", e.target.value)}
-              className="h-11 bg-white border-border rounded-xl"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <span className="rdo-label">DMT Canteiro (km)</span>
-            <NumericInput
-              value={dmt.dmt_canteiro_km}
-              onChange={(e) => updateDmt("dmt_canteiro_km", e.target.value)}
-              className="h-11 bg-white border-border rounded-xl"
-            />
-          </div>
-        </div>
       </div>
     </div>
   );

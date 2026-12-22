@@ -126,12 +126,7 @@ export default function SectionProducaoCauq({
   const totalTonCalculado = data.trechos.reduce((s, t) => s + toNum(calcTon(t)), 0);
 
   return (
-    <div className="space-y-4 px-4">
-      <h2 className="rdo-section-title">
-        <Ruler className="w-5 h-5 text-blue-500" />
-        Produção do Dia (CAUQ)
-      </h2>
-
+    <div className="space-y-4">
       <div className="rdo-card flex items-center justify-between gap-3">
         <label htmlFor="sem-producao-cauq" className="text-sm font-semibold text-primary cursor-pointer">
           Sem Produção neste dia

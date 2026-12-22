@@ -2,8 +2,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMaquinasFrotaFiltered } from "@/hooks/useFilteredData";
-import { Plus, Trash2, Wrench } from "lucide-react";
-import { useRef, useEffect, useMemo } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { useRef, useEffect } from "react";
+import EquipamentoCombobox from "@/components/rdo/EquipamentoCombobox";
 
 export interface EquipamentoEntry {
   id: string;
@@ -84,16 +85,6 @@ function normTxt(value: string | null | undefined): string {
 
 function normCompact(value: string | null | undefined): string {
   return normTxt(value).replace(/[^A-Z0-9]/g, "");
-}
-
-function labelFrota(m: any): string {
-  return m?.centro_custo || m?.frota || "-";
-}
-
-function labelModelo(m: any): string {
-  return [m?.marca || m?.tipo_veiculo, m?.modelo_completo || m?.nome]
-    .filter(Boolean)
-    .join(" ") || m?.nome || m?.tipo || "-";
 }
 
 const SUBTIPO_VINCULO_HINTS: Record<string, string[]> = {
@@ -247,12 +238,7 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
   const needsSubType = (categoria: string) => !!SUB_TIPOS[categoria];
 
   return (
-    <div className="space-y-4 px-4">
-      <h2 className="rdo-section-title">
-        <Wrench className="w-5 h-5 text-orange-500" />
-        Equipamentos
-      </h2>
-
+    <div className="space-y-4">
       {entries.map((entry, idx) => {
         const subTypes = SUB_TIPOS[entry.categoria] || [];
         const showFleet = entry.categoria && (!needsSubType(entry.categoria) || entry.subTipo);
@@ -265,8 +251,8 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => update(entry.id, "is_menor", !entry.is_menor)}
-                  className={`text-[10px] px-2 py-1 rounded-full border transition-colors ${
+                  onClick={() => onChange(entries.map((e) => (e.id === entry.id ? { ...emptyEquip(), id: e.id, is_menor: !e.is_menor } : e)))}
+                  className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
                     entry.is_menor
                       ? "bg-accent text-accent-foreground border-accent"
                       : "bg-white text-muted-foreground border-border"
@@ -346,21 +332,13 @@ export default function SectionEquipamentos({ entries, onChange, tipoRdo }: Prop
                 {showFleet && (
                   <div className="space-y-1.5">
                     <span className="rdo-label">Equipamento (Frota)</span>
-                    {filteredFleets.length > 0 ? (
-                      <Select value={entry.frota} onValueChange={(v) => update(entry.id, "frota", v)}>
-                        <SelectTrigger className="h-11 bg-white border-border rounded-xl">
-                          <SelectValue placeholder="Selecione o equipamento" />
-                        </SelectTrigger>
-                        <SelectContent className="max-h-[250px]">
-                          {filteredFleets
-                            .filter((m: any) => String(m?.frota || "").trim() !== "")
-                            .map((m: any) => (
-                              <SelectItem key={m.id} value={m.frota}>
-                                {labelFrota(m)} — {labelModelo(m)}
-                              </SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
+                    {filteredFleets.length > 0 || entry.frota ? (
+                      <EquipamentoCombobox
+                        opcoes={filteredFleets}
+                        value={entry.frota}
+                        jaLancadas={entries.filter((e) => e.id !== entry.id).map((e) => e.frota).filter(Boolean)}
+                        onChange={(v) => update(entry.id, "frota", v)}
+                      />
                     ) : (
                       <p className="text-xs text-muted-foreground italic py-2">
                         Nenhum equipamento disponível para este tipo.

@@ -47,12 +47,7 @@ export default function SectionCanteiro({ entries, onChange, tipoRdo }: Props) {
   };
 
   return (
-    <div className="space-y-4 px-4">
-      <h2 className="rdo-section-title">
-        <Package className="w-5 h-5 text-violet-500" />
-        Notas Fiscais de Insumos
-      </h2>
-
+    <div className="space-y-4">
       <NfPhotoCapture tipo="CANTEIRO" onExtracted={handleOcrExtracted} />
 
       {entries.map((entry, idx) => (

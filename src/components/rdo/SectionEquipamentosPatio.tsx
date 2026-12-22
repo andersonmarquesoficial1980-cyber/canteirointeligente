@@ -83,13 +83,8 @@ export default function SectionEquipamentosPatio({ entries, onChange }: Props) {
   const remove = (id: string) => onChange(entries.filter(e => e.id !== id));
 
   return (
-    <div className="px-4 space-y-4">
-      <div className="rdo-card space-y-1">
-        <h2 className="font-display font-extrabold text-xl text-foreground flex items-center gap-2">
-          🏠 Equipamentos no Pátio
-        </h2>
-        <p className="text-xs text-muted-foreground">Liste todos os equipamentos presentes na base hoje</p>
-      </div>
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">Liste todos os equipamentos presentes na base hoje.</p>
 
       {entries.map((entry, idx) => (
         <div key={entry.id} className="rdo-card space-y-3">

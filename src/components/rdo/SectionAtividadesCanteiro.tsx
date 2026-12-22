@@ -18,12 +18,7 @@ export default function SectionAtividadesCanteiro({
   atividadesCanteiro, onChangeAtividades,
 }: Props) {
   return (
-    <div className="space-y-4 px-4">
-      <h2 className="rdo-section-title">
-        <Factory className="w-5 h-5 text-teal-500" />
-        Atividades de Canteiro
-      </h2>
-
+    <div className="space-y-4">
       <div className="rdo-card space-y-4">
         <div className="flex items-center justify-between">
           <span className="text-base font-medium text-foreground">Teve Usinagem hoje?</span>

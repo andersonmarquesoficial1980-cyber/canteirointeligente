@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { offlineDb } from "@/lib/offlineDb";
 import type { ChecklistResult } from "@/components/equipment/ChecklistSection";
 import { useOnlineStatus } from "@/hooks/useOnlineStatus";
+import { gravarComplementosRdo, montarLinhasRdo, TABELAS_FILHAS, type DadosRdo } from "@/lib/rdoLinhas";
 
 type SyncState = {
   isOnline: boolean;
@@ -355,150 +356,73 @@ async function syncPendingDiary(item: any) {
   }
 }
 
+function dadosDoPayload(payload: any): DadosRdo {
+  const rdo = payload.rdoPayload;
+  return {
+    ...payload,
+    tipoRdo: payload.tipoRdo || rdo.tipo_rdo || "",
+    // Itens guardados por versões anteriores não têm estes campos.
+    semNota: payload.semNota ?? !!rdo.sem_nota,
+    semProducao: payload.semProducao ?? !!rdo.sem_producao,
+    semOperacao: payload.semOperacao ?? (rdo.tipo_rdo !== "PATIO" && ["Cancelou", "Folga"].includes(rdo.clima)),
+    sinalizacoesHorizontais: payload.sinalizacoesHorizontais || (payload.sinalizacaoHorizontal ? [payload.sinalizacaoHorizontal] : []),
+  };
+}
+
+/** Mesmo critério do envio com internet: um RDO por empresa, data, obra, tipo, turno e autor. */
+async function buscarRdoExistente(rdo: any): Promise<string | null> {
+  const { data, error } = await (supabase as any).from("rdo_diarios").select("id")
+    .eq("data", rdo.data).eq("obra_nome", rdo.obra_nome).eq("tipo_rdo", rdo.tipo_rdo).eq("preenchido_por", rdo.preenchido_por)
+    .eq("turno", rdo.turno).eq("company_id", rdo.company_id).eq("user_id", rdo.user_id)
+    .order("created_at", { ascending: true }).limit(1).maybeSingle();
+  if (error) throw error;
+  return data?.id || null;
+}
+
 async function syncPendingRdo(item: any) {
   const payload = item.payload || {};
-  const rdoPayload = payload.rdoPayload;
-  if (!rdoPayload) {
+  if (!payload.rdoPayload) {
     throw new Error("Payload de RDO offline inválido.");
   }
 
-  const rdoId = item.localId as string;
-  const { error: rdoError } = await supabase
-    .from("rdo_diarios")
-    .upsert({ ...rdoPayload, id: rdoId }, ignoreDuplicateId);
+  const rdoPayload = { ...payload.rdoPayload };
+  // O banco só aceita RDO com autor; itens de versões anteriores foram guardados sem ele.
+  if (!rdoPayload.user_id) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session?.user) rdoPayload.user_id = data.session.user.id;
+  }
 
-  if (rdoError) throw rdoError;
-
-  if (payload.tipoRdo === "INFRAESTRUTURA") {
-    const entries = ((payload.infraProducao || []) as any[])
-      .filter((p) => p.tipo_servico || p.sentido || p.estaca_inicial || p.estaca_final || p.comprimento_m || p.largura_m || p.espessura_cm)
-      .map((p) => ({
-        rdo_id: rdoId,
-        company_id: payload.rdoPayload?.company_id || null,
-        tipo_servico: p.tipo_servico || payload.tipoServico || null,
-        sentido: p.sentido || null,
-        sentido_faixa: p.sentido || null,
-        faixa: null,
-        estaca_inicial: p.estaca_inicial || null,
-        estaca_final: p.estaca_final || null,
-        km_inicial: p.estaca_inicial ? parseFloat(String(p.estaca_inicial).replace(",", ".")) : null,
-        km_final: p.estaca_final ? parseFloat(String(p.estaca_final).replace(",", ".")) : null,
-        comprimento_m: p.comprimento_m ? parseFloat(String(p.comprimento_m).replace(",", ".")) : null,
-        largura_m: p.largura_m ? parseFloat(String(p.largura_m).replace(",", ".")) : null,
-        espessura_cm: p.espessura_cm ? parseFloat(String(p.espessura_cm).replace(",", ".")) : null,
-      }));
-
-    if (entries.length > 0) {
-      const { error } = await supabase.from("rdo_producao").upsert(await withOfflineIds(item, "rdo_producao", entries), ignoreDuplicateId);
-      if (error) throw error;
-    }
-
-    const nfConcretoEntries = ((payload.nfConcreto || []) as any[])
-      .filter((n) => n.nf || n.quantidade_m3 || n.tipo_concreto || n.fornecedor || n.foto_url)
-      .map((n) => ({
-        rdo_id: rdoId,
-        company_id: payload.rdoPayload?.company_id || null,
-        nf: n.nf || null,
-        quantidade_m3: n.quantidade_m3 ? parseFloat(String(n.quantidade_m3).replace(",", ".")) : null,
-        tipo_concreto: n.tipo_concreto || null,
-        fornecedor: n.fornecedor || null,
-        foto_url: n.foto_url || null,
-      }));
-
-    if (nfConcretoEntries.length > 0) {
-      const { error } = await (supabase as any).from("rdo_nf_concreto").upsert(await withOfflineIds(item, "rdo_nf_concreto", nfConcretoEntries), ignoreDuplicateId);
-      if (error) throw error;
+  let existente: string | null = payload.rdoId || null;
+  if (!existente) {
+    const { error } = await supabase.from("rdo_diarios").upsert({ ...rdoPayload, id: item.localId }, ignoreDuplicateId);
+    if (error) {
+      existente = String((error as any).code) === "23505" ? await buscarRdoExistente(rdoPayload) : null;
+      if (!existente) throw error;
     }
   }
 
-  if (payload.tipoRdo === "CAUQ") {
-    const entries = ((payload.producaoCauq?.trechos || []) as any[])
-      .filter((t) => t.tipo_servico || t.sentido || t.faixa || t.estaca_inicial || t.estaca_final || t.comprimento_m || t.largura_m || t.espessura_m || t.densidade || t.observacoes)
-      .map((t) => ({
-        rdo_id: rdoId,
-        company_id: payload.rdoPayload?.company_id || null,
-        tipo_servico: t.tipo_servico || null,
-        sentido: t.sentido || null,
-        faixa: t.faixa || null,
-        sentido_faixa: [t.sentido, t.faixa].filter(Boolean).join(" - ") || null,
-        estaca_inicial: t.estaca_inicial || null,
-        estaca_final: t.estaca_final || null,
-        km_inicial: t.estaca_inicial ? parseFloat(String(t.estaca_inicial).replace(",", ".")) : null,
-        km_final: t.estaca_final ? parseFloat(String(t.estaca_final).replace(",", ".")) : null,
-        comprimento_m: t.comprimento_m ? parseFloat(String(t.comprimento_m).replace(",", ".")) : null,
-        largura_m: t.largura_m ? parseFloat(String(t.largura_m).replace(",", ".")) : null,
-        espessura_cm: t.espessura_m ? parseFloat(String(t.espessura_m).replace(",", ".")) : null,
-        densidade: t.densidade ? parseFloat(String(t.densidade).replace(",", ".")) : null,
-        observacoes: t.observacoes || null,
-      }));
-
-    if (entries.length > 0) {
-      const { error } = await supabase.from("rdo_producao").upsert(await withOfflineIds(item, "rdo_producao", entries), ignoreDuplicateId);
-      if (error) throw error;
-    }
-
-    const sinalizacoesPayload = Array.isArray(payload.sinalizacoesHorizontais)
-      ? payload.sinalizacoesHorizontais
-      : payload.sinalizacaoHorizontal
-        ? [payload.sinalizacaoHorizontal]
-        : [];
-
-    const sinalizacoesRows = (sinalizacoesPayload as any[])
-      .filter((s) => {
-        if (!s) return false;
-        const { id: _id, ...rest } = s;
-        return Object.values(rest).some((v) => String(v || "").trim() !== "");
-      })
-      .map((s: any) => ({
-        rdo_id: rdoId,
-        company_id: payload.rdoPayload?.company_id || null,
-        tipo: s.tipo || null,
-        sentido: s.sentido || null,
-        faixa: s.faixa || null,
-        estaca_inicial: s.estaca_inicial || null,
-        estaca_final: s.estaca_final || null,
-        quantidade: s.quantidade ? parseFloat(String(s.quantidade).replace(",", ".")) : null,
-        comprimento_m: s.comprimento_m ? parseFloat(String(s.comprimento_m).replace(",", ".")) : null,
-        largura_m: s.largura_m ? parseFloat(String(s.largura_m).replace(",", ".")) : null,
-        quantidade_taxas: s.quantidade_taxas ? parseFloat(String(s.quantidade_taxas).replace(",", ".")) : null,
-      }));
-
-    if (sinalizacoesRows.length > 0) {
-      const { error } = await (supabase as any).from("rdo_sinalizacao_horizontal").upsert(await withOfflineIds(item, "rdo_sinalizacao_horizontal", sinalizacoesRows), ignoreDuplicateId);
-      if (error) throw error;
-    }
-
-    const dmt = payload.informacoesDmt || {};
-    const hasDmt = Object.values(dmt).some((v) => String(v || "").trim() !== "");
-    if (hasDmt) {
-      const [dmtRow] = await withOfflineIds(item, "rdo_informacoes_dmt", [{
-        rdo_id: rdoId,
-        company_id: payload.rdoPayload?.company_id || null,
-        dmt_usina_km: dmt.dmt_usina_km ? parseFloat(String(dmt.dmt_usina_km).replace(",", ".")) : null,
-        dmt_canteiro_km: dmt.dmt_canteiro_km ? parseFloat(String(dmt.dmt_canteiro_km).replace(",", ".")) : null,
-      }]);
-      const { error } = await (supabase as any).from("rdo_informacoes_dmt").upsert(dmtRow, ignoreDuplicateId);
-      if (error) throw error;
-    }
-  }
-
-  const efetivoEntries = ((payload.efetivo || []) as any[])
-    .filter((e) => e.funcao)
-    .map((e) => ({
-      rdo_id: rdoId,
-      company_id: payload.rdoPayload?.company_id || null,
-      funcao: e.funcao,
-      nome: e.nome || null,
-      matricula: e.matricula || null,
-      quantidade: 1,
-      entrada: e.entrada || payload.globalEntrada || null,
-      saida: e.saida || payload.globalSaida || null,
-      employee_id: e.employee_id && !(e.nome || "").includes("|||") ? e.employee_id : null,
-    }));
-
-  if (efetivoEntries.length > 0) {
-    const { error } = await supabase.from("rdo_efetivo").upsert(await withOfflineIds(item, "rdo_efetivo", efetivoEntries), ignoreDuplicateId);
+  if (existente) {
+    // Edição feita sem internet: mantém o autor original e substitui os lançamentos, como no envio normal.
+    const { user_id: _autor, ...alteracoes } = rdoPayload;
+    const { data, error } = await (supabase as any).from("rdo_diarios").update(alteracoes).eq("id", existente).select("id");
     if (error) throw error;
+    if (!data?.length) throw new Error("O RDO editado não foi encontrado ou este usuário não pode alterá-lo.");
+    for (const tabela of TABELAS_FILHAS) {
+      const { error: erroLimpeza } = await (supabase as any).from(tabela).delete().eq("rdo_id", existente);
+      if (erroLimpeza) throw erroLimpeza;
+    }
+  }
+
+  const rdoId = existente || (item.localId as string);
+  const companyId = rdoPayload.company_id || null;
+  const dados = dadosDoPayload(payload);
+  for (const { tabela, linhas } of montarLinhasRdo(rdoId, companyId, dados)) {
+    const { error } = await (supabase as any).from(tabela).upsert(await withOfflineIds(item, tabela, linhas), ignoreDuplicateId);
+    if (error) throw error;
+  }
+
+  if (["CANTEIRO", "PV"].includes(dados.tipoRdo) && !(await gravarComplementosRdo(supabase, rdoId, companyId, dados))) {
+    throw new Error("O banco ainda não tem onde guardar os dados de Canteiro/PV. O RDO continua pendente neste aparelho.");
   }
 }
 

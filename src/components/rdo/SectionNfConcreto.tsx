@@ -110,12 +110,7 @@ export default function SectionNfConcreto({ entries, onChange }: Props) {
   };
 
   return (
-    <div className="space-y-4 px-4">
-      <h2 className="rdo-section-title">
-        <Landmark className="w-5 h-5" style={{ color: "hsl(215 100% 50%)" }} />
-        Nota Fiscal de Concreto
-      </h2>
-
+    <div className="space-y-4">
       {entries.map((entry, idx) => (
         <div key={entry.id} className="rdo-card space-y-3">
           <div className="flex items-center justify-between">

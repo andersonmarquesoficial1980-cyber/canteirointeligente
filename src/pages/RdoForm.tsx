@@ -5,7 +5,7 @@ import { useSmartBack } from "@/hooks/useSmartBack";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Send, MessageCircle, FileText, Save, RotateCw } from "lucide-react";
+import { ArrowLeft, Send, MessageCircle, Save, RotateCw } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -27,6 +27,12 @@ import SectionEquipamentosPatio, { type EquipamentoPatioEntry } from "@/componen
 
 import StepEfetivo, { type EfetivoEntry } from "@/components/rdo/StepEfetivo";
 import SectionProducaoCauq, { type ProducaoCauqData } from "@/components/rdo/SectionProducaoCauq";
+import RdoBloco from "@/components/rdo/RdoBloco";
+import SectionDmt from "@/components/rdo/SectionDmt";
+import { useRdoRascunhoLocal } from "@/hooks/useRdoRascunhoLocal";
+import { ehEquipamentoMenor, equipamentoGravavel, equipamentoIncompleto } from "@/lib/rdoEquipamentoLista";
+import { resumoDados, resumoDispensado, resumoDmt, resumoEquipamentos, resumoEquipe, resumoLinhas, resumoTerceirizados, resumoTexto } from "@/lib/rdoResumo";
+import { gravarComplementosRdo, montarLinhasRdo, TABELAS_FILHAS, type DadosRdo } from "@/lib/rdoLinhas";
 import SectionSinalizacaoDmt, { emptySinalizacaoHorizontal, type InformacoesDmtData, type SinalizacaoHorizontalData } from "@/components/rdo/SectionSinalizacaoDmt";
 import SectionAtividadesCanteiro from "@/components/rdo/SectionAtividadesCanteiro";
 import { buildHtmlReport } from "@/lib/buildHtmlReport";
@@ -46,21 +52,12 @@ const parseBRNumber = (value: string | number | null | undefined): number | null
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const normTxt = (value: unknown) => String(value ?? "").trim().toUpperCase();
-const normNum = (value: unknown) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : -1;
-};
-const dedupeByKey = <T,>(items: T[], keyFn: (item: T) => string): T[] => {
-  const seen = new Set<string>();
-  return items.filter((item) => {
-    const key = keyFn(item);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-};
 const isUniqueViolation = (error: any) => String(error?.code || "") === "23505";
+
+const AVISO_COMPLEMENTOS = "Os dados próprios de Canteiro/PV ainda não podem ser gravados no servidor. Avise o administrador do Workflux.";
+
+const horarioPadrao = (turno: string): [string, string] | null =>
+  turno === "diurno" ? ["07:00", "17:00"] : turno === "noturno" ? ["21:00", "05:00"] : null;
 
 const SENTIDOS_VALIDOS = new Set(["CRESCENTE", "DECRESCENTE"]);
 
@@ -155,6 +152,10 @@ export default function RdoForm() {
 
   const handleHeaderChange = (field: string, value: string) => {
     if (field === "equipe" || field === "obra_nome" || field === "data" || field === "turno") setNaoUtilizados([]);
+    if (field === "turno" && value !== header.turno) {
+      const horario = horarioPadrao(value);
+      if (horario) { setGlobalEntrada(horario[0]); setGlobalSaida(horario[1]); }
+    }
     setHeader(prev => ({ ...prev, [field]: value }));
   };
 
@@ -359,6 +360,42 @@ export default function RdoForm() {
   const bloquearSalvarRascunhoEmRegistroEnviado = !!editParamId && !draftId && (editStatusValidacao || "").toLowerCase() !== "rascunho";
   const [motivoCancelamento, setMotivoCancelamento] = useState("");
   const [copiandoDiaAnterior, setCopiandoDiaAnterior] = useState(false);
+  const [carregado, setCarregado] = useState(!editParamId);
+  const [blocosFechados, setBlocosFechados] = useState<Record<string, boolean>>({});
+
+  const alternarBloco = (id: string) => setBlocosFechados(prev => ({ ...prev, [id]: !prev[id] }));
+  /** Abre o bloco com pendência e leva a tela até ele (ou até um campo dentro dele). */
+  const irParaBloco = (id: string, alvoId?: string) => {
+    setBlocosFechados(prev => ({ ...prev, [id]: false }));
+    setTimeout(() => {
+      const el = document.getElementById(alvoId || `rdo-bloco-${id}`);
+      el?.scrollIntoView({ behavior: "smooth", block: alvoId ? "center" : "start" });
+      if (alvoId) el?.focus({ preventScroll: true });
+    }, 60);
+  };
+
+  // Cópia automática neste aparelho, para não perder o preenchimento se o app fechar.
+  const formularioAtual = {
+    header, tipoRdo, semNota, semProducao, semEquipamentos, semEquipeCampo, semEfetivoTerceirizado, naoUtilizados,
+    empreiteiro, tipoServico, infraProducao, nfConcreto, nfMassa, producaoCauq, sinalizacoesHorizontais, informacoesDmt,
+    nfInsumos, teveUsinagem, totalUsinado, atividadesCanteiro, observacoesGerais, pvData, aeroPavData, terceirizados,
+    equipamentos, equipamentosPatio, efetivo, globalEntrada, globalSaida, motivoCancelamento,
+  };
+  const rascunhoLocal = useRdoRascunhoLocal({
+    userId: profile?.user_id, rdoId: editParamId, dados: formularioAtual, pronto: carregado, iniciado: !!tipoRdo,
+  });
+  const restaurarFormulario = (d: typeof formularioAtual) => {
+    // A cópia já traz o resultado do "copiar dia anterior"; não deixar rodar de novo por cima.
+    autoCopyStatusKeyRef.current = [d.header.data, d.header.obra_nome, d.header.encarregado, d.header.status_obra].join("|");
+    setHeader(d.header); setTipoRdo(d.tipoRdo); setSemNota(d.semNota); setSemProducao(d.semProducao);
+    setSemEquipamentos(d.semEquipamentos); setSemEquipeCampo(d.semEquipeCampo); setSemEfetivoTerceirizado(d.semEfetivoTerceirizado);
+    setNaoUtilizados(d.naoUtilizados); setEmpreiteiro(d.empreiteiro); setTipoServico(d.tipoServico); setInfraProducao(d.infraProducao);
+    setNfConcreto(d.nfConcreto); setNfMassa(d.nfMassa); setProducaoCauq(d.producaoCauq); setSinalizacoesHorizontais(d.sinalizacoesHorizontais);
+    setInformacoesDmt(d.informacoesDmt); setNfInsumos(d.nfInsumos); setTeveUsinagem(d.teveUsinagem); setTotalUsinado(d.totalUsinado);
+    setAtividadesCanteiro(d.atividadesCanteiro); setObservacoesGerais(d.observacoesGerais); setPvData(d.pvData); setAeroPavData(d.aeroPavData);
+    setTerceirizados(d.terceirizados); setEquipamentos(d.equipamentos); setEquipamentosPatio(d.equipamentosPatio); setEfetivo(d.efetivo);
+    setGlobalEntrada(d.globalEntrada); setGlobalSaida(d.globalSaida); setMotivoCancelamento(d.motivoCancelamento);
+  };
 
   const handleToggleSemEfetivoTerceirizado = (checked: boolean) => {
     setSemEfetivoTerceirizado(checked);
@@ -493,7 +530,7 @@ export default function RdoForm() {
             nome: e.nome || "",
             patrimonio: e.patrimonio || "",
             empresa_dona: e.empresa_dona || "",
-            is_menor: e.is_menor || false,
+            is_menor: ehEquipamentoMenor(e),
             fresadora_conica: e.fresadora_conica || "",
           }))
         );
@@ -565,7 +602,7 @@ export default function RdoForm() {
     const editId = editParamId;
     if (!editId) return;
     const carregar = async () => {
-      const [{ data: rdo }, { data: efetivo }, { data: producao }, { data: equipamentos }, { data: nfRows }, { data: nfConcretoRows }, { data: tercRows }, { data: sinalizacaoRows }, { data: dmtRows }] = await Promise.all([
+      const [{ data: rdo }, { data: efetivo }, { data: producao }, { data: equipamentos }, { data: nfRows }, { data: nfConcretoRows }, { data: tercRows }, { data: sinalizacaoRows }, { data: dmtRows }, { data: insumoRows }, { data: complemento }] = await Promise.all([
         (supabase as any).from("rdo_diarios").select("*").eq("id", editId).maybeSingle(),
         (supabase as any).from("rdo_efetivo").select("*").eq("rdo_id", editId),
         (supabase as any).from("rdo_producao").select("*").eq("rdo_id", editId),
@@ -575,6 +612,8 @@ export default function RdoForm() {
         (supabase as any).from("rdo_efetivo_terceiros").select("*").eq("rdo_id", editId),
         (supabase as any).from("rdo_sinalizacao_horizontal").select("*").eq("rdo_id", editId),
         (supabase as any).from("rdo_informacoes_dmt").select("*").eq("rdo_id", editId).limit(1),
+        (supabase as any).from("rdo_nf_insumos").select("*").eq("rdo_id", editId).order("created_at"),
+        (supabase as any).from("rdo_complementos").select("*").eq("rdo_id", editId).maybeSingle(),
       ]);
       if (!rdo) return;
 
@@ -603,6 +642,10 @@ export default function RdoForm() {
       if (rdo.tipo_rdo) setTipoRdo(rdo.tipo_rdo);
       setSemNota(Boolean((rdo as any).sem_nota));
       setSemProducao(Boolean((rdo as any).sem_producao));
+      // Horário gravado no RDO; na falta dele, o padrão do turno
+      const horario = horarioPadrao(rdo.turno || "");
+      setGlobalEntrada(efetivo?.[0]?.entrada || horario?.[0] || "");
+      setGlobalSaida(efetivo?.[0]?.saida || horario?.[1] || "");
       // Efetivo
       if (efetivo?.length) {
         setSemEquipeCampo(false);
@@ -615,8 +658,6 @@ export default function RdoForm() {
           saida: e.saida || "",
           employee_id: e.employee_id || null,
         })));
-        if (efetivo[0]?.entrada) setGlobalEntrada(efetivo[0].entrada);
-        if (efetivo[0]?.saida) setGlobalSaida(efetivo[0].saida);
       } else {
         setSemEquipeCampo(true);
       }
@@ -690,7 +731,7 @@ export default function RdoForm() {
           nome: e.nome || "",
           patrimonio: e.patrimonio || "",
           empresa_dona: e.empresa_dona || "",
-          is_menor: false,
+          is_menor: ehEquipamentoMenor(e),
           fresadora_conica: "",
         })));
       } else {
@@ -736,6 +777,19 @@ export default function RdoForm() {
         })));
       }
 
+      if (insumoRows?.length) {
+        setNfInsumos(insumoRows.map((n: any) => ({
+          id: n.id, nf: n.nf || "", fornecedor: n.fornecedor || "", material: n.material || "",
+          quantidade: n.quantidade || "", photo_url: n.foto_url || undefined,
+        })));
+      }
+      if (complemento) {
+        setTeveUsinagem(!!complemento.teve_usinagem);
+        setTotalUsinado(complemento.total_usinado_ton != null ? String(complemento.total_usinado_ton) : "");
+        setAtividadesCanteiro(complemento.atividades_canteiro || "");
+        if (complemento.pv) setPvData(prev => ({ ...prev, ...complemento.pv }));
+      }
+
       if (dmtRows?.length) {
         const d = dmtRows[0] as any;
         setInformacoesDmt({
@@ -744,19 +798,9 @@ export default function RdoForm() {
         });
       }
     };
-    carregar();
+    void carregar().finally(() => setCarregado(true));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (header.turno === "diurno") {
-      setGlobalEntrada("07:00");
-      setGlobalSaida("17:00");
-    } else if (header.turno === "noturno") {
-      setGlobalEntrada("21:00");
-      setGlobalSaida("05:00");
-    }
-  }, [header.turno]);
 
   const findExistingRdoIdByNaturalKey = useCallback(async (payload: {
     data: string;
@@ -805,20 +849,26 @@ export default function RdoForm() {
     }
   }, []);
 
-  const persistRdoChildren = useCallback(async (rdoId: string) => {
-    const deleteTables = [
-      "rdo_efetivo",
-      "rdo_producao",
-      "rdo_equipamentos",
-      "rdo_nf_massa",
-      "rdo_nf_concreto",
-      "rdo_efetivo_terceiros",
-      "rdo_sinalizacao_horizontal",
-      "rdo_informacoes_dmt",
-    ] as const;
+  /** O que será gravado, com os nomes dos terceirizados já resolvidos (a fila offline não consulta o cadastro). */
+  const dadosParaGravar = (): DadosRdo => ({
+    tipoRdo, semNota, semProducao, semEquipamentos, semEquipeCampo, semOperacao: statusSemOperacao,
+    infraProducao, producaoCauq, sinalizacoesHorizontais, informacoesDmt, equipamentos, equipamentosPatio,
+    nfMassa, nfConcreto, efetivo, globalEntrada, globalSaida,
+    nfInsumos, teveUsinagem, totalUsinado, atividadesCanteiro, pvData,
+    terceiros: terceirizados
+      .filter(t => t.empresa_id && t.funcionario_ids.length > 0)
+      .flatMap(t => t.funcionario_ids.map(fid => ({
+        empresa_id: t.empresa_id,
+        empresa_nome: empresasTerceiras.find(e => e.id === t.empresa_id)?.nome || "",
+        funcionario_id: fid,
+        funcionario_nome: funcionariosTerceiros.find(f => f.id === fid)?.nome || "",
+      }))),
+  });
 
+  /** Devolve false quando os dados de Canteiro/PV não puderam ser gravados por falta das tabelas no banco. */
+  const persistRdoChildren = async (rdoId: string): Promise<boolean> => {
     const deleteResults = await Promise.all(
-      deleteTables.map(async (table) => {
+      TABELAS_FILHAS.map(async (table) => {
         const { error } = await (supabase as any).from(table).delete().eq("rdo_id", rdoId);
         return { table, error };
       })
@@ -832,452 +882,41 @@ export default function RdoForm() {
       throw new Error(`Falha ao limpar dados antigos do RDO antes de salvar. ${detalhe}`);
     }
 
-    // Produção (infra)
-    if (tipoRdo === "INFRAESTRUTURA" && !semProducao) {
-      const entries = dedupeByKey(
-        infraProducao
-          .filter(p =>
-            p.tipo_servico || p.sentido || p.estaca_inicial || p.estaca_final ||
-            p.comprimento_m || p.largura_m || p.espessura_cm
-          )
-          .map(p => {
-            const comp = p.comprimento_m ? parseFloat(String(p.comprimento_m).replace(",", ".")) : null;
-            const larg = p.largura_m ? parseFloat(String(p.largura_m).replace(",", ".")) : null;
-            const esp = p.espessura_cm ? parseFloat(String(p.espessura_cm).replace(",", ".")) : null;
-            const area = comp && larg ? Math.round(comp * larg * 100) / 100 : null;
-            const volume = area && esp ? Math.round(area * (esp / 100) * 1000) / 1000 : null;
-            return {
-              rdo_id: rdoId,
-              company_id: profile?.company_id || null,
-              tipo_servico: p.tipo_servico || null,
-              sentido: p.sentido || null,
-              sentido_faixa: p.sentido || null,
-              faixa: null,
-              estaca_inicial: p.estaca_inicial || null,
-              estaca_final: p.estaca_final || null,
-              km_inicial: p.estaca_inicial ? parseFloat(String(p.estaca_inicial).replace(",", ".")) : null,
-              km_final: p.estaca_final ? parseFloat(String(p.estaca_final).replace(",", ".")) : null,
-              comprimento_m: comp,
-              largura_m: larg,
-              espessura_cm: esp,
-              area_m2: area,
-              volume_m3: volume,
-              is_retrabalho: !!p.is_retrabalho,
-            };
-          }),
-        (row) => [
-          normTxt(row.tipo_servico),
-          normTxt(row.sentido),
-          normTxt(row.estaca_inicial),
-          normTxt(row.estaca_final),
-          normNum(row.comprimento_m),
-          normNum(row.largura_m),
-          normNum(row.espessura_cm),
-          normNum(row.area_m2),
-          normNum(row.volume_m3),
-          row.is_retrabalho ? "1" : "0",
-        ].join("|"),
-      );
-      if (entries.length > 0) {
-        const { error } = await supabase.from("rdo_producao").insert(entries);
-        if (error) {
-          if (isUniqueViolation(error)) {
-            await logDupBlockEvent({
-              stage: "filhos",
-              scope: "rdo_producao.infra",
-              rdoId,
-              errorCode: String(error.code || ""),
-              payload: { qtd_tentada: entries.length },
-            });
-          }
-          throw error;
-        }
-      }
-    }
-
-    // Produção CAUQ
-    if (tipoRdo === "CAUQ" && !semProducao) {
-      const trechoEntries = dedupeByKey(
-        producaoCauq.trechos
-          .filter(t =>
-            t.tipo_servico || t.sentido || t.faixa || t.estaca_inicial || t.estaca_final ||
-            t.comprimento_m || t.largura_m || t.espessura_m || t.densidade || t.observacoes
-          )
-          .map(t => {
-            const comp = t.comprimento_m ? parseFloat(String(t.comprimento_m).replace(",", ".")) : null;
-            const larg = t.largura_m ? parseFloat(String(t.largura_m).replace(",", ".")) : null;
-            const area = comp && larg ? Math.round(comp * larg * 100) / 100 : null;
-            const sentidoFaixa = [t.sentido, t.faixa].filter(Boolean).join(" - ") || null;
-            return {
-              rdo_id: rdoId,
-              company_id: profile?.company_id || null,
-              tipo_servico: t.tipo_servico || null,
-              sentido: t.sentido || null,
-              faixa: t.faixa || null,
-              sentido_faixa: sentidoFaixa,
-              estaca_inicial: t.estaca_inicial || null,
-              estaca_final: t.estaca_final || null,
-              km_inicial: t.estaca_inicial ? parseFloat(String(t.estaca_inicial).replace(",", ".")) : null,
-              km_final: t.estaca_final ? parseFloat(String(t.estaca_final).replace(",", ".")) : null,
-              comprimento_m: comp,
-              largura_m: larg,
-              espessura_cm: t.espessura_m ? parseFloat(t.espessura_m.replace(",", ".")) : null,
-              area_m2: area,
-              densidade: t.densidade ? parseFloat(t.densidade.replace(",", ".")) : null,
-              volume_m3: area && t.espessura_m ? Math.round(area * parseFloat(t.espessura_m.replace(",", ".")) / 100 * 100) / 100 : null,
-              tonelagem: (() => {
-                const vol = area && t.espessura_m ? area * parseFloat(t.espessura_m.replace(",", ".")) / 100 : null;
-                const dens = t.densidade ? parseFloat(t.densidade.replace(",", ".")) : null;
-                return vol && dens ? Math.round(vol * dens * 100) / 100 : null;
-              })(),
-              observacoes: t.observacoes || null,
-            };
-          }),
-        (row) => [
-          normTxt(row.tipo_servico),
-          normTxt(row.sentido),
-          normTxt(row.faixa),
-          normTxt(row.estaca_inicial),
-          normTxt(row.estaca_final),
-          normNum(row.comprimento_m),
-          normNum(row.largura_m),
-          normNum(row.espessura_cm),
-          normNum(row.area_m2),
-          normNum(row.densidade),
-          normNum(row.volume_m3),
-          normNum(row.tonelagem),
-          normTxt(row.observacoes),
-        ].join("|"),
-      );
-      if (trechoEntries.length > 0) {
-        const { error } = await supabase.from("rdo_producao").insert(trechoEntries);
-        if (error) {
-          if (isUniqueViolation(error)) {
-            await logDupBlockEvent({
-              stage: "filhos",
-              scope: "rdo_producao.cauq",
-              rdoId,
-              errorCode: String(error.code || ""),
-              payload: { qtd_tentada: trechoEntries.length },
-            });
-          }
-          throw error;
-        }
-      }
-
-      const sinalizacoesRows = sinalizacoesHorizontais
-        .filter((s) => {
-          const { id: _id, ...rest } = s;
-          return Object.values(rest).some((value) => String(value || "").trim() !== "");
-        })
-        .map((s) => ({
-          rdo_id: rdoId,
-          company_id: profile?.company_id || null,
-          tipo: s.tipo || null,
-          sentido: s.sentido || null,
-          faixa: s.faixa || null,
-          estaca_inicial: s.estaca_inicial || null,
-          estaca_final: s.estaca_final || null,
-          quantidade: s.quantidade ? parseFloat(s.quantidade.replace(",", ".")) : null,
-          comprimento_m: s.comprimento_m ? parseFloat(s.comprimento_m.replace(",", ".")) : null,
-          largura_m: s.largura_m ? parseFloat(s.largura_m.replace(",", ".")) : null,
-          quantidade_taxas: s.quantidade_taxas ? parseFloat(s.quantidade_taxas.replace(",", ".")) : null,
-        }));
-
-      if (sinalizacoesRows.length > 0) {
-        const { error: sinalizacaoError } = await (supabase as any).from("rdo_sinalizacao_horizontal").insert(sinalizacoesRows);
-        if (sinalizacaoError) {
-          if (isUniqueViolation(sinalizacaoError)) {
-            await logDupBlockEvent({
-              stage: "filhos",
-              scope: "rdo_sinalizacao_horizontal",
-              rdoId,
-              errorCode: String(sinalizacaoError.code || ""),
-              payload: { qtd_tentada: sinalizacoesRows.length },
-            });
-          } else {
-            throw sinalizacaoError;
-          }
-        }
-      }
-
-      const hasDmt = Object.values(informacoesDmt).some((value) => String(value || "").trim() !== "");
-      if (hasDmt) {
-        const { error: dmtError } = await (supabase as any).from("rdo_informacoes_dmt").insert({
-          rdo_id: rdoId,
-          company_id: profile?.company_id || null,
-          dmt_usina_km: informacoesDmt.dmt_usina_km ? parseFloat(informacoesDmt.dmt_usina_km.replace(",", ".")) : null,
-          dmt_canteiro_km: informacoesDmt.dmt_canteiro_km ? parseFloat(informacoesDmt.dmt_canteiro_km.replace(",", ".")) : null,
+    const dados = dadosParaGravar();
+    for (const { tabela, escopo, linhas } of montarLinhasRdo(rdoId, profile?.company_id || null, dados)) {
+      const { error } = await (supabase as any).from(tabela).insert(linhas);
+      if (!error) continue;
+      const repetida = isUniqueViolation(error);
+      if (repetida) {
+        await logDupBlockEvent({
+          stage: "filhos",
+          scope: escopo,
+          rdoId,
+          errorCode: String(error.code || ""),
+          payload: { qtd_tentada: linhas.length },
         });
-        if (dmtError) {
-          if (isUniqueViolation(dmtError)) {
-            await logDupBlockEvent({
-              stage: "filhos",
-              scope: "rdo_informacoes_dmt",
-              rdoId,
-              errorCode: String(dmtError.code || ""),
-            });
-          } else {
-            throw dmtError;
-          }
-        }
       }
+      if (tabela === "rdo_nf_concreto" && !repetida) throw new Error(`Falha ao salvar NFs de concreto: ${error.message}`);
+      if (!repetida || tabela === "rdo_producao") throw error;
     }
 
-    // Equipamentos
-    const equipEntries = dedupeByKey(
-      (isPatioRdo
-        ? equipamentosPatio
-            .filter(e => e.frota)
-            .map(e => ({
-              rdo_id: rdoId,
-              frota: e.frota || null,
-              categoria: "PATIO",
-              sub_tipo: e.status_patio || null,
-              tipo: e.tipo || null,
-              nome: e.nome || null,
-              patrimonio: null,
-              empresa_dona: e.observacao || null,
-            }))
-        : semEquipamentos
-          ? []
-          : equipamentos
-              .filter(e => e.frota || e.nome || e.tipo)
-              .map(e => ({
-                rdo_id: rdoId,
-                frota: e.frota || null,
-                categoria: e.categoria || null,
-                sub_tipo: e.subTipo || null,
-                tipo: e.tipo || null,
-                nome: e.nome || null,
-                patrimonio: e.patrimonio || null,
-                empresa_dona: e.empresa_dona || null,
-              }))),
-      (row) => [
-        normTxt(row.frota),
-        normTxt(row.categoria),
-        normTxt(row.sub_tipo),
-        normTxt(row.tipo),
-        normTxt(row.nome),
-        normTxt(row.patrimonio),
-        normTxt(row.empresa_dona),
-      ].join("|"),
-    );
-
-    if (equipEntries.length > 0) {
-      const { error } = await (supabase as any).from("rdo_equipamentos").insert(equipEntries);
-      if (error) {
-        if (isUniqueViolation(error)) {
-          await logDupBlockEvent({
-            stage: "filhos",
-            scope: "rdo_equipamentos",
-            rdoId,
-            errorCode: String(error.code || ""),
-            payload: { qtd_tentada: equipEntries.length },
-          });
-        } else {
-          throw error;
-        }
-      }
-    }
-
-    // NF de Massa
-    const nfEntries = dedupeByKey(
-      semNota
-        ? []
-        : nfMassa
-        .filter(n => n.nf || n.placa || n.tonelagem)
-        .map(n => ({
-          rdo_id: rdoId,
-          company_id: profile?.company_id || null,
-          nf: sanitizeNotaFiscalNumero(n.nf) || null,
-          placa: n.placa || null,
-          usina: n.usina || null,
-          tonelagem: n.tonelagem ? parseFloat(n.tonelagem.replace(",", ".")) : null,
-          tipo_material:
-            n.tipo_material === "Outro"
-              ? (n.tipo_material_outro?.trim() || "Outro")
-              : (n.tipo_material?.trim() || null),
-        })),
-      (row) => [
-        normTxt(row.nf),
-        normTxt(row.placa),
-        normTxt(row.usina),
-        normNum(row.tonelagem),
-        normTxt(row.tipo_material),
-      ].join("|"),
-    );
-
-    if (nfEntries.length > 0) {
-      const { error } = await (supabase as any).from("rdo_nf_massa").insert(nfEntries);
-      if (error) {
-        if (isUniqueViolation(error)) {
-          await logDupBlockEvent({
-            stage: "filhos",
-            scope: "rdo_nf_massa",
-            rdoId,
-            errorCode: String(error.code || ""),
-            payload: { qtd_tentada: nfEntries.length },
-          });
-        } else {
-          throw error;
-        }
-      }
-    }
-
-    // NF de Concreto (Infra)
-    if (tipoRdo === "INFRAESTRUTURA") {
-      const nfConcretoEntries = dedupeByKey(
-        nfConcreto
-          .filter(n => n.nf || n.quantidade_m3 || n.tipo_concreto || n.fornecedor || n.foto_url)
-          .map(n => ({
-            rdo_id: rdoId,
-            company_id: profile?.company_id || null,
-            nf: sanitizeNotaFiscalNumero(n.nf) || null,
-            quantidade_m3: n.quantidade_m3 ? parseFloat(String(n.quantidade_m3).replace(",", ".")) : null,
-            tipo_concreto: n.tipo_concreto || null,
-            fornecedor: n.fornecedor || null,
-            foto_url: n.foto_url || null,
-          })),
-        (row) => [
-          normTxt(row.nf),
-          normNum(row.quantidade_m3),
-          normTxt(row.tipo_concreto),
-          normTxt(row.fornecedor),
-          normTxt(row.foto_url),
-        ].join("|"),
-      );
-
-      if (nfConcretoEntries.length > 0) {
-        const { error } = await (supabase as any).from("rdo_nf_concreto").insert(nfConcretoEntries);
-        if (error) {
-          if (isUniqueViolation(error)) {
-            await logDupBlockEvent({
-              stage: "filhos",
-              scope: "rdo_nf_concreto",
-              rdoId,
-              errorCode: String(error.code || ""),
-              payload: { qtd_tentada: nfConcretoEntries.length },
-            });
-          } else {
-            throw new Error(`Falha ao salvar NFs de concreto: ${error.message}`);
-          }
-        }
-      }
-    }
-
-    // Efetivo
-    const efEntries = dedupeByKey(
-      semEquipeCampo
-        ? []
-        : efetivo
-            .filter(e => e.funcao)
-            .map(e => ({
-              rdo_id: rdoId,
-              company_id: profile?.company_id || null,
-              funcao: e.funcao,
-              nome: e.nome || null,
-              matricula: e.matricula || null,
-              quantidade: 1,
-              // Folga/Cancelou nunca grava horário (RH compara com o Ponto Mais)
-              entrada: statusSemOperacao ? null : (e.entrada || globalEntrada || null),
-              saida: statusSemOperacao ? null : (e.saida || globalSaida || null),
-              employee_id: e.employee_id && !(e.nome || "").includes("|||") ? e.employee_id : null,
-            })),
-      (row) => [
-        normTxt(row.funcao),
-        normTxt(row.nome),
-        normTxt(row.matricula),
-        normTxt(row.entrada),
-        normTxt(row.saida),
-        normTxt(row.employee_id),
-      ].join("|"),
-    );
-
-    if (efEntries.length > 0) {
-      const { error } = await supabase.from("rdo_efetivo").insert(efEntries);
-      if (error) {
-        if (isUniqueViolation(error)) {
-          await logDupBlockEvent({
-            stage: "filhos",
-            scope: "rdo_efetivo",
-            rdoId,
-            errorCode: String(error.code || ""),
-            payload: { qtd_tentada: efEntries.length },
-          });
-        } else {
-          throw error;
-        }
-      }
-    }
-
-    // Efetivo Terceirizado
-    const tercEntries = terceirizados
-      .filter(t => t.empresa_id && t.funcionario_ids.length > 0)
-      .flatMap(t => {
-        const empresa = empresasTerceiras.find(e => e.id === t.empresa_id);
-        return t.funcionario_ids.map(fid => {
-          const func = funcionariosTerceiros.find(f => f.id === fid);
-          return {
-            rdo_id: rdoId,
-            empresa_id: t.empresa_id,
-            empresa_nome: empresa?.nome || "",
-            funcionario_id: fid,
-            funcionario_nome: func?.nome || "",
-          };
-        });
-      });
-
-    if (tercEntries.length > 0) {
-      const { error } = await (supabase as any).from("rdo_efetivo_terceiros").insert(tercEntries);
-      if (error) {
-        if (isUniqueViolation(error)) {
-          await logDupBlockEvent({
-            stage: "filhos",
-            scope: "rdo_efetivo_terceiros",
-            rdoId,
-            errorCode: String(error.code || ""),
-            payload: { qtd_tentada: tercEntries.length },
-          });
-        } else {
-          throw error;
-        }
-      }
-    }
-  }, [
-    tipoRdo,
-    semProducao,
-    infraProducao,
-    producaoCauq,
-    sinalizacoesHorizontais,
-    informacoesDmt,
-    isPatioRdo,
-    semEquipamentos,
-    equipamentosPatio,
-    equipamentos,
-    semNota,
-    nfMassa,
-    nfConcreto,
-    semEquipeCampo,
-    efetivo,
-    globalEntrada,
-    globalSaida,
-    statusSemOperacao,
-    terceirizados,
-    empresasTerceiras,
-    funcionariosTerceiros,
-    profile?.company_id,
-    logDupBlockEvent,
-  ]);
+    return gravarComplementosRdo(supabase, rdoId, profile?.company_id || null, dados);
+  };
 
   // Save Draft handler
-  const handleSaveDraft = useCallback(async () => {
+  const handleSaveDraft = async () => {
     if (draftInFlightRef.current) return;
     draftInFlightRef.current = true;
 
     const normalizedTurno = header.turno?.trim().toLowerCase() || "";
     if (!header.obra_nome || !header.data) {
       toast({ title: "Atenção", description: "Preencha pelo menos OGS e Data para salvar.", variant: "destructive" });
+      draftInFlightRef.current = false;
+      return;
+    }
+
+    if (!isOnline) {
+      toast({ title: "Sem internet", description: "O preenchimento está guardado neste aparelho. Salve o rascunho quando a conexão voltar." });
       draftInFlightRef.current = false;
       return;
     }
@@ -1409,9 +1048,13 @@ export default function RdoForm() {
       setDraftId(rdoId);
       setEditStatusValidacao("rascunho");
 
-      await persistRdoChildren(rdoId);
+      const completo = await persistRdoChildren(rdoId);
 
-      toast({ title: "📝 Rascunho salvo!", description: "Todos os campos preenchidos foram salvos no rascunho." });
+      // Se algo ficou só no aparelho, a cópia local continua valendo.
+      if (completo) rascunhoLocal.limpar();
+      toast(completo
+        ? { title: "📝 Rascunho salvo!", description: "Todos os campos preenchidos foram salvos no rascunho." }
+        : { title: "Rascunho salvo em parte", description: AVISO_COMPLEMENTOS, variant: "destructive" });
     } catch (err: any) {
       console.error(err);
       toast({ title: "Erro ao salvar rascunho", description: err.message, variant: "destructive" });
@@ -1419,24 +1062,7 @@ export default function RdoForm() {
       setSavingDraft(false);
       draftInFlightRef.current = false;
     }
-  }, [
-    header,
-    profile,
-    motivoCancelamento,
-    observacoesGerais,
-    statusSemOperacao,
-    semNota,
-    semProducao,
-    tipoRdo,
-    draftId,
-    editParamId,
-    bloquearSalvarRascunhoEmRegistroEnviado,
-    setSearchParams,
-    persistRdoChildren,
-    findExistingRdoIdByNaturalKey,
-    logDupBlockEvent,
-    toast,
-  ]);
+  };
 
   const formatDateBR = (d: string) => {
     if (!d) return "";
@@ -1606,11 +1232,13 @@ export default function RdoForm() {
     const isBlank = (v?: string | null) => !String(v || "").trim();
 
     if (!header.data) {
+      irParaBloco("dados");
       toast({ title: "Erro", description: "Preencha a Data.", variant: "destructive" });
       return;
     }
 
     if (header.data > today) {
+      irParaBloco("dados");
       toast({
         title: "⚠️ Data inválida",
         description: "Não é permitido lançar RDO com data futura.",
@@ -1622,22 +1250,23 @@ export default function RdoForm() {
     // Pátio Central: só precisa de data válida
     if (!isPatioRdo) {
       if (!header.obra_nome || !normalizedTurno) {
+        irParaBloco("dados");
         toast({ title: "Erro", description: "Preencha OGS, Data e Turno.", variant: "destructive" });
         return;
       }
       if (!["diurno", "noturno"].includes(normalizedTurno)) {
+        irParaBloco("dados");
         toast({ title: "Erro", description: "Turno inválido. Use Diurno ou Noturno.", variant: "destructive" });
         return;
       }
       if (isBlank(header.status_obra)) {
+        irParaBloco("dados");
         toast({ title: "Erro", description: "Selecione o Status da obra.", variant: "destructive" });
         return;
       }
       if (tipoRdo === "CAUQ" && header.status_obra === "Trabalhou" && equipesDisponiveis.length > 0 && !header.equipe) {
         toast({ title: "Selecione a equipe de pavimentação", description: "A equipe permite conferir os tipos previstos.", variant: "destructive" });
-        const el = document.getElementById("rdo-equipe");
-        el?.scrollIntoView({ behavior: "smooth", block: "center" });
-        (el as HTMLSelectElement | null)?.focus();
+        irParaBloco("dados", "rdo-equipe");
         return;
       }
       if (conferenciaLoading && isOnline) {
@@ -1646,21 +1275,24 @@ export default function RdoForm() {
       }
       if (header.status_obra === "Trabalhou" && tiposPendentes.length) {
         toast({ title: "Confira os equipamentos previstos", description: `Faltam ${tiposPendentes.join(", ")}. Lance ou justifique antes de enviar.`, variant: "destructive" });
-        document.getElementById("rdo-review-equipamentos")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        irParaBloco("equipamentos", "rdo-review-equipamentos");
         return;
       }
       const tipoSemResponsaveisObrigatorios = ["CANTEIRO", "PATIO"].includes(tipoRdo || "");
       if (!tipoSemResponsaveisObrigatorios && isBlank(header.encarregado)) {
+        irParaBloco("dados");
         toast({ title: "Erro", description: "Preencha o Encarregado da obra.", variant: "destructive" });
         return;
       }
       const infraSemEngObrigatorio = ["INFRAESTRUTURA", "INFRA"].includes(tipoRdo || "");
       if (!tipoSemResponsaveisObrigatorios && !infraSemEngObrigatorio && isBlank(header.engenheiro_responsavel)) {
+        irParaBloco("dados");
         toast({ title: "Erro", description: "Preencha o Engenheiro responsável.", variant: "destructive" });
         return;
       }
 
       if (statusSemOperacao && isBlank(observacoesGerais)) {
+        irParaBloco("observacoes");
         toast({
           title: "⚠️ Observações obrigatórias",
           description: "Para status Cancelou/Folga, preencha as Observações Gerais com a justificativa.",
@@ -1673,6 +1305,7 @@ export default function RdoForm() {
       if (header.status_obra === "Trabalhou") {
         const validEfetivo = efetivo.filter(e => !isBlank(e.funcao) && !isBlank(e.nome));
         if (!semEquipeCampo && validEfetivo.length === 0) {
+          irParaBloco("equipe");
           toast({
             title: "⚠️ Equipe em campo obrigatória",
             description: "Adicione pelo menos 1 função com nomes no efetivo ou marque 'Sem Equipe em Campo'.",
@@ -1681,12 +1314,22 @@ export default function RdoForm() {
           return;
         }
 
-        const validEquipamentos = equipamentos.filter(
-          (e) => !isBlank(e.categoria) || !isBlank(e.frota) || !isBlank(e.tipo) || !isBlank(e.nome),
-        );
+        const equipIncompleto = isPatioRdo || semEquipamentos ? -1 : equipamentos.findIndex(equipamentoIncompleto);
+        if (equipIncompleto >= 0) {
+          irParaBloco("equipamentos");
+          toast({
+            title: `⚠️ Equip. ${equipIncompleto + 1} sem frota`,
+            description: "Escolha o equipamento ou remova a linha. Sem a frota, ela não seria gravada.",
+            variant: "destructive",
+          });
+          return;
+        }
+
+        const validEquipamentos = equipamentos.filter(equipamentoGravavel);
 
         // Equipamentos obrigatórios quando status é Trabalhou (exceto Patio)
         if (!isPatioRdo && !semEquipamentos && validEquipamentos.length === 0) {
+          irParaBloco("equipamentos");
           toast({
             title: "⚠️ Equipamentos obrigatórios",
             description: "Adicione pelo menos 1 equipamento ou marque 'Sem Equipamentos'.",
@@ -1703,6 +1346,7 @@ export default function RdoForm() {
             );
 
             if (nfComConteudo.length === 0) {
+              irParaBloco("notas");
               toast({
                 title: "⚠️ Notas Fiscais obrigatórias",
                 description: "Preencha ao menos 1 NF com Placa, Usina, Nº NF, Tonelagem e Tipo Material, ou marque 'Sem Nota neste dia'.",
@@ -1721,6 +1365,7 @@ export default function RdoForm() {
             );
 
             if (nfIncompleta) {
+              irParaBloco("notas");
               toast({
                 title: "⚠️ NF incompleta",
                 description: "Todos os campos da NF sinalizados como obrigatórios devem ser preenchidos.",
@@ -1749,6 +1394,7 @@ export default function RdoForm() {
             const trechosComConteudo = producaoCauq.trechos.filter(trechoTemConteudo);
 
             if (trechosComConteudo.length === 0) {
+              irParaBloco("producao");
               toast({
                 title: "⚠️ Produção do dia obrigatória",
                 description: "Preencha ao menos 1 trecho completo na Produção do Dia (CAUQ), ou marque 'Sem Produção neste dia'.",
@@ -1767,6 +1413,7 @@ export default function RdoForm() {
               .find(({ t, faltantes }) => trechoTemConteudo(t) && faltantes.length > 0);
 
             if (trechoIncompleto) {
+              irParaBloco("producao");
               toast({
                 title: `⚠️ Trecho ${trechoIncompleto.idx + 1} incompleto`,
                 description: `Faltando: ${trechoIncompleto.faltantes.join(", ")}.`,
@@ -1779,6 +1426,7 @@ export default function RdoForm() {
           const terceirizadosComConteudo = terceirizados.filter((t) => t.empresa_id || t.funcionario_ids.length > 0);
 
           if (!semEfetivoTerceirizado && terceirizadosComConteudo.length === 0) {
+            irParaBloco("terceirizados");
             toast({
               title: "⚠️ Efetivo terceirizado obrigatório",
               description: "Preencha o efetivo terceirizado ou marque a opção " + "'Sem efetivos terceirizados neste lançamento'" + ".",
@@ -1792,6 +1440,7 @@ export default function RdoForm() {
           );
 
           if (terceirizadoIncompleto) {
+            irParaBloco("terceirizados");
             toast({
               title: "⚠️ Efetivo terceirizado incompleto",
               description: "Selecione empresa e funcionários em cada card de efetivo terceirizado preenchido.",
@@ -1819,6 +1468,7 @@ export default function RdoForm() {
           const problems: string[] = [];
           if (invalidInfra.comp !== null && invalidInfra.comp < 0) problems.push("comprimento negativo");
           if (getInvalidEspessura(invalidInfra.esp)) problems.push("espessura em formato metro (ex.: 0,17)");
+          irParaBloco("producao");
           toast({
             title: `⚠️ Produção Infra - linha ${invalidInfra.idx + 1} inválida`,
             description: `Corrija: ${problems.join(" e ")}. Use comprimento positivo e espessura em cm (ex.: 17, 3, 5).`,
@@ -1842,6 +1492,7 @@ export default function RdoForm() {
           const problems: string[] = [];
           if (invalidCauq.comp !== null && invalidCauq.comp < 0) problems.push("comprimento negativo");
           if (getInvalidEspessura(invalidCauq.esp)) problems.push("espessura em formato metro (ex.: 0,17)");
+          irParaBloco("producao");
           toast({
             title: `⚠️ Produção Pavimentação - trecho ${invalidCauq.idx + 1} inválido`,
             description: `Corrija: ${problems.join(" e ")}. Use comprimento positivo e espessura em cm (ex.: 17, 3, 5).`,
@@ -1863,14 +1514,21 @@ export default function RdoForm() {
       const remaining = findMissingStandardTypes(latestStandards || [], semEquipamentos ? [] : equipamentos, naoUtilizados);
       if (remaining.length) {
         toast({ title: "Equipamentos previstos não conferidos", description: `Lance ou justifique: ${remaining.join(", ")}`, variant: "destructive" });
-        document.getElementById("rdo-review-equipamentos")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        irParaBloco("equipamentos", "rdo-review-equipamentos");
         return;
       }
     }
 
-    const { data: { user } } = await supabase.auth.getUser();
+    // Sem internet não há como consultar o servidor: vale o usuário já identificado ao abrir a tela.
+    const user = isOnline
+      ? (await supabase.auth.getUser()).data.user
+      : profile ? { id: profile.user_id } : null;
     if (!user) {
-      toast({ title: "Erro", description: "Sessão expirada. Faça login novamente.", variant: "destructive" });
+      toast({
+        title: "Erro",
+        description: isOnline ? "Sessão expirada. Faça login novamente." : "Sem internet, não foi possível identificar o usuário. A cópia fica neste aparelho; envie quando a conexão voltar.",
+        variant: "destructive",
+      });
       return;
     }
     const preenchidoPor = header.preenchido_por || profile?.nome_completo || "Não identificado";
@@ -1901,23 +1559,28 @@ export default function RdoForm() {
     };
 
     if (!isOnline) {
-      await saveRdoOffline(
-        {
-          rdoPayload,
-          tipoRdo,
-          tipoServico,
-          infraProducao,
-          nfConcreto,
-          producaoCauq,
-          sinalizacoesHorizontais,
-          informacoesDmt,
-          efetivo: statusSemOperacao ? efetivo.map(e => ({ ...e, entrada: "", saida: "" })) : efetivo,
-          globalEntrada: statusSemOperacao ? "" : globalEntrada,
-          globalSaida: statusSemOperacao ? "" : globalSaida,
-        },
-        tipoRdo || "RDO",
-      );
+      const editId = searchParams.get("edit");
+      if (submitInFlightRef.current) return;
+      submitInFlightRef.current = true;
+      try {
+        await saveRdoOffline(
+          {
+            ...dadosParaGravar(),
+            rdoId: editId,
+            rdoPayload: editId
+              ? { ...rdoPayload, editado_por: user.id, editado_por_nome: (profile?.nome_completo || preenchidoPor).trim() || null, editado_em: new Date().toISOString() }
+              : { ...rdoPayload, user_id: user.id },
+          },
+          tipoRdo || "RDO",
+        );
+      } catch (err: any) {
+        toast({ title: "Não foi possível guardar no aparelho", description: err?.message || "Tente novamente quando a internet voltar.", variant: "destructive" });
+        return;
+      } finally {
+        submitInFlightRef.current = false;
+      }
 
+      rascunhoLocal.limpar();
       toast({
         title: "Lançamento salvo offline ✅",
         description: "Será sincronizado quando a internet voltar.",
@@ -2004,7 +1667,8 @@ export default function RdoForm() {
         }
       }
 
-      await persistRdoChildren(rdoId);
+      const completo = await persistRdoChildren(rdoId);
+      rascunhoLocal.limpar();
 
       // Build HTML report and send email
       const htmlReport = buildHtmlReport(
@@ -2119,7 +1783,7 @@ export default function RdoForm() {
 
       toast({
         title: emailSent ? "✅ RDO Salvo e E-mail Enviado!" : "✅ RDO Salvo!",
-        description: emailSent
+        description: !completo ? AVISO_COMPLEMENTOS : emailSent
           ? "Relatório registrado e e-mail enviado com sucesso."
           : "Relatório registrado com sucesso.",
         action: (
@@ -2142,6 +1806,46 @@ export default function RdoForm() {
   };
 
   const handleSubmit = () => handleSubmitInternal(true);
+
+  const trabalhou = header.status_obra === "Trabalhou";
+  const infra = tipoRdo === "INFRAESTRUTURA";
+  const responsaveisLivres = tipoRdo === "CANTEIRO";
+  const soma = (valores: string[]) => fmtBR(valores.reduce((t, v) => t + (parseBRNumber(v) || 0), 0));
+  const resumos = {
+    dados: isPatioRdo ? resumoDados([{ nome: "Data", valor: header.data, exigido: true }]) : resumoDados([
+      { nome: "Data", valor: header.data, exigido: true },
+      { nome: "Turno", valor: header.turno, exigido: true },
+      { nome: "OGS", valor: header.obra_nome, exigido: true },
+      { nome: "Status", valor: header.status_obra, exigido: true },
+      { nome: "Encarregado", valor: header.encarregado, exigido: !responsaveisLivres },
+      { nome: "Engenheiro", valor: header.engenheiro_responsavel, exigido: !responsaveisLivres && !infra },
+      { nome: "Equipe", valor: header.equipe, exigido: tipoRdo === "CAUQ" && trabalhou && equipesDisponiveis.length > 0 },
+    ]),
+    notas: tipoRdo === "CAUQ"
+      ? semNota ? resumoDispensado("Sem nota neste dia") : resumoLinhas(nfMassa, {
+          um: "nota", varios: "notas", obrigatorios: ["placa", "usina", "nf", "tonelagem", "tipo_material"], exigido: trabalhou,
+          detalhe: `${soma(nfMassa.map(n => n.tonelagem))} t`,
+        })
+      : infra ? resumoLinhas(nfConcreto, { um: "nota", varios: "notas" }) : resumoLinhas(nfInsumos, { um: "nota", varios: "notas" }),
+    producao: semProducao ? resumoDispensado("Sem produção neste dia")
+      : infra ? resumoLinhas(infraProducao, { um: "trecho", varios: "trechos" })
+      : resumoLinhas(producaoCauq.trechos, {
+          um: "trecho", varios: "trechos", ignorar: ["observacoes"], exigido: trabalhou,
+          obrigatorios: ["tipo_servico", "sentido", "faixa", "estaca_inicial", "estaca_final", "comprimento_m", "largura_m", "espessura_m", "densidade"],
+        }),
+    sinalizacao: resumoLinhas(sinalizacoesHorizontais, { um: "sinalização", varios: "sinalizações" }),
+    dmt: resumoDmt(informacoesDmt),
+    equipamentos: isPatioRdo
+      ? resumoLinhas(equipamentosPatio, { um: "equipamento", varios: "equipamentos", ignorar: ["status_patio"] })
+      : resumoEquipamentos(equipamentos, semEquipamentos, trabalhou ? tiposPendentes : []),
+    equipe: resumoEquipe(efetivo, !isPatioRdo && semEquipeCampo),
+    terceirizados: resumoTerceirizados(terceirizados, semEfetivoTerceirizado, tipoRdo === "CAUQ" && trabalhou),
+    observacoes: resumoTexto(observacoesGerais, statusSemOperacao),
+  };
+  const bloco = (id: string) => ({ id, fechado: !!blocosFechados[id], onAlternar: alternarBloco });
+  const idsBlocos = ["dados", "notas", "producao", "sinalizacao", "dmt", "pv", "equipamentos", "equipe", "terceirizados", "atividades", "observacoes"];
+  const algumFechado = idsBlocos.some(id => blocosFechados[id]);
+  const horaRascunho = (ms: number) => new Date(ms).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
   return (
     <div className="min-h-screen bg-page flex flex-col">
@@ -2169,7 +1873,28 @@ export default function RdoForm() {
         </div>
       </header>
 
-      <div className="flex-1 space-y-4 py-4">
+      {rascunhoLocal.encontrado ? (
+        <div className="flex-1 p-4">
+          <section className="rdo-card mx-auto max-w-xl space-y-4" aria-labelledby="rdo-retomar">
+            <div className="space-y-1">
+              <h2 id="rdo-retomar" className="text-lg font-bold">Continuar de onde parou?</h2>
+              <p className="text-sm text-muted-foreground">
+                Há um preenchimento guardado neste aparelho em {horaRascunho(rascunhoLocal.encontrado.salvoEm)}
+                {rascunhoLocal.encontrado.dados.header.obra_nome && <>, OGS {rascunhoLocal.encontrado.dados.header.obra_nome}</>}
+                , dia {formatDateBRShort(rascunhoLocal.encontrado.dados.header.data)}, que não foi enviado.
+              </p>
+              {isEditMode && <p className="text-sm text-amber-800">Se este RDO foi alterado em outro aparelho depois disso, comece pela versão salva.</p>}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button className="min-h-12 sm:flex-1" onClick={() => rascunhoLocal.continuar(restaurarFormulario)}>Continuar preenchimento</Button>
+              <Button variant="outline" className="min-h-12 sm:flex-1" onClick={rascunhoLocal.descartar}>
+                {isEditMode ? "Descartar e usar a versão salva" : "Descartar e começar novo"}
+              </Button>
+            </div>
+          </section>
+        </div>
+      ) : <>
+      <div className="rdo-blocos flex-1 space-y-5 py-4">
 
         {/* PASSO 1: Tipo de RDO — sempre primeiro */}
         <div className="px-4">
@@ -2190,16 +1915,25 @@ export default function RdoForm() {
           )}
         </div>
 
+        {tipoRdo && (
+          <div className="flex justify-end px-4">
+            <button type="button" className="min-h-11 text-sm font-semibold text-primary hover:underline"
+              onClick={() => setBlocosFechados(algumFechado ? {} : Object.fromEntries(idsBlocos.map(id => [id, true])))}>
+              {algumFechado ? "Abrir todos os blocos" : "Recolher todos os blocos"}
+            </button>
+          </div>
+        )}
+
         {/* PASSO 2: Informações Gerais — oculto no Pátio Central e enquanto tipo não escolhido */}
         {tipoRdo && !isPatioRdo && (
-          <div className="px-4">
+          <RdoBloco {...bloco("dados")} titulo="Dados da obra" resumo={resumos.dados}>
             <RdoHeader
               data={header}
               onChange={handleHeaderChange}
               encarregadoObrigatorio={!(["CANTEIRO", "PATIO"].includes(tipoRdo || ""))}
               engenheiroObrigatorio={!(["INFRAESTRUTURA", "INFRA", "CANTEIRO", "PATIO"].includes(tipoRdo || ""))}
             />
-            <div className="rdo-card mt-3 space-y-2">
+            <div className="rdo-card space-y-2">
               <label htmlFor="rdo-equipe" className="text-sm font-semibold">Equipe deste RDO {tipoRdo === "CAUQ" && "(obrigatória quando trabalhou)"}</label>
               <select id="rdo-equipe" value={header.equipe} onChange={e => handleHeaderChange("equipe", e.target.value)} className="w-full h-11 rounded-lg border border-border bg-card px-3">
                 <option value="">Selecione a equipe para conferir os equipamentos</option>
@@ -2207,22 +1941,22 @@ export default function RdoForm() {
                 {equipesDisponiveis.map(team => <option key={team} value={team}>{team}</option>)}
               </select>
             </div>
-          </div>
+          </RdoBloco>
         )}
 
         {/* Pátio: só data */}
         {isPatioRdo && (
-          <div className="px-4">
-            <div className="rdo-card space-y-3">
-              <h2 className="rdo-section-title">📅 Data</h2>
+          <RdoBloco {...bloco("dados")} titulo="Data" resumo={resumos.dados}>
+            <div className="rdo-card">
               <input
                 type="date"
+                aria-label="Data"
                 value={header.data}
                 onChange={e => handleHeaderChange("data", e.target.value)}
                 className="w-full h-12 rounded-xl border border-border bg-secondary px-3 text-base focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
-          </div>
+          </RdoBloco>
         )}
 
         <DiaryDeadlineDialog enabled={!isEditMode} />
@@ -2255,54 +1989,71 @@ export default function RdoForm() {
             )}
             {/* placeholder para manter estrutura */}
 
-            {!statusSemOperacao && tipoRdo === "INFRAESTRUTURA" && (
+            {!statusSemOperacao && infra && (
               <>
-                <SectionInfraestrutura
-                  empreiteiro={empreiteiro}
-                  producao={infraProducao}
-                  onChangeEmpreiteiro={setEmpreiteiro}
-                  onChangeProducao={setInfraProducao}
-                  tipoRdo="INFRA"
-                  semProducao={semProducao}
-                  onToggleSemProducao={handleToggleSemProducao}
-                />
-                <SectionNfConcreto entries={nfConcreto} onChange={setNfConcreto} />
+                <RdoBloco {...bloco("producao")} titulo="Empreiteiro e produção" resumo={resumos.producao}>
+                  <SectionInfraestrutura
+                    empreiteiro={empreiteiro}
+                    producao={infraProducao}
+                    onChangeEmpreiteiro={setEmpreiteiro}
+                    onChangeProducao={setInfraProducao}
+                    tipoRdo="INFRA"
+                    semProducao={semProducao}
+                    onToggleSemProducao={handleToggleSemProducao}
+                  />
+                </RdoBloco>
+                <RdoBloco {...bloco("notas")} titulo="Notas fiscais de concreto" resumo={resumos.notas}>
+                  <SectionNfConcreto entries={nfConcreto} onChange={setNfConcreto} />
+                </RdoBloco>
               </>
             )}
 
             {!statusSemOperacao && tipoRdo === "CAUQ" && (
               <>
-                <SectionCauq
-                  entries={nfMassa}
-                  onChange={setNfMassa}
-                  tipoRdo="CAUQ"
-                  semNota={semNota}
-                  onToggleSemNota={handleToggleSemNota}
-                />
-                <SectionProducaoCauq
-                  data={producaoCauq}
-                  onChange={setProducaoCauq}
-                  tipoRdo="CAUQ"
-                  nfEntries={nfMassa}
-                  semProducao={semProducao}
-                  onToggleSemProducao={handleToggleSemProducao}
-                />
-                <SectionSinalizacaoDmt
-                  sinalizacoes={sinalizacoesHorizontais}
-                  dmt={informacoesDmt}
-                  onChangeSinalizacoes={setSinalizacoesHorizontais}
-                  onChangeDmt={setInformacoesDmt}
-                />
+                <RdoBloco {...bloco("notas")} titulo="Notas fiscais de massa" resumo={resumos.notas}>
+                  <SectionCauq
+                    entries={nfMassa}
+                    onChange={setNfMassa}
+                    tipoRdo="CAUQ"
+                    semNota={semNota}
+                    onToggleSemNota={handleToggleSemNota}
+                  />
+                </RdoBloco>
+                <RdoBloco {...bloco("producao")} titulo="Produção do dia" resumo={resumos.producao}>
+                  <SectionProducaoCauq
+                    data={producaoCauq}
+                    onChange={setProducaoCauq}
+                    tipoRdo="CAUQ"
+                    nfEntries={nfMassa}
+                    semProducao={semProducao}
+                    onToggleSemProducao={handleToggleSemProducao}
+                  />
+                </RdoBloco>
+                <RdoBloco {...bloco("sinalizacao")} titulo="Sinalização horizontal" resumo={resumos.sinalizacao}>
+                  <SectionSinalizacaoDmt sinalizacoes={sinalizacoesHorizontais} onChangeSinalizacoes={setSinalizacoesHorizontais} />
+                </RdoBloco>
+                <RdoBloco {...bloco("dmt")} titulo="DMT" resumo={resumos.dmt}>
+                  <SectionDmt dmt={informacoesDmt} onChange={setInformacoesDmt} />
+                </RdoBloco>
               </>
             )}
-            {!statusSemOperacao && tipoRdo === "CANTEIRO" && <SectionCanteiro entries={nfInsumos} onChange={setNfInsumos} tipoRdo="CANTEIRO" />}
-            {!statusSemOperacao && tipoRdo === "PV" && <SectionPV data={pvData} onChange={setPvData} />}
+            {!statusSemOperacao && tipoRdo === "CANTEIRO" && (
+              <RdoBloco {...bloco("notas")} titulo="Notas fiscais de insumos" resumo={resumos.notas}>
+                <SectionCanteiro entries={nfInsumos} onChange={setNfInsumos} tipoRdo="CANTEIRO" />
+              </RdoBloco>
+            )}
+            {!statusSemOperacao && tipoRdo === "PV" && (
+              <RdoBloco {...bloco("pv")} titulo="Poço de visita">
+                <SectionPV data={pvData} onChange={setPvData} />
+              </RdoBloco>
+            )}
             {/* SectionAeroPavGru removida — Drenagem & Terraplanagem sem seção de marmitas */}
 
             {tipoRdo && !statusSemOperacao && (
               <>
+                <RdoBloco {...bloco("equipamentos")} titulo={isPatioRdo ? "Equipamentos no pátio" : "Equipamentos"} resumo={resumos.equipamentos}>
                 {!isPatioRdo && (
-                  <div className="mx-4 rounded-xl border border-border bg-card p-3">
+                  <div className="rounded-xl border border-border bg-card p-3">
                     <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -2327,7 +2078,7 @@ export default function RdoForm() {
                 )}
 
                 {!isPatioRdo && header.status_obra === "Trabalhou" && (header.equipe || diariosSugeridos.length > 0) && (
-                  <section id="rdo-review-equipamentos" className="mx-4 rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3 text-sm">
+                  <section id="rdo-review-equipamentos" tabIndex={-1} className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3 text-sm">
                     <h3 className="font-bold text-amber-950">Conferência de equipamentos e motoristas</h3>
                     {conferenciaLoading && <p>Conferindo padrões e diários...</p>}
                     {!isOnline && <p role="alert" className="text-amber-900">Sem conexão: padrões e diários de outros módulos não podem ser conferidos agora. Revise o RDO ao sincronizar.</p>}
@@ -2355,9 +2106,11 @@ export default function RdoForm() {
                     </div>)}
                   </section>
                 )}
+                </RdoBloco>
 
+                <RdoBloco {...bloco("equipe")} titulo={isPatioRdo ? "Mão de obra no pátio" : "Equipe em campo"} resumo={resumos.equipe}>
                 {!isPatioRdo && (
-                  <div className="mx-4 rounded-xl border border-border bg-card p-3">
+                  <div className="rounded-xl border border-border bg-card p-3">
                     <label className="flex items-center gap-2 text-sm font-medium text-foreground cursor-pointer select-none">
                       <input
                         type="checkbox"
@@ -2374,7 +2127,6 @@ export default function RdoForm() {
                 )}
                 
                 {(isPatioRdo || !semEquipeCampo) && <StepEfetivo
-                  titulo={isPatioRdo ? "MÃO DE OBRA NO PÁTIO" : undefined}
                   semCarregarEquipe={isPatioRdo}
                   entries={efetivo}
                   onChange={setEfetivo}
@@ -2385,7 +2137,9 @@ export default function RdoForm() {
                   encarregado={header.encarregado}
                   onEquipeCarregada={(nome) => { if (!header.equipe) handleHeaderChange("equipe", nome); }}
                 />}
+                </RdoBloco>
                 {!isPatioRdo && (
+                  <RdoBloco {...bloco("terceirizados")} titulo="Efetivo terceirizado" resumo={resumos.terceirizados}>
                   <SectionEfetivoTerceirizado
                     entries={terceirizados}
                     onChange={setTerceirizados}
@@ -2395,8 +2149,10 @@ export default function RdoForm() {
                     funcionarios={funcionariosTerceiros}
                     loadingData={loadingTerceiros}
                   />
+                  </RdoBloco>
                 )}
                 {!isPatioRdo && tipoRdo === "CANTEIRO" && (
+                  <RdoBloco {...bloco("atividades")} titulo="Atividades de canteiro">
                   <SectionAtividadesCanteiro
                     teveUsinagem={teveUsinagem}
                     onToggleUsinagem={setTeveUsinagem}
@@ -2405,17 +2161,14 @@ export default function RdoForm() {
                     atividadesCanteiro={atividadesCanteiro}
                     onChangeAtividades={setAtividadesCanteiro}
                   />
+                  </RdoBloco>
                 )}
 
               </>
             )}
 
             {tipoRdo && (
-              <div className="px-4 space-y-2">
-                <h2 className="font-display font-extrabold text-lg flex items-center gap-2" style={{ color: "hsl(220 70% 20%)" }}>
-                  <FileText className="w-5 h-5" style={{ color: "hsl(215 100% 50%)" }} />
-                  Observações Gerais{statusSemOperacao ? " *" : ""}
-                </h2>
+              <RdoBloco {...bloco("observacoes")} titulo="Observações gerais" resumo={resumos.observacoes}>
                 <div className="rdo-card">
                   <Textarea
                     value={observacoesGerais}
@@ -2426,7 +2179,7 @@ export default function RdoForm() {
                     className="min-h-[120px] bg-white border-border rounded-xl text-base resize-y"
                   />
                 </div>
-              </div>
+              </RdoBloco>
             )}
           </>
         )}
@@ -2453,6 +2206,13 @@ export default function RdoForm() {
               <RotateCw className="w-5 h-5" /> Salvar e Iniciar Nova Rua
             </Button>
           )}
+          {(rascunhoLocal.salvoEm || rascunhoLocal.falhou) && (
+            <p className={`text-center text-[.8125rem] ${rascunhoLocal.falhou ? "text-amber-800" : "text-muted-foreground"}`}>
+              {rascunhoLocal.falhou
+                ? "Este aparelho não permitiu a cópia automática. Use Salvar Rascunho."
+                : `Cópia automática neste aparelho: ${horaRascunho(rascunhoLocal.salvoEm!)}. Ainda não enviado.`}
+            </p>
+          )}
           <div className="flex flex-col sm:flex-row gap-2">
             <Button
               onClick={handleSaveDraft}
@@ -2472,6 +2232,7 @@ export default function RdoForm() {
           </div>
         </div>
       )}
+      </>}
     </div>
   );
 }

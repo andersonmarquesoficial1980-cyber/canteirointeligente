@@ -147,6 +147,30 @@
     box-shadow: var(--card-shadow-hover);
   }
 
+  /* Blocos numerados do RDO */
+  .rdo-blocos { counter-reset: rdo-bloco; }
+
+  .rdo-bloco {
+    @apply mx-2 sm:mx-4 rounded-xl border border-input overflow-hidden scroll-mt-20;
+    counter-increment: rdo-bloco;
+    background: hsl(var(--secondary));
+    box-shadow: var(--card-shadow);
+  }
+
+  .rdo-bloco-topo {
+    @apply flex w-full items-center gap-3 bg-white px-3 sm:px-4 py-3 min-h-14 text-left border-b border-border;
+  }
+
+  .rdo-bloco-topo:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: -2px;
+  }
+
+  .rdo-bloco-topo::before {
+    content: counter(rdo-bloco);
+    @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground;
+  }
+
   .rdo-label {
     @apply text-sm font-medium mb-1.5 block;
     color: hsl(var(--foreground));
