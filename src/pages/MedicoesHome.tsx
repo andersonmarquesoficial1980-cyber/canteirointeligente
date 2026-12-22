@@ -6,7 +6,7 @@ import { useNavState, useRefazerBusca } from "@/hooks/useNavState";
 import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSmartBack } from "@/hooks/useSmartBack";
-import { ArrowLeft, FileSpreadsheet, Search, Loader2, ChevronDown, ChevronUp, FileText, ChevronRight } from "lucide-react";
+import { ArrowLeft, FileSpreadsheet, Search, Loader2, ChevronDown, ChevronUp, FileText, ChevronRight, MapPin } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { ExportButton } from "@/components/ui/export-button";
@@ -319,6 +319,15 @@ export default function MedicoesHome() {
           <div className="flex-1 text-left">
             <p className="font-display font-bold text-sm">Medições de Terceiros</p>
             <p className="text-xs text-muted-foreground">Gerar medição por frota e período</p>
+          </div>
+          <ChevronRight className="w-4 h-4 text-muted-foreground/40" />
+        </button>
+
+        <button onClick={() => navigate("/medicoes/onde-esta")} className="w-full rdo-card border-l-4 border-l-primary hover:shadow-md transition-all flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0"><MapPin className="w-5 h-5 text-primary" /></div>
+          <div className="flex-1 text-left">
+            <p className="font-display font-bold text-sm">Onde está</p>
+            <p className="text-xs text-muted-foreground">Último lugar, dias sem uso e devolução de cada equipamento locado</p>
           </div>
           <ChevronRight className="w-4 h-4 text-muted-foreground/40" />
         </button>

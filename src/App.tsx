@@ -69,6 +69,7 @@ const GestaoFrotasProducao = lazy(() => import("./pages/GestaoFrotasProducao"));
 const DashboardConfiabilidade = lazy(() => import("./pages/DashboardConfiabilidade"));
 const ManutencaoHorarios = lazy(() => import("./pages/ManutencaoHorarios"));
 const OcorrenciaDetalhe = lazy(() => import("./pages/OcorrenciaDetalhe"));
+const MedicoesOndeEsta = lazy(() => import("./pages/MedicoesOndeEsta"));
 const MedicoesTerceiros = lazy(() => import("./pages/MedicoesTerceiros"));
 const GestaoPessoasDashboard = lazy(() => import("./pages/GestaoPessoasDashboard"));
 const GestaoPessoasEquipe = lazy(() => import("./pages/GestaoPessoasEquipe"));
@@ -539,6 +540,7 @@ function AppRoutes() {
         <Route path="/manutencao/falhas" element={<RequireModule moduleId="manutencao"><ManutencaoFalhas /></RequireModule>} />
         <Route path="/manutencao/horarios" element={<RequireModule moduleId="manutencao"><ManutencaoHorarios /></RequireModule>} />
         <Route path="/manutencao/ocorrencia/:id" element={<RequireModule moduleId="manutencao"><OcorrenciaDetalhe /></RequireModule>} />
+        <Route path="/medicoes/onde-esta" element={<RequireModule moduleId="medicoes"><MedicoesOndeEsta /></RequireModule>} />
         <Route path="/medicoes/terceiros" element={<RequireModule moduleId="medicoes"><MedicoesTerceiros /></RequireModule>} />
         <Route path="/gestao-pessoas" element={<RequireModule moduleId="gestao-pessoas"><GestaoPessoasDashboard /></RequireModule>} />
         <Route path="/gestao-pessoas/ponto-pdf" element={<RequireModule moduleId="gestao-pessoas"><GestaoPessoasPontoPdf /></RequireModule>} />

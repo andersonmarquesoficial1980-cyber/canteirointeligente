@@ -1,6 +1,7 @@
 import { useNavState } from "@/hooks/useNavState";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { diasEntre, fimDaCobranca } from "@/lib/ondeEsta";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -62,6 +63,7 @@ export default function MedicoesTerceiros() {
 
   // Dados do período
   const [diasTrabalhados, setDiasTrabalhados] = useState(0);
+  const [semLancamento, setSemLancamento] = useState(false);
   const [ocorrencias, setOcorrencias] = useState<any[]>([]);
   const [manutencoes, setManutencoes] = useState<any[]>([]);
   const [abastecimentos, setAbastecimentos] = useState<any[]>([]);
@@ -169,9 +171,9 @@ export default function MedicoesTerceiros() {
     );
 
     // Se não tem lançamento em RDO, calcula por dias corridos
-    const inicio = new Date(dataInicio);
-    const fim = new Date(dataFim);
-    const diasCorridos = Math.ceil((fim.getTime() - inicio.getTime()) / 86400000) + 1;
+    // A devolução encerra a contagem.
+    const diasCorridos = Math.max(0, diasEntre(dataInicio, fimDaCobranca(dataFim, eq)) + 1);
+    setSemLancamento(diasComLancamento.size === 0);
     const dias = diasComLancamento.size > 0 ? diasComLancamento.size : diasCorridos;
 
     setOcorrencias(ocorr || []);
@@ -311,6 +313,11 @@ export default function MedicoesTerceiros() {
             {/* Resumo do período */}
             <div className="rdo-card space-y-2">
               <h3 className="font-display font-bold text-sm">Resumo do Período</h3>
+              {semLancamento && (
+                <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+                  Nenhum RDO com este equipamento no período. Os dias abaixo são corridos{fimDaCobranca(dataFim, equipamento) !== dataFim ? `, contados até a devolução em ${fmtDate(equipamento.data_fim_locacao)}` : ""}. Confira antes de gerar.
+                </p>
+              )}
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-violet-50 rounded-xl p-2">
                   <p className="text-lg font-display font-black text-violet-700">{diasTrabalhados}</p>

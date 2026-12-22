@@ -16,6 +16,8 @@ import { LogoHomeButton } from "@/components/LogoHomeButton";
 import { sortOgsData } from "@/hooks/useOgsReference";
 import { useSmartBack } from "@/hooks/useSmartBack";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useDataDevolucao } from "@/hooks/useDataDevolucao";
+import { passaADevolvido } from "@/lib/devolucaoEquipamento";
 import { applyProgramadorBatch } from "@/lib/programadorBatch";
 import { buildPersonMovement, buildEquipmentMovement, summarizeTeamRental, assertNewAdmission } from "@/lib/programadorIndividual";
 import { saveMonthlyRental } from "@/lib/programadorRental";
@@ -224,6 +226,7 @@ export default function ProgramadorHome() {
   const [equipFrota, setEquipFrota] = useState("");
   const [equipData, setEquipData] = useState(new Date().toISOString().split("T")[0]);
   const [equipStatus, setEquipStatus] = useState("");
+  const { pedir: pedirDevolucao, dialogo: dialogoDevolucao } = useDataDevolucao();
   const [equipEquipeOrig, setEquipEquipeOrig] = useState("");
   const [equipEquipeDest, setEquipEquipeDest] = useState("");
   const [valorMensalDraft, setValorMensalDraft] = useState("");
@@ -1031,11 +1034,15 @@ export default function ProgramadorHome() {
     const equipment = frota.find(f => f.id === id);
     if (!equipment || !companyId || cadastrosError || cadastrosLoading) throw new Error("Cadastro indisponível; atualize a tela antes de salvar");
     const change = prepareRosterEquipmentChange(equipment, companyId, draft, equipeResponsavel(draft.setor));
+    // Na devolução, a data da movimentação é a data em que o equipamento saiu.
+    const devolvendo = passaADevolvido(equipment.status, change.status);
+    const dataDevolucao = devolvendo ? await pedirDevolucao(equipment.frota || "equipamento") : null;
+    if (devolvendo && !dataDevolucao) throw new Error("Informe a data de devolução para salvar.");
     setSaving(true);
     let applied = false;
     try {
       const result = await applyProgramadorBatch(supabase as any, {
-        companyId, date: dataMovimentacao(), team: equipment.setor || "-", overrideReason: "",
+        companyId, date: dataDevolucao || dataMovimentacao(), team: equipment.setor || "-", overrideReason: "",
         employees: [], equipments: [change],
       });
       if (result.equipamentos !== 1) throw new Error("O banco não aplicou a alteração. Atualize a tela e confira o registro.");
@@ -1077,6 +1084,7 @@ export default function ProgramadorHome() {
 
   return (
     <div className="min-h-screen bg-page flex flex-col">
+      {dialogoDevolucao}
       {/* Header */}
       <header className="sticky top-0 z-50 flex h-14 items-center bg-header-gradient px-3 shadow-sm">
         <div className="flex w-full items-center gap-2.5">

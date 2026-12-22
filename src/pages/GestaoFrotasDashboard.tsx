@@ -1,5 +1,8 @@
 import { useNavState } from "@/hooks/useNavState";
 import { currentCompanyShortName, currentCompanyShort, currentCompanyName, currentCompanyId } from "@/config/company";
+import { useDataDevolucao } from "@/hooks/useDataDevolucao";
+import { gravarDevolucao, passaADevolvido } from "@/lib/devolucaoEquipamento";
+import { estaDevolvido } from "@/lib/ondeEsta";
 import { ehMacarico } from "@/lib/macarico";
 import { placaParaExibir } from "@/lib/placa";
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -605,6 +608,7 @@ function TabelaEquipamentos({
                     setDraftStatus(novoStatus);
                     const ok = await onInlineUpdate(e.id, { status: novoStatus });
                     if (ok) setEditingStatusId(null);
+                    else setDraftStatus(e.status || "ativo");
                   }}
                   disabled={inlineSavingId === e.id}
                   style={{ height: 30, borderRadius: 8, border: "1px solid #d1d5db", padding: "0 8px", fontSize: 12, background: "#fff", width: "100%" }}
@@ -793,6 +797,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
   const [filtroAlocacao, setFiltroAlocacao] = useNavState<"todos" | "com_equipe" | "sem_equipe">("GestaoFrotasDashboard.filtroAlocacao", "todos");
   const [workshopMode, setWorkshopMode] = useState(true);
   const [selecionados, setSelecionados] = useState<string[]>([]);
+  const { pedir: pedirDevolucao, dialogo: dialogoDevolucao } = useDataDevolucao();
   const [loteStatus, setLoteStatus] = useState<string>("__manter__");
   const [loteEquipe, setLoteEquipe] = useState<string>("__manter__");
   const [loteLocal, setLoteLocal] = useState<string>("");
@@ -1726,8 +1731,16 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
       return;
     }
 
+    const escolhidos = todos.filter((e) => selecionados.includes(e.id));
+    const aDevolver = atualizarStatus ? escolhidos.filter((e) => passaADevolvido(e.status, loteStatus)).map((e) => e.id) : [];
+    const aReativar = atualizarStatus && !estaDevolvido(loteStatus) ? escolhidos.filter((e) => estaDevolvido(e.status)).map((e) => e.id) : [];
+    const dataDevolucao = aDevolver.length ? await pedirDevolucao(`${aDevolver.length} equipamento${aDevolver.length > 1 ? "s" : ""}`) : null;
+    if (aDevolver.length && !dataDevolucao) return;
+
     setSalvandoLote(true);
     try {
+      // A data vai antes do status: se ela não gravar, ninguém fica devolvido sem data.
+      if (aDevolver.length) await gravarDevolucao(supabase, aDevolver, { data_fim_locacao: dataDevolucao });
       const { data, error } = await (supabase as any).rpc("update_equipamentos_dashboard_lote", {
         p_ids: selecionados,
         p_status: atualizarStatus ? loteStatus : null,
@@ -1747,6 +1760,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
       const row = Array.isArray(data) && data.length ? data[0] : null;
       const ok = Number(row?.updated_count || 0);
       const fail = Number(row?.denied_count || 0);
+      if (aReativar.length) await gravarDevolucao(supabase, aReativar, { data_fim_locacao: null });
 
       await carregarDadosBase();
       setSelecionados([]);
@@ -1769,8 +1783,16 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
       return false;
     }
 
+    const atual = todos.find((e) => e.id === id);
+    const devolvendo = passaADevolvido(atual?.status, changes.status);
+    const dataDevolucao = devolvendo
+      ? await pedirDevolucao(atual?.frota || "equipamento", apontamentos?.get(chaveFrota(atual?.frota || ""))?.rdo_data)
+      : null;
+    if (devolvendo && !dataDevolucao) return false;
+
     setInlineSavingId(id);
     try {
+      if (devolvendo) await gravarDevolucao(supabase, [id], { data_fim_locacao: dataDevolucao });
       const alterandoObs = Object.prototype.hasOwnProperty.call(changes, "observacoes");
       const alterandoPrevisao = Object.prototype.hasOwnProperty.call(changes, "previsao_liberacao");
 
@@ -1805,6 +1827,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
           alert("Edição bloqueada por permissão ou item não encontrado.");
           return false;
         }
+        if (changes.status && estaDevolvido(atual?.status) && !estaDevolvido(changes.status)) await gravarDevolucao(supabase, [id], { data_fim_locacao: null });
       }
 
       await carregarDadosBase();
@@ -2252,6 +2275,7 @@ export default function GestaoFrotasDashboard({ embedded = false }: { embedded?:
 
     return (
       <main style={{ flex: 1, padding: presentationClean ? (tvMode ? "8px 12px" : "8px 10px") : "16px 18px", background: "hsl(var(--page-bg))", minHeight: "100%" }}>
+        {dialogoDevolucao}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: presentationClean ? 6 : 10, flexWrap: "wrap", gap: 8 }}>
           <div>
             {!presentationClean && (
