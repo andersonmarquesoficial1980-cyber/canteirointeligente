@@ -3,6 +3,69 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <!-- Durante uma publicação, um arquivo do sistema pode faltar por alguns segundos e a tela ficaria em branco.
+         Fica aqui, fora do sistema, para funcionar mesmo quando ele não carrega. Lazy loading: ver ErrorBoundary. -->
+    <script id="wf-recuperar">
+      (function () {
+        var CHAVE = 'wf_recuperar_abertura';
+        var ESPERAS = [2000, 5000, 10000];
+        var tratado = false;
+
+        // Sem poder contar as tentativas, não recarrega sozinho (evita repetir sem fim).
+        function proximaTentativa() {
+          try {
+            var salvo = JSON.parse(sessionStorage.getItem(CHAVE) || '{}');
+            var n = Date.now() - (salvo.em || 0) < 60000 ? salvo.n : 0;
+            sessionStorage.setItem(CHAVE, JSON.stringify({ n: n + 1, em: Date.now() }));
+            return n;
+          } catch (e) { return ESPERAS.length; }
+        }
+
+        function avisar(texto, comBotao) {
+          var caixa = document.createElement('div');
+          caixa.id = 'wf-aviso-abertura';
+          caixa.setAttribute('role', 'status');
+          caixa.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#fff;color:#092239;font:16px/1.5 system-ui,sans-serif;text-align:center';
+          var p = document.createElement('p');
+          p.style.cssText = 'margin:0;max-width:24rem';
+          p.textContent = texto;
+          caixa.appendChild(p);
+          if (comBotao) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = 'Tentar de novo';
+            b.style.cssText = 'min-height:48px;padding:0 24px;border:0;border-radius:12px;background:#092239;color:#fff;font:600 16px system-ui,sans-serif';
+            b.onclick = function () { location.reload(); };
+            caixa.appendChild(b);
+          }
+          document.body.appendChild(caixa);
+        }
+
+        function recuperar() {
+          if (navigator.onLine === false) {
+            avisar('Sem internet. O Workflux abre assim que a conexão voltar.', true);
+            window.addEventListener('online', function () { location.reload(); });
+            return;
+          }
+          var n = proximaTentativa();
+          if (n < ESPERAS.length) {
+            avisar('Atualizando o Workflux. Aguarde alguns segundos.', false);
+            setTimeout(function () { location.reload(); }, ESPERAS[n]);
+          } else {
+            avisar('O Workflux não abriu. Confira a internet e tente de novo.', true);
+          }
+        }
+
+        window.addEventListener('error', function (e) {
+          var alvo = e.target;
+          var url = alvo && (alvo.src || alvo.href);
+          // Só arquivos do sistema, e só antes de ele iniciar.
+          if (tratado || window.__wfIniciou || !url || String(url).indexOf('/assets/') < 0 || !/^(SCRIPT|LINK)$/.test(alvo.tagName)) return;
+          tratado = true;
+          if (document.body) recuperar(); else document.addEventListener('DOMContentLoaded', recuperar);
+        }, true);
+      })();
+    </script>
     <title>Workflux | Gestão de Campo Inteligente</title>
     <meta name="description" content="Plataforma SaaS para gestão de obras, equipamentos e RH de construtoras. Gerencie RDOs, frotas e equipes de forma digital.">
     <meta name="author" content="Workflux" />
