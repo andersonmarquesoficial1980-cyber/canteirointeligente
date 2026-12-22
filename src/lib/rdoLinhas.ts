@@ -196,6 +196,19 @@ export function montarLinhasRdo(rdoId: string, companyId: string | null, d: Dado
   return saida;
 }
 
+/** Caminho inverso da gravação do pátio: `sub_tipo` guarda a situação e `empresa_dona`, a observação. */
+export function lerEquipamentosPatio(linhas: any[]) {
+  return linhas.map((e) => ({
+    id: e.id as string,
+    categoria: String(e.tipo || "").trim(),
+    frota: e.frota || "",
+    nome: e.nome || "",
+    tipo: e.tipo || "",
+    status_patio: e.sub_tipo || "Disposição",
+    observacao: e.empresa_dona || "",
+  }));
+}
+
 /** Campos do Canteiro e do PV, em tabelas próprias (migração de complementos do RDO). */
 export function montarComplementosRdo(rdoId: string, companyId: string | null, d: DadosRdo) {
   const base = { rdo_id: rdoId, company_id: companyId };
